@@ -501,7 +501,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Закрываем мобильный поиск, если кликнули мимо
     document.addEventListener('click', (e) => {
-        if (mobileBox && !mobileBox.contains(e.target) && e.target.id !== 'searchToggle') {
+        // Клик по кнопке [data-action="toggle-search"] в нижнем меню не считаем «мимо»:
+        // сама кнопка переключает панель в main.js
+        const isNavSearchBtn = e.target.closest && e.target.closest('[data-action="toggle-search"]');
+        if (mobileBox && !mobileBox.contains(e.target) && e.target.id !== 'searchToggle' && !isNavSearchBtn) {
             mobileBox.style.display = 'none';
         }
     });

@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title id="profile">Личный кабинет | iPosters</title>
   <link rel="stylesheet" href="/styles/main.css">
-
   <link rel="stylesheet" href="/styles/burger.css">
   <link rel="stylesheet" href="/styles/popul.css">
   <link rel="stylesheet" href="/styles/fact.css">
@@ -17,102 +16,38 @@
   <link rel="stylesheet" href="/styles/content.css">
   <link rel="stylesheet" href="/styles/logo.css">
   <link rel="stylesheet" href="/styles/text.css">
+  <link rel="stylesheet" href="/styles/post.css">
   <link rel="icon" type="image/png" href="/img/icon-512.png">
 
-  <!-- <link rel="stylesheet" href="style.css"> Твой файл стилей -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
+    rel="stylesheet">
 </head>
 
 <body>
+
+  <!-- ==================== ШАПКА ==================== -->
   <header class="header-content">
     <div class="hed">
 
-      <div class="logo">
-        <a href="index.html">
-          <!-- <img src="/img/лого.png" class="logo-icon"> -->
-          <!-- <div class="logo-container">
-            
-            <div class="sheet sheet-back"></div>
-            
-            <div class="sheet sheet-front">
-              <div class="brown-box"></div>
-              <div class="lines">
-                <div class="line"></div>
-                <div class="line"></div>
-                <div class="line short"></div>
-                <div class="line"></div>
-              </div>
-              <div class="bottom-lines">
-                <div class="line full"></div>
-                <div class="line full"></div>
-              </div>
-            </div>
-          </div> -->
-          <img src="img/icon-512.png" width="39px">
-          <div class="logo-text"> <!-- ОБЕРТКА ДЛЯ СЛОВ -->
-            <span class="logo-neon">i</span>Posters
-          </div>
-        </a>
-      </div>
+      <a class="logo" href="index.html">
+        <img src="img/icon-512.png" alt="Логотип iPosters" width="36" height="36">
+        <span class="logo-text"><span class="logo-neon">i</span>Posters</span>
+      </a>
 
-
-
-
-      <div class="nav-divider"></div> <!-- ВОТ ОНА -->
-
-      <!-- Кнопка бургер (появится на моилах) -->
-      <button class="menu-toggle" id="menuToggle" aria-label="Открыть меню">
-        <span></span>
-      </button>
-
-      <nav class="dropdown-menu" id="headerNav">
-        <ul>
-
-          <li class="dropdown">
-            <div class="dropdown-link-wrapper">
-
-            </div>
-
-          </li>
-
-
-
-
-        </ul>
-
-
-      </nav>
-      <!-- <div class="search-container" style="width: 20%; display: flex; gap: 0px; padding: 0 20px; margin: 0 auto;">
-        
-        <button class="search-toggle" id="searchToggle" style="display: none;"><img
-            src="/img/search_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg"></button>
-
-        
-        <div class="search-dropdown" id="mobileSearchBox" style="display: none;">
-          <input type="text" id="mobileSearchInput" class="search-input-mob" placeholder="Поиск на iPosters..."
+      <!-- Десктопный поиск -->
+      <div class="search-container">
+        <div class="search-box" id="desktopSearchBox">
+          <input type="search" id="desktopSearchInput" class="search-input-with-icon" placeholder="Поиск на iPosters..."
             oninput="runSearch(this)">
         </div>
+      </div>
 
-       
-        <div class="search-box" id="desktopSearchBox" style="width: 100%; margin: 0 auto;">
-          <input type="text" id="desktopSearchInput" class="search-input-with-icon" placeholder="Поиск на iPosters..."
-            oninput="runSearch(this)"
-            style=" padding: 12px; border-radius: 10px; border: 2px solid #00d4ff;  color: #00d4ff; width: 100%;">
-
-          
-        </div>
-      </div> -->
-
-
-
-      <!-- <div class="filter">
-        
-        <button id="add-filt" onclick="openFilt()">
-          <img src="/img/filter_list_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg">
-        </button>
-
-        <div class="tag-filters glass-card" id="tag">
-          <span
-            style="font-size: 11px; font-weight: 900; opacity: 0.4; margin-right: 10px; align-self: center;">ФИЛЬТР:</span>
+      <!-- Фильтры: пилюли на десктопе, шторка на мобильных -->
+      <div class="filter">
+        <div class="tag-filters" id="tag">
+          <span class="filters-label">ФИЛЬТР:</span>
           <button class="filter-btn active" onclick="filterByTag('Все', this)">Все</button>
           <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
           <button class="filter-btn" onclick="filterByTag('Еда', this)">Еда</button>
@@ -120,239 +55,189 @@
           <button class="filter-btn" onclick="filterByTag('Технологии', this)">Технологии</button>
         </div>
 
-        
-        <div class="filt-adap">
-          <div class="filt">
-
-            <span
-              style="font-size: 11px; font-weight: 900; opacity: 0.4; margin-right: 10px; align-self: center;">ФИЛЬТР:</span>
-            <button class="filter-btn active" onclick="filterByTag('Все', this)">Все</button>
-            <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
-            <button class="filter-btn" onclick="filterByTag('Еда', this)">Еда</button>
-            <button class="filter-btn" onclick="filterByTag('Интернет', this)">Интернет</button>
-            <button class="filter-btn" onclick="filterByTag('Технологии', this)">Технологии</button>
-
-          </div>
-        </div>
-      </div> -->
-
-      <div class="akk">
-        <a href="index.html">
-          <button class="home">
-            <img src="img/home_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg">
-          </button>
-        </a>
-        <div class="search-container" style="flex-grow: 1; display: flex; padding: 0px; align-items: center;">
-          <!-- Кнопка-лупа -->
-          <button class="search-toggle" id="searchToggle" style="display: none;"><img
-              src="/img/search_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg"></button>
-
-          <!-- МОБИЛЬНЫЙ блок (Dropdown) -->
-          <div class="search-dropdown" id="mobileSearchBox" style="display: none;">
-            <input type="text" id="mobileSearchInput" class="search-input-mob" placeholder="Поиск на iPosters..."
-              oninput="runSearch(this)">
-          </div>
-
-          <!-- ДЕСКТОПНЫЙ блок -->
-          <div class="search-box" id="desktopSearchBox" style="flex-grow: 1; margin: 0 auto;">
-            <input type="text" id="desktopSearchInput" class="search-input-with-icon" placeholder="Поиск на iPosters..."
-              oninput="runSearch(this)">
-
-            <!-- <button id="searchBtn" onclick="runSearch()">Найти</button> -->
-          </div>
-        </div>
-
-
-        <div class="filter">
-          <!-- КНОПКА ФИЛЬТРОВ (Появляется только на мобилках) -->
-          <button id="add-filt" onclick="openFilt()">
-            <img src="/img/filter_list_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg">
-          </button>
-
-          <!-- ДЕСКТОПНЫЙ БЛОК (Скрывается на мобилках) -->
-          <div class="tag-filters glass-card" id="tag">
-            <span
-              style="font-size: 11px; font-weight: 900; opacity: 0.4; margin-right: 10px; align-self: center;">ФИЛЬТР:</span>
-            <button class="filter-btn active" onclick="filterByTag('Все', this)">Все</button>
-            <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
-            <button class="filter-btn" onclick="filterByTag('Еда', this)">Еда</button>
-            <button class="filter-btn" onclick="filterByTag('Интернет', this)">Интернет</button>
-            <button class="filter-btn" onclick="filterByTag('Технологии', this)">Технологии</button>
-          </div>
-
-          <!-- МОБИЛЬНЫЙ ВЫПАДАЮЩИЙ БЛОК -->
-          <div class="filt-adap">
-            <div class="filt">
-
-              <span
-                style="font-size: 11px; font-weight: 900; opacity: 0.4; margin-right: 10px; align-self: center;">ФИЛЬТР:</span>
-              <button class="filter-btn active" onclick="filterByTag('Все', this)">Все</button>
-              <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
-              <button class="filter-btn" onclick="filterByTag('Еда', this)">Еда</button>
-              <button class="filter-btn" onclick="filterByTag('Интернет', this)">Интернет</button>
-              <button class="filter-btn" onclick="filterByTag('Технологии', this)">Технологии</button>
-
-            </div>
-          </div>
-        </div>
-
-
-
-        <button id="plus" onclick="openCreateModal()">
-          <img src="/img/add_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg">
-        </button>
-
-        <!-- Кнопка "Войти" (по умолчанию видна) -->
-        <button id="login-btn"
-          style="display: none; padding: 9px; margin-left: auto !important; position: relative; list-style: none; background:#41cfff !important; box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4),
-        0 0 5px rgba(0, 255, 65, 0.2); border-radius: 10px;  border: none; font-size: 21px; color: #ffffff; font-weight: bold; cursor: pointer; gap: 5px;"
-          onclick="openAuthModal()"><img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg">Войти</button>
-
-        <!-- Кнопка "Профиль" (по умолчанию скрыта) -->
-        <!-- <button id="profile-btn"
-      style="display: none; width: 90%; background: #ff4d4d00; color: rgb(0, 0, 0); border: none; padding: 8px;  font-size: 17px; border-radius: 4px; cursor: pointer; text-align: left;"><a
-        href="profile.html" style="color: #000000; text-decoration: none;  background-color: #41d0ff00;"
-        onclick="goToProfile()">Профиль</button> -->
-
-
-        <li class="profile-menu" id="profile-btn"
-          style=" position: relative; list-style: none; background:#41cfff !important; box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4),0 0 5px rgba(0, 255, 65, 0.2);  border-radius: 10px; display: block; padding: 9px;">
-          <a href="#" id="profile-trigger"
-            style="text-decoration: none; font-weight: bold;  display: block; color: rgb(255, 251, 232); margin-left: auto !important; right: 0 !important;"><span
-              id="username-display"
-              style="margin-left: auto !important; font-size: 21px; letter-spacing: normal !important;">Загрузка...</span></a>
-
-          <!-- Выпадающее меню -->
-          <ul id="profile-menu" style="display: none; ">
-            <li style="margin-bottom: 1px;">
-              <button
-                style="display: flex;   width: 90%; background: #ff4d4d00; color: rgb(0, 0, 0); border: none; padding: 8px;  font-size: 17px; border-radius: 4px; cursor: pointer; text-align: left; align-items: center;"><a
-                  href="profile.html"
-                  style="display: flex; gap: 5px; color: #000000; text-decoration: none;  background-color: #41d0ff00; align-items: center;"><img
-                    src="/img/account_circle_30dp_000000_FILL0_wght400_GRAD0_opsz24.svg">Профиль</a></button>
-            </li>
-            <hr>
-            <button onclick="window.openSwalSettings()"
-              style="display: flex; align-items: center; gap: 5px; width: 90%; background: #ffffff00; color: rgb(0, 0, 0); border: none; padding: 8px;  text-align: left;  border-radius: 4px; cursor: pointer; font-size: 17px;"><img
-                src="/img/settings_30dp_000000_FILL0_wght400_GRAD0_opsz24.svg">Настройки</button>
-            <li style="margin-bottom: 1px;">
-              <hr>
-              <button onclick="logoutUser()"
-                style="display: flex; align-items: center; gap: 5px; width: 90%; background: #ff4d4d00; color: rgb(0, 0, 0); border: none; padding: 8px;  font-size: 17px; border-radius: 4px; cursor: pointer; text-align: left;"><img
-                  src="/img/logout_30dp_000000_FILL0_wght400_GRAD0_opsz24.svg">Выйти</button>
-            </li>
-            <hr>
-            <li>
-              <button onclick="deleteMyAccount()"
-                style="display: flex; align-items: center; gap: 5px; width: 90%; background: #ffffff00; color: rgb(0, 0, 0); border: none; padding: 8px;  text-align: left;  border-radius: 4px; cursor: pointer; font-size: 17px;"><img
-                  src="/img/delete_30dp_000000_FILL0_wght400_GRAD0_opsz24.svg">Удалить
-                аккаунт</button>
-            </li>
-          </ul>
-        </li>
       </div>
 
+      <!-- Создать пост -->
+      <button id="plus" onclick="openCreateModal()" style="display: flex;" aria-label="Создать пост">
+        <img src="/img/add_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+      </button>
+
+      <!-- Чип профиля -->
+      <div class="profile-chip" id="profile-btn" style="display: none;">
+        <a href="#" class="profile-chip__btn" id="profile-trigger" aria-label="Меню профиля">
+          <span class="profile-chip__avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+            </svg>
+          </span>
+          <span id="username-display">Загрузка...</span>
+        </a>
+
+        <!-- Выпадающее меню профиля -->
+        <ul class="profile-menu" id="profile-menu" style="display: none;">
+          <li>
+            <a class="profile-menu__item" href="profile.html">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+              </svg>
+              Профиль
+            </a>
+          </li>
+          <li>
+            <button class="profile-menu__item" type="button" onclick="if (window.openSwalSettings) openSwalSettings()">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+              </svg>
+              Настройки
+            </button>
+          </li>
+          <li>
+            <button class="profile-menu__item" type="button" onclick="logoutUser()">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+              </svg>
+              Выйти
+            </button>
+          </li>
+          <li>
+            <button class="profile-menu__item profile-menu__item--danger" type="button" onclick="deleteMyAccount()">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+              </svg>
+              Удалить аккаунт
+            </button>
+          </li>
+        </ul>
+      </div>
     </div>
 
   </header>
 
-  <main class="prof" id="prof">
-    <h1 id="akk" style="color: #000000;"> | Профиль</h1>
-    <!-- КОЛОНКА 1: Создание статьи -->
-    <!-- <div class="glass-card admin-zone" style="height: 300px;">
-            <h2 style="margin: 0;">Напишите свою статью на iPosters!</h2>
-            <input type="text" id="postImage" placeholder="Ссылка на картинку статьи (URL)...">
-            <input type="text" id="postTitle" placeholder="Заголовок статьи...">
-            <textarea id="postInput" placeholder="Текст статьи..." rows="4"></textarea>
-            <button class="publish-btn" onclick="publishPost()">ОПУБЛИКОВАТЬ</button>
-        </div> -->
+  <!-- Мобильные панели: поиск и фильтры.
+       Важно: они ВНЕ шапки — у шапки transform/backdrop-filter,
+       и fixed-потомки позиционировались бы относительно шапки. -->
+  <div class="search-dropdown" id="mobileSearchBox" style="display: none;">
+    <input type="search" id="mobileSearchInput" class="search-input-mob" placeholder="Поиск на iPosters..."
+      oninput="runSearch(this)">
+  </div>
 
-    <!-- КОЛОНКА 2: Список моих статей -->
-    <!-- Секретный омни-пульт модерации Капибары (по умолчанию скрыт) -->
+  <div class="filt-adap">
+    <div class="filt">
+      <span class="filters-label">Фильтр по тегу</span>
+      <button class="filter-btn active" onclick="filterByTag('Все', this)">Все</button>
+      <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
+      <button class="filter-btn" onclick="filterByTag('Еда', this)">Еда</button>
+      <button class="filter-btn" onclick="filterByTag('Интернет', this)">Интернет</button>
+      <button class="filter-btn" onclick="filterByTag('Технологии', this)">Технологии</button>
+    </div>
+  </div>
+
+  <!-- ==================== ЛИЧНЫЙ КАБИНЕТ ==================== -->
+  <main class="prof" id="prof">
+    <h1 id="akk" style="color: var(--text); font-size: 22px; margin: 0;"> | Профиль</h1>
+
+    <!-- Пульт модерации (по умолчанию скрыт) -->
     <div id="admin-moderation-panel"
-      style="display: none; margin-top: 30px; padding: 25px; border: 1px solid rgba(0, 0, 0, 0.09); border-radius: 12px; background: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.02);">
+      style="display: none; margin-top: 20px; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-l); background: #fff; box-shadow: var(--shadow-s);">
       <h3
-        style="color: #222; margin-top: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #f5f5f5; padding-bottom: 15px; margin-bottom: 20px;">
+        style="color: var(--text); margin-top: 0; font-size: 19px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px;">
         🦫 Главный диспетчер Капибары
         <span id="global-mod-badge"
-          style="background: #ff4d4d; color: white; font-size: 12px; padding: 2px 8px; border-radius: 20px; display: none;">0</span>
+          style="background: var(--danger); color: white; font-size: 12px; padding: 2px 8px; border-radius: 20px; display: none;">0</span>
       </h3>
 
-      <!-- ========================================== -->
-      <!-- СЕКЦИЯ А. МОДЕРНИЗАЦИЯ НОВЫХ СТАТЕЙ (АРТИКЛОВ) -->
-      <!-- ========================================== -->
-      <div style="margin-bottom: 30px;">
-        <h4 style="color: #333; font-size: 17px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+      <!-- Секция А: новые статьи -->
+      <div style="margin-bottom: 26px;">
+        <h4 style="color: var(--text); font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
           📄 Новые статьи на проверку
           <span id="articles-badge-count"
-            style="background: #41cfff; color: white; font-size: 11px; padding: 2px 7px; border-radius: 20px; display: none;">0</span>
+            style="background: var(--accent); color: white; font-size: 11px; padding: 2px 7px; border-radius: 20px; display: none;">0</span>
         </h4>
         <div id="admin-articles-queue-list"></div>
       </div>
 
-      <!-- ========================================== -->
-      <!-- СЕКЦИЯ Б. МОДЕРНИЗАЦИЯ НОВЫХ КОММЕНТАРИЕВ -->
-      <!-- ========================================== -->
-      <div style="padding-top: 20px; border-top: 2px dashed #f5f5f5;">
-        <h4 style="color: #333; font-size: 17px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+      <!-- Секция Б: комментарии -->
+      <div style="padding-top: 18px; border-top: 1px dashed var(--border);">
+        <h4 style="color: var(--text); font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
           💬 Очередь комментариев по постам
           <span id="comments-badge-count"
-            style="background: #41cfff; color: white; font-size: 11px; padding: 2px 7px; border-radius: 20px; display: none;">0</span>
+            style="background: var(--accent); color: white; font-size: 11px; padding: 2px 7px; border-radius: 20px; display: none;">0</span>
         </h4>
         <div id="admin-posts-queue"></div>
       </div>
     </div>
 
-    <!-- ВСПЫШКА: ВСПЛЫВАЮЩЕЕ ОКНО ДЛЯ ПРОВЕРКИ КОММЕНТОВ -->
-    <div id="mod-comment-modal"
-      style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center; backdrop-filter: blur(3px);">
-      <div
-        style="background: #ffffff; width: 90%; max-width: 600px; max-height: 80vh; border-radius: 8px; padding: 20px; position: relative; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+    <!-- Модалка проверки комментариев -->
+    <div id="mod-comment-modal" class="modal-overlay" style="display: none; z-index: 4000;">
+      <div class="modal-content" style="max-width: 600px; text-align: left; max-height: 80vh; display: flex; flex-direction: column;">
         <div
-          style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px;">
+          style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 15px;">
           <h4 id="modal-post-title"
-            style="margin: 0; font-size: 18px; color: #333; padding-right: 30px; line-height: 1.3;">Проверка
+            style="margin: 0; font-size: 17px; font-weight: 800; color: var(--text); padding-right: 30px; line-height: 1.35;">Проверка
             комментариев</h4>
-          <span onclick="window.closeModModal()"
-            style="font-size: 24px; color: #aaa; cursor: pointer; position: absolute; top: 15px; right: 20px; font-weight: bold; transition: 0.2s;"
-            onmouseover="this.style.color='#ff4d4d'" onmouseout="this.style.color='#aaa'">&times;</span>
+          <button class="modal-close" onclick="window.closeModModal()" aria-label="Закрыть"
+            style="position: absolute; top: 14px; right: 14px;">✕</button>
         </div>
         <div id="modal-comments-stream" style="overflow-y: auto; flex-grow: 1; padding-right: 5px;"></div>
       </div>
     </div>
 
-
     <section>
-      <h1 id="result">Мои посты</h1>
+      <h1 id="result" style="font-size: 22px; margin: 0 0 16px 0;">Мои посты</h1>
 
-      <!-- <div class="tag-filters glass-card">
-        <span
-          style="font-size: 11px; font-weight: 900; opacity: 0.4; margin-right: 10px; align-self: center;">ФИЛЬТР:</span>
-        <button class="filter-btn active" onclick="filterByTag('Все', this)">Все</button>
-        <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
-        <button class="filter-btn" onclick="filterByTag('Еда', this)">Еда</button>
-        <button class="filter-btn" onclick="filterByTag('Интернет', this)">Интернет</button>
-        <button class="filter-btn" onclick="filterByTag('Технологии', this)">Технологии</button>
-
-      </div> -->
       <div id="dynamic-cards">
         <!-- Сюда будут рендериться статьи из базы -->
-        <p id="empty-state" style="color: #999;">Вы еще не написали ни одной статьи...</p>
+        <p id="empty-state" style="color: var(--muted);">Вы еще не написали ни одной статьи...</p>
       </div>
     </section>
 
   </main>
 
+  <!-- ==================== НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ ==================== -->
+  <nav class="bottom-nav" aria-label="Мобильное меню">
+    <a class="bottom-nav__item" href="index.html">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+      </svg>
+      <span>Главная</span>
+    </a>
+    <button class="bottom-nav__item" type="button" data-action="toggle-search" aria-label="Поиск">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+      </svg>
+      <span>Поиск</span>
+    </button>
+    <button class="bottom-nav__item" type="button" data-action="toggle-filters" aria-label="Фильтры">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
+      </svg>
+      <span>Фильтры</span>
+    </button>
+    <button class="bottom-nav__item bottom-nav__item--create" type="button" aria-label="Создать пост"
+      onclick="if (window.openCreateModal) openCreateModal()">
+      <span class="bottom-nav__icon-wrap">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+        </svg>
+      </span>
+      <span>Создать</span>
+    </button>
+    <a class="bottom-nav__item active" href="profile.html" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+      </svg>
+      <span>Профиль</span>
+    </a>
+  </nav>
 
-  <!-- Подключаем твою логику (модуль) -->
-
+  <!-- ==================== СКРИПТЫ ==================== -->
   <script src="/scripts/sweetalert2.all.min.js"></script>
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <script type="module" src="scripts/render.js"></script>
-  <script src="scripts/header.js"></script>
-  <script src="scripts/main.js"></script>
-  <script type="module" src="scripts/start-api.js"></script>
-  <script src="scripts/settings.js" type="module"></script>
+  <script src="/scripts/header.js"></script>
+  <script src="/scripts/main.js"></script>
+  <script type="module" src="/scripts/start-api.js"></script>
+  <script type="module" src="/scripts/settings.js"></script>
 
 </body>
 

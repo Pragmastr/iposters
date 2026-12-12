@@ -1,135 +1,136 @@
-/* КОНТЕЙНЕР ДЛЯ КНОПОК */
+/* ============================================================
+   iPosters — фильтры по тегам (пилюли в шапке + мобильная шторка)
+   ============================================================ */
+
+/* Контейнер пилюль (виден только на десктопе) */
 .tag-filters {
     display: flex;
-    gap: 12px;
-    margin: 0 auto !important;
-    padding: 5px !important;
-    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 5px;
+    flex-wrap: nowrap;
     overflow-x: auto;
-    /* Скролл, если кнопок станет много */
     scrollbar-width: none;
-    /* Прячем некрасивый скролл в Firefox */
-    /* position: sticky;  */
-    /* top: 70px; */
+    align-items: center;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
     z-index: 100;
-    align-items: center;
-border: 1px solid #41cfff;
-
-}
-.filter {
-    display: flex;
-    align-items: center;
-    gap: 0px;
+    flex-shrink: 0;
 }
 
-.filt {
-    
-    position: absolute;
-    top: 100%; /* Падает чётко под нижний край .header-content (70px) */
-    left: 0;
-    right: 0;
-    width: 100%; /* Теперь растягивается на ВСЮ ШИРИНУ ХЕДЕРА! */
-    background: #ffffff;
-    padding: 15px 22px;
-    border-bottom: 2px solid #41cfff;
-    z-index: 999;
-    border-radius: 0 0 10px 10px;
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
-     /* СЕКРЕТНЫЙ АНИМАЦИОННЫЙ БЭКЕНД */
-    opacity: 0;   
-    display: flex; 
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap; 
-    
-    /* РАССТОЯНИЕ МЕЖДУ КНОПКАМИ: Теперь заработает идеально! */
-    gap: 12px !important;                  /* По умолчанию фильтр полностью невидим */
-    visibility: hidden;    /* Полностью скрыт от кликов, пока закрыт */
-    transform: translateY(-20px); /* Смещен чуть вверх, внутрь шапки */
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); /* Плавный физический отклик */
-}
-.filt.active {
-    opacity: 1;            /* Фильтр плавно растворяется до полной видимости */
-    visibility: visible;   /* Становится доступным для кликов */
-    transform: translateY(0); /* Сочно выезжает вниз на своё законное место */
-}
-#add-filt {
-    display: none;
-    position: relative;
-    list-style: none;
-    background: #41cfff !important;
-    box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4), 0 0 5px rgba(0, 255, 65, 0.2);
-    border-radius: 10px;
-    right: 0;
-    padding: 10px;
-    border: none;
-    align-items: center;
-    text-align: center;
-    cursor: pointer;
-}
-@media (max-width: 1310px) {
-    #add-filt {
-        display: flex; /* Показываем кнопку на мобилках */
-    }
-}
-.filt-adap {
-    display: none; /* Скрыт на десктопе, чтобы не мешался */
-}
 .tag-filters::-webkit-scrollbar {
     display: none;
 }
 
-/* Прячем скролл в Chrome/Safari */
+.tag-filters .filters-label {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin: 0 4px 0 8px;
+    white-space: nowrap;
+    align-self: center;
+}
 
-/* ОБЩИЙ СТИЛЬ КНОПОК */
+/* Обёртка фильтров в шапке */
+.filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* МОБИЛЬНАЯ ШТОРКА ФИЛЬТРОВ.
+   Класс active переключает openFilt() из main.js.
+   Панель поднимается над нижним мобильным меню. */
+.filt-adap {
+    display: none;
+}
+
+.filt {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: var(--sheet-offset);
+    z-index: 1600;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow-l);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px);
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        visibility 0.3s;
+}
+
+.filt.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.filt .filters-label {
+    width: 100%;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin: 0 0 2px 0;
+}
+
+/* Включаем шторку на мобильных */
+@media (max-width: 860px) {
+    .filt-adap {
+        display: block;
+    }
+}
+
+/* ============================================================
+   ПИЛЮЛИ-КНОПКИ ФИЛЬТРОВ
+   ============================================================ */
 .filter-btn {
-    background: rgb(255, 255, 255);
-    backdrop-filter: blur(5px);
-   border: 1px solid rgba(0, 0, 0, 0.1);
-    padding: 8px 20px;
-    border-radius: 10px;
+    background: var(--field);
+    border: 1px solid transparent;
+    padding: 8px 16px;
+    border-radius: var(--radius-full);
     font-size: 13px;
-    font-weight: 700;
-    color: #555;
-
+    font-weight: 600;
+    color: var(--text-2);
     flex-shrink: 0;
     cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     white-space: nowrap;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    -webkit-tap-highlight-color: transparent;
 }
 
-/* ЭФФЕКТ ПРИ НАВЕДЕНИИ */
 .filter-btn:hover:not(.active) {
-    border-color: #41cfff;
-    color: #41cfff;
-    background: rgb(255, 255, 255);
+    border-color: rgba(65, 207, 255, 0.5);
+    color: var(--accent-deep);
+    background: #fff;
 }
 
-/* АКТИВНАЯ КНОПКА (Неоновый стиль) */
 .filter-btn.active {
-     background: #41cfff;
-    color: white;
-    border-color: #41cfff;
-    box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4),
-        0 0 5px rgba(0, 255, 65, 0.2);
-    /* Легкий отсвет зеленого */
-    transform: translateY(-2px);
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+    transform: translateY(-1px);
 }
 
-/* Чтобы на мобилках было удобно тыкать */
-@media (max-width: 600px) {
+/* Крупнее зона тапа на мобильных */
+@media (max-width: 860px) {
     .filter-btn {
-        padding: 6px 15px;
-        font-size: 12px;
+        padding: 10px 18px;
+        font-size: 13px;
     }
-}
-@media (max-width: 1310px) {
-    .tag-filters {
-        display: none;
-    }
-    .filt-adap {
-        display: block; /* Включаем на мобилках */
-        position: static; /* Важно: отвязываем абсолютные координаты выпадашки от этого блока! */
-    }
-
 }

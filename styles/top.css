@@ -1,49 +1,59 @@
+/* ============================================================
+   Кнопка «наверх»
+   ============================================================ */
+
 #toTopBtn {
     position: fixed;
-    bottom: 30px;
-    left: 30px;
-    z-index: 99;
-
-    /* Начальное состояние: невидима и опущена вниз */
+    bottom: 24px;
+    right: 24px;
+    z-index: 1100;
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
     opacity: 0;
-    transform: translateY(100px);
+    transform: translateY(20px);
     pointer-events: none;
-    /* Чтобы нельзя было нажать, пока она скрыта */
-
-    transition: all 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    /* Эффект "пружины" */
-
-    border: 1px solid #00e1ff;
-    background-color: rgba(255, 255, 255, 0.9);
-    color: #00ff41;
+    transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), background 0.2s, box-shadow 0.2s;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
     cursor: pointer;
-    padding: 17px 20px;
-    font-family: 'JetBrains Mono', monospace;
     border-radius: 50%;
-    box-shadow: 0 0 15px rgba(0, 255, 65, 0.2);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
 }
 
-/* Класс, который мы будем добавлять через JS */
+#toTopBtn svg,
+#toTopBtn img {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
 #toTopBtn.show {
-    opacity: 10;
+    opacity: 1;
     transform: translateY(0);
     pointer-events: auto;
 }
 
 #toTopBtn:hover {
-    background-color: #00d5ff;
-    color: #0d1117;
-    box-shadow: 0 0 25px #00e1ff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    box-shadow: 0 10px 24px rgba(14, 165, 233, 0.4);
 }
-@media (max-width: 1000px) {
+
+#toTopBtn:hover svg,
+#toTopBtn:hover img {
+    filter: invert(1) brightness(2);
+}
+
+/* На мобильных — над нижним меню */
+@media (max-width: 860px) {
     #toTopBtn {
-        width: 100%;
-        bottom: 0;
-        border-radius: 0px;
-        margin: 0 auto;
-        left: 0px;
-        padding: 10px;
-        right: 0px;
-        box-sizing: border-box;
+        bottom: calc(var(--bottom-nav-h) + 14px + env(safe-area-inset-bottom));
+        right: 14px;
+        width: 42px;
+        height: 42px;
     }
 }

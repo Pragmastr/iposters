@@ -1,489 +1,502 @@
-/* НАЧАЛО НАСТРОЕК ИКОНКИ КРЕСТИКА */
+/* ============================================================
+   iPosters — шапка, поиск, чип профиля и НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ
+   (файл сохраняет историческое имя burger.css)
+   ============================================================ */
 
-.menu-toggle {
-    display: none;
-    /* Скрыт на ПК */
-    position: relative;
-    width: 80px;
-    height: 50px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    z-index: 1101;
-    /* Поднимаем выше меню */
-    padding: 0;
-    left: 0px;
-
-}
-
-.menu-toggle span,
-.menu-toggle span::before,
-.menu-toggle span::after {
-    content: "";
-    position: absolute;
-    width: 45px;
-    height: 4px;
-    /* Толщина увеличена */
-    background: #333;
-    transition: all 0.3s ease-in-out;
-    left: 2.5px;
-    /* Центрируем 45px внутри 50px */
-    border-radius: 2px;
-}
-
-/* Исправленная опечатка в селекторе и позиция центральной линии */
-.menu-toggle span {
-    left: 10px;
-    top: 50%;
-    transform: translateY(-50%, -50%);
-}
-
-.menu-toggle span::before,
-.menu-toggle span::after {
+/* ============================================================
+   ШАПКА
+   ============================================================ */
+.header-content {
+    position: fixed;
+    top: 0;
     left: 0;
+    right: 0;
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(16px) saturate(1.7);
+    -webkit-backdrop-filter: blur(16px) saturate(1.7);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 12px rgba(15, 23, 42, 0.04);
+    z-index: 1000;
+    transition: transform 0.35s ease;
 }
 
-/* Расстояние между палочками увеличено для больших размеров */
-.menu-toggle span::before {
-    top: -14px;
+/* Прячем шапку при скролле вниз (класс вешает header.js) */
+.header-content.header--hidden {
+    transform: translateY(-100%);
 }
 
-.menu-toggle span::after {
-    top: 14px;
+.hed {
+    width: 100%;
+    max-width: 1440px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    margin: 0 auto;
+    box-sizing: border-box;
 }
 
-/* Анимация в крестик (is-active) */
-.menu-toggle.is-active span {
-    background: transparent;
+/* Логотип */
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    flex-shrink: 0;
 }
 
-.menu-toggle.is-active span::before {
-    transform: rotate(45deg);
-    top: 0;
+.logo img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    border-radius: 9px;
 }
 
-.menu-toggle.is-active span::after {
-    transform: rotate(-45deg);
-    top: 0;
-    /* Изменено с bottom: 0 для точности перекрестия */
+.logo-text {
+    display: flex;
+    align-items: center;
+    font-weight: 900;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    white-space: nowrap;
 }
 
-/* КОНЕЦ НАСТРОЕК КРЕСТИКА */
+.logo-neon {
+    color: var(--accent);
+    text-shadow: 0 0 14px rgba(65, 207, 255, 0.45);
+}
 
+/* ============================================================
+   ИКОНОЧНЫЕ КНОПКИ ШАПКИ
+   ============================================================ */
+.icon-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    padding: 0;
+    border: none;
+    border-radius: 13px;
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+
+.icon-btn svg,
+.icon-btn img {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
+.icon-btn:hover {
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+/* Кнопка «Создать пост» (по умолчанию скрыта, JS покажет после проверки сессии) */
+#plus {
+    display: none;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    padding: 0;
+    border: none;
+    border-radius: 13px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(14, 165, 233, 0.35);
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+#plus svg,
+#plus img {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
+#plus:hover {
+    transform: translateY(-1px) rotate(90deg);
+    box-shadow: 0 8px 18px rgba(14, 165, 233, 0.45);
+}
+
+/* ============================================================
+   ПОИСК
+   ============================================================ */
+.search-container {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 0;
+}
+
+.search-box {
+    width: 100%;
+}
 
 .search-input-with-icon {
-    padding: 13px 13px 13px 37px !important;
-    /* Увеличиваем отступ слева (45px) под иконку */
-    border-radius: 10px;
-    border: 1px solid #00d4ff;
-    background: transparent;
-    color: #00d4ff;
     width: 100%;
+    padding: 11px 16px 11px 40px;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--border-strong);
+    background: var(--field) url('/img/serh.png') no-repeat 14px center / 18px 18px;
+    color: var(--text);
+    font: 500 14px 'Roboto', sans-serif;
     box-sizing: border-box;
     outline: none;
-
-    /* Добавляем лупу как фон */
-    background-image: url('/img/serh.png');
-    background-repeat: no-repeat;
-    background-position: 12px center;
-    /* Позиция: 12px слева, по центру высоты */
-    background-size: 20px;
-    /* Размер иконки */
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
 }
 
-#profile-menu {
-    position: absolute;
-    top: 100%;
-    background: #ffffff;
-    min-width: 220px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-    padding: 15px;
-    border-radius: 8px;
-    z-index: 1000;
-    right: 0;
-    list-style: none;
+.search-input-with-icon::placeholder {
+    color: var(--muted);
 }
 
-#plus {
-   
-    position: relative;
-    list-style: none;
-    display: flex;
-    background: #41cfff !important;
-    box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4), 0 0 5px rgba(0, 255, 65, 0.2);
-    border-radius: 10px;
-    right: 0;
-    padding: 10px;
-    border: none;
-    align-items: center;
-    text-align: center;
-    cursor: pointer;
+.search-input-with-icon:focus {
+    border-color: var(--accent);
+    background-color: #fff;
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
 
+/* Мобильная выпадающая панель поиска — поднимается над нижним меню.
+   Видимость переключает JS через style.display (block/none). */
+.search-dropdown {
+    display: none;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: var(--sheet-offset);
+    z-index: 1600;
+    padding: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow-l);
 }
-.home {
-    position: relative;
-    list-style: none;
-    display: flex;
-    background: #41cfff !important;
-    box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4), 0 0 5px rgba(0, 255, 65, 0.2);
-    border-radius: 10px;
-    flex-direction: column;
-    right: 0;
-    padding: 10px;
-    border: none;
-    align-items: center;
-    text-align: center;
-    cursor: pointer;
-}
-.akk {
-    margin-left: auto;
-    display: flex;
+
+.search-input-mob {
     width: 100%;
-    align-items: center; 
-    box-sizing: border-box; 
-    gap: 2px;
+    padding: 12px 16px 12px 40px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--border-strong);
+    background: var(--field) url('/img/serh.png') no-repeat 14px center / 18px 18px;
+    color: var(--text);
+    font: 500 15px 'Roboto', sans-serif;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
-/*--------------------------------------------------------*/
-/* Адаптивность для мобильных */
-@media (max-width: 1020px) {
 
-    .home {
-        display: none;
-    }
-    .header-content {
-        bottom: 0 !important;
-        width: 100%;
-    }
+.search-input-mob::placeholder {
+    color: var(--muted);
+}
 
-    .home-mobile {
-    position: relative;
-    list-style: none;
-    display: flex !important;
-    background: #ffffff00 !important;
-    box-shadow: 0 4px 15px rgba(121, 121, 121, 0.549), 0 0 5px rgba(0, 255, 65, 0.2);
-    border-radius: 10px;
-    color: #0004ff;
-    flex-direction: column;
-    right: 0;
-    font-size: 15px;
-    padding: 10px;
-    border: none;
+.search-input-mob:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+/* ============================================================
+   КНОПКА «ВОЙТИ»
+   JS переключает style.display между flex/none.
+   ============================================================ */
+#login-btn {
+    display: none;
     align-items: center;
-    text-align: center;
+    gap: 8px;
+    margin-left: auto;
+    padding: 10px 18px;
+    border: none;
+    border-radius: var(--radius-full);
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+    font: 700 14px 'Roboto', sans-serif;
+    letter-spacing: 0.2px;
     cursor: pointer;
-    }
-    .menu-toggle {
-        display: block;
-    }
-
-    .logo {
-        display: none;
-    }
-
-    .nav-divider {
-        display: none;
-    }
-
-
-
-    #profile-menu {
-        display: none;
-        /*position: absolute;*/
-        bottom: 100%;
-        right: 0;
-        background: #ffffff;
-        min-width: 220px;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-        padding: 15px;
-        border-radius: 8px;
-        z-index: 1000;
-        list-style: none;
-    }
-
-    /* Скрываем десктопный поиск */
-    
-
-    /* Имя профиля (чтобы не сжималось) */
-    .user-name {
-        order: 1;
-        flex-grow: 1;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    /* Бургер */
-    .burger-menu {
-        order: 3;
-    }
-
-
-
-
-    /* 2. Стиль выпадающего окна поиска */
-    .search-dropdown {
-        display: none;
-        /* Скрыто по умолчанию, JS переключит на block */
-        position: absolute;
-        top: 100%;
-        /* Выезжает сразу под хедером */
-        left: 0;
-        right: 0;
-        width: 100%;
-        background: #ffffff;
-        /* Фон под цвет сайта */
-        padding: 5px;
-        border-bottom: 2px solid #41cfff;
-        z-index: 999;
-        border-radius: 10px;
-        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
-    }
-
-    /* Инпут внутри выпадашки */
-    .search-dropdown input {
-        width: 100%;
-        padding: 12px;
-        /* background: #ffffff; */
-        border: 1px solid #00d4ff;
-        border-radius: 10px;
-        color: #000000;
-        outline: none;
-    }
-
-    .search-input-mob {
-        padding: 12px 12px 12px 37px !important;
-        /* Увеличиваем отступ слева (45px) под иконку */
-        border-radius: 10px;
-        border: 1px solid #00d4ff;
-        background: transparent;
-        color: #00d4ff;
-        width: 100%;
-        outline: none;
-
-        /* Добавляем лупу как фон */
-        background-image: url('/img/serh.png');
-        background-repeat: no-repeat;
-        background-position: 12px center;
-        /* Позиция: 12px слева, по центру высоты */
-        background-size: 20px;
-        /* Размер иконки */
-    }
-
-
-
-
-
-    .dropdown-menu {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        /* Используем vw для полной ширины */
-        height: 100dvh;
-        /* Dynamic VH для мобильных браузеров 2026 */
-        background: #ffffff;
-        z-index: 1100;
-        transform: translateX(-100%);
-        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        padding-top: 80px;
-        overflow-y: auto;
-        box-sizing: border-box;
-    }
-
-    .dropdown-menu.is-open {
-        transform: translateX(0);
-    }
-
-    .dropdown-menu ul {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 20px;
-        margin: 0;
-        list-style: none;
-        text-align: center;
-    }
-
-    /* Раскрытие подразделов */
-    .dropdown-content {
-        max-height: 0;
-        overflow: hidden;
-        transition: max-height 0.1s ease-out;
-        background: #f9f9f9;
-        left: 80px;
-        list-style: none;
-        padding-left: 0;
-    }
-
-    .dropdown.is-expanded .dropdown-content {
-        max-height: 500px;
-        /* Увеличено, чтобы контент не обрезался */
-    }
-
-    .dropdown-link-wrapper {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        width: 100%;
-    }
-
-    /* Треугольник убран по вашему запросу */
-    .submenu-arrow::after {
-        content: none;
-    }
-
-    .submenu-arrow {
-        background: none;
-        border: none;
-        padding: 10px;
-        transition: 0.3s;
-    }
+    box-shadow: 0 6px 16px rgba(14, 165, 233, 0.35);
+    transition: transform 0.2s, box-shadow 0.2s;
+    white-space: nowrap;
 }
-@media (max-width: 600px) {
-    #desktopSearchBox {
+
+#login-btn svg,
+#login-btn img {
+    width: 18px;
+    height: 18px;
+}
+
+#login-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 20px rgba(14, 165, 233, 0.45);
+}
+
+/* ============================================================
+   ЧИП ПРОФИЛЯ + ВЫПАДАЮЩЕЕ МЕНЮ
+   JS переключает style.display (#profile-btn, #profile-menu) —
+   видимые состояния: block / none.
+   ============================================================ */
+.profile-chip {
+    position: relative;
+    margin-left: auto;
+    display: none;
+}
+
+.profile-chip__btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px 6px 6px;
+    border-radius: var(--radius-full);
+    background: var(--accent-soft);
+    border: 1px solid rgba(65, 207, 255, 0.35);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+}
+
+.profile-chip__btn:hover {
+    background: rgba(65, 207, 255, 0.2);
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.2);
+}
+
+.profile-chip__avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+}
+
+.profile-chip__avatar svg {
+    width: 18px;
+    height: 18px;
+}
+
+#username-display {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+/* Выпадающее меню профиля */
+.profile-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: 230px;
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-l);
+    z-index: 1300;
+}
+
+.profile-menu li {
+    margin: 0;
+    list-style: none;
+}
+
+.profile-menu__item {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 12px;
+    border: none;
+    border-radius: var(--radius-s);
+    background: none;
+    color: var(--text-2);
+    font: 600 14px 'Roboto', sans-serif;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.profile-menu__item svg,
+.profile-menu__item img {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.profile-menu__item:hover {
+    background: #f1f5f9;
+    color: var(--text);
+}
+
+.profile-menu__item--danger {
+    color: var(--danger);
+}
+
+.profile-menu__item--danger:hover {
+    background: rgba(239, 68, 68, 0.08);
+    color: var(--danger);
+}
+
+/* ============================================================
+   НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ (tab bar)
+   ============================================================ */
+.bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1200;
+    display: none;
+    justify-content: space-around;
+    align-items: stretch;
+    gap: 4px;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(20px) saturate(1.6);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.06);
+}
+
+.bottom-nav__item {
+    position: relative;
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 4px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: 600 11px 'Roboto', sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.2s;
+}
+
+.bottom-nav__item svg {
+    width: 24px;
+    height: 24px;
+    transition: transform 0.2s;
+}
+
+.bottom-nav__item:active svg {
+    transform: scale(0.88);
+}
+
+/* Активный пункт — акцентный, с индикатором сверху */
+.bottom-nav__item.active {
+    color: var(--accent-deep);
+    font-weight: 700;
+}
+
+.bottom-nav__item.active::before {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28px;
+    height: 3px;
+    border-radius: 0 0 4px 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-deep));
+}
+
+/* Центральная кнопка «Создать» — акцентная */
+.bottom-nav__item--create .bottom-nav__icon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-top: -10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+    box-shadow: 0 8px 18px rgba(14, 165, 233, 0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.bottom-nav__item--create svg {
+    width: 24px;
+    height: 24px;
+}
+
+.bottom-nav__item--create:active .bottom-nav__icon-wrap {
+    transform: scale(0.92);
+}
+
+/* ============================================================
+   АДАПТИВ
+   ============================================================ */
+@media (max-width: 860px) {
+    .header-content {
+        height: 56px;
+        padding: 0 14px;
+    }
+
+    .logo img {
+        width: 30px;
+        height: 30px;
+    }
+
+    .logo-text {
+        font-size: 19px;
+    }
+
+    /* На мобильных поиск и фильтры переезжают в нижнее меню */
+    .search-container,
+    .tag-filters {
         display: none !important;
     }
-    
-    /* Показываем и стилизуем кнопку-лупу */
-    .search-toggle {
-        display: flex !important;
-        /* Показываем лупу */
-        background-color: #41cfff !important;
-        box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4), 0 0 5px rgba(0, 255, 65, 0.2);
-        border-radius: 10px;
-        padding: 10px;
-        border: none;
-        cursor: pointer;
-        /* order: 8; */
-        margin-left: auto;
-        align-items: center;
-        /* Порядок в ряду */
+
+    #plus {
+        display: none !important;
+    }
+
+    /* Показываем само нижнее меню */
+    .bottom-nav {
+        display: flex;
+    }
+
+    #username-display {
+        max-width: 90px;
     }
 }
-/* .header--hidden {
-    
-    transform: translate(-50%, -110%) !important;
-} */
 
+@media (min-width: 861px) {
+    .search-dropdown {
+        display: none !important;
+    }
+}
+
+/* Блокировка прокрутки при открытых панелях */
 body.menu-open {
     overflow: hidden;
     touch-action: none;
-    /* Предотвращает скролл на тачскринах */
 }
-
-
-
-/* НАЧАЛО ОБЫЧНЫХ СТИЛЕЙ ДЛЯ МЕНЮ */
-
-.dropdown-menu ul {
-    list-style-type: none;
-    /* Убираем маркеры списка */
-    margin: 0;
-    padding: 0px;
-    display: flex;
-    background-color: #ffffff00;
-    width: 100%;
-    /* font-family: "Rubik Gemstones", system-ui; */
-    /* font-family: "Kosugi Maru", sans-serif; */
-    /* font-family: "Pacifico", cursive; */
-    /* font-family: "LXGW WenKai TC", cursive; */
-    font-family: "Roboto", sans-serif;
-    font-optical-sizing: auto;
-    font-weight: 500;
-    font-style: normal;
-    font-variation-settings: "wdth" 300;
-    padding: 0px 0px 0px 0px;
-    box-shadow: #0400ff;
-    justify-content: space-between;
-
-}
-
-.dropdown-menu li {
-    position: relative;
-    /* Размещаем пункты меню горизонтально */
-    background-color: #f45c5c00;
-    color: #000000;
-    /* font-family: "LXGW WenKai Mono TC", monospace; */
-    font-family: "Roboto", sans-serif;
-    font-optical-sizing: auto;
-    font-weight: 500;
-    font-style: normal;
-    font-variation-settings: "wdth" 300;
-    transition: transform 0.3s ease;
-
-}
-
-.dropdown-menu li a {
-    display: block;
-    align-items: center;
-    color: rgb(0, 0, 0);
-    text-align: center;
-    padding: 0px;
-    margin: 10px;
-    text-decoration: none;
-    /* Убираем подчеркивание сылок */
-
-    /* font-family: "LXGW WenKai TC" cursive; */
-    /* font-family: "LXGW WenKai Mono TC", monospace;
-   font-weight: 8; */
-    font-family: "Roboto", sans-serif;
-    font-optical-sizing: auto;
-    font-weight: 500;
-    font-style: normal;
-    font-variation-settings: "wdth" 300;
-    transition: transform 0.3s ease;
-}
-
-.dropdown-menu li a:hover:not(.active) {
-    background-color: #fcfa86;
-    border-radius: 50px;
-    /* transform: scale(1.0);
-    transition: transform 0.3s ease;
-    transform: scale(1.0);
-     */
-
-}
-
-/* Стили для выпадающего меню */
-.dropdown-content {
-    display: none !important;
-    position: absolute;
-    background-color: #ffffff !important;
-    min-width: 160px;
-    box-shadow: 0px 8px 16px 0px rgb(217, 217, 217);
-    z-index: 1;
-    color: #000;
-    border-radius: 10px !important;
-    flex-direction: column !important;
-    border-color: #000;
-
-}
-
-.dropdown-content li {
-    float: none;
-    /* Размещаем элементы выпадающего списка вертикально */
-    color: rgb(177, 9, 255);
-    padding: 0px 6px;
-    text-decoration: none;
-    display: block;
-    text-align: left;
-
-
-}
-
-.dropdown-content li a {
-    color: rgb(0, 38, 255);
-    padding: 12px;
-    text-align: left;
-    min-width: 100px;
-}
-
-.dropdown-content li a:hover {
-    background-color: #fffb00a5 !important;
-}
-
-.dropdown:hover .dropdown-content {
-    display: block !important;
-}
-
-/* КОНЕЦ ОБЫЧНЫХ СТИЛЕЙ МЕНЮ */

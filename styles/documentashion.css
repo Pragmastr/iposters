@@ -1,24 +1,22 @@
+/* Страница документации */
 .main-doc {
     display: grid;
-    grid-template-columns: 1fr 3fr;
-    gap: 20px;
-    max-width: 1350px;
-    margin: 90px auto 20px auto;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 24px;
+    max-width: 1440px;
+    margin: calc(var(--header-h) + 24px) auto 32px auto;
     width: 100%;
-    padding: 0 20px;
+    padding: 0 24px;
     align-items: start;
     box-sizing: border-box;
 }
 
 .doc-card {
-    /* background: var(--glass);
-            backdrop-filter: blur(10px); */
-    background-color: hsla(0, 0%, 100%, 0.668);
-    backdrop-filter: blur(10px);
-    border-radius: 15px;
-    padding: 15px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
-    border: 0.1px solid rgb(225, 225, 225);
+    background: var(--card);
+    border-radius: var(--radius-l);
+    padding: 18px;
+    box-shadow: var(--shadow-s);
+    border: 1px solid var(--border);
     margin-bottom: 20px;
 }
 
@@ -26,30 +24,49 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    margin-bottom: 30px;
+    margin-bottom: 24px;
 }
 
 .doc-btn {
     display: flex;
-    padding: 11px;
-     justify-content: space-between;
-    border-radius: 30px;
-    border: none;
-    background-color: #d0d0d0;
+    padding: 13px 16px;
+    justify-content: space-between;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--text-2);
     cursor: pointer;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
-    font-size: 16px;
-      text-align: left;  
-          align-items: center; 
+    box-shadow: none;
+    font: 600 14px 'Roboto', sans-serif;
+    text-align: left;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+}
+
+.doc-btn:hover {
+    background: #fff;
+    border-color: rgba(65, 207, 255, 0.45);
+    color: var(--accent-deep);
 }
 
 .doc-btn.active {
-    background: #41cfff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
     color: white;
-    border-color: #41cfff;
-    box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4),
-        0 0 5px rgba(0, 255, 65, 0.2);
-    /* Легкий отсвет зеленого */
+    border-color: transparent;
+    box-shadow: 0 6px 14px rgba(14, 165, 233, 0.35);
     transform: translateY(-2px);
+}
 
+.doc-feed {
+    min-width: 0;
+}
+
+@media (max-width: 860px) {
+    .main-doc {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0 12px;
+        margin-top: calc(var(--header-h) + 16px);
+        gap: 16px;
+    }
 }

@@ -1,74 +1,144 @@
+/* ============================================================
+   Модальное окно входа / регистрации
+   ============================================================ */
+
 /* Затемненный фон по всему экрану */
 .modal-overlay {
     position: fixed;
     top: 0;
     left: 0;
     width: 100vw;
-    height: 100vh;
-    background: rgba(0, 0, 0, 0.6); /* Темная подложка */
-    backdrop-filter: blur(5px); /* Эффект матового размытия */
-    z-index: 9999;
+    height: 100dvh;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 3000;
     display: flex;
     justify-content: center;
     align-items: center;
+    padding: 20px;
     opacity: 1;
     transition: opacity 0.3s ease;
 }
 
-/* Белая карточка по центру */
+/* Карточка по центру */
 .modal-content {
     background: #fff;
-    padding: 30px;
-    border-radius: 16px;
+    padding: 32px 28px;
+    border-radius: var(--radius-l);
     width: 100%;
-    max-width: 360px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    max-width: 380px;
+    box-shadow: var(--shadow-l);
     text-align: center;
     position: relative;
-    animation: scaleUp 0.3s ease;
+    animation: scaleUp 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes scaleUp {
-    from { transform: scale(0.85); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
+    from { transform: scale(0.92) translateY(10px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
 }
 
-.modal-content h2 { margin-bottom: 20px; color: #333; }
+.modal-content h2 {
+    margin: 0 0 22px 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    color: var(--text);
+}
 
 .modal-content input {
     width: 100%;
-    padding: 12px;
-    margin-bottom: 15px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--field);
+    border-radius: var(--radius-s);
     box-sizing: border-box;
-    font-size: 16px;
+    font: 500 15px 'Roboto', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.modal-content input::placeholder {
+    color: var(--muted);
+}
+
+.modal-content input:focus {
+    border-color: var(--accent);
+    background: #fff;
+    box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
 .modal-content button#modal-btn {
     width: 100%;
-    padding: 12px;
-    background: #0044ff;
+    padding: 13px;
+    margin-top: 4px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
     color: #fff;
     border: none;
-    border-radius: 8px;
-    font-size: 16px;
-    font-weight: bold;
+    border-radius: var(--radius-s);
+    font: 700 15px 'Roboto', sans-serif;
     cursor: pointer;
-    transition: background 0.2s;
+    box-shadow: 0 6px 16px rgba(14, 165, 233, 0.35);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.modal-content button#modal-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(14, 165, 233, 0.45);
 }
 
 /* Кнопка закрытия крестиком */
 .modal-close {
     position: absolute;
-    top: 15px;
-    right: 15px;
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: none;
     border: none;
-    font-size: 20px;
+    font-size: 18px;
+    border-radius: 50%;
     cursor: pointer;
-    color: #999;
+    color: var(--muted);
+    transition: background 0.2s, color 0.2s;
 }
 
-.modal-switch { margin-top: 15px; font-size: 14px; }
-#modal-switch-link { color: #0044ff; cursor: pointer; font-weight: bold; }
+.modal-close:hover {
+    background: #f1f5f9;
+    color: var(--text);
+}
+
+.modal-switch {
+    margin: 18px 0 0 0;
+    font-size: 14px;
+    color: var(--text-2);
+}
+
+#modal-switch-link {
+    color: var(--accent-deep);
+    cursor: pointer;
+    font-weight: 700;
+    text-decoration: none;
+    margin-left: 4px;
+}
+
+#modal-switch-link:hover {
+    text-decoration: underline;
+}
+
+/* Сообщение об ошибке */
+#auth-error-msg,
+#reg-error-msg {
+    color: var(--danger);
+    font-size: 13px;
+    font-weight: 500;
+    margin: 4px 0 8px 0;
+    min-height: 20px;
+    text-align: center;
+}

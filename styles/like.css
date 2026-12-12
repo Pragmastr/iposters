@@ -1,23 +1,53 @@
-#likeBtn {
-    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+/* Кнопка лайка на странице статьи */
+.like-btn {
     display: inline-flex;
-    /* Чтобы элементы внутри (span) не разлетались */
     align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    margin: 20px 0;
+    padding: 8px 10px;
+    border: none;
+    background: none;
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-#likeBtn:active {
-    transform: scale(0.9);
-    /* Сжимается при нажатии */
+.like-btn:active {
+    transform: scale(0.92);
 }
 
-/* Анимация для самого кружка с иконкой */
-#likeBtn span:first-child {
-    transition: background-color 0.3s, transform 0.2s;
+.like-btn__circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff9500, #ff6a00);
+    box-shadow: 0 6px 14px rgba(255, 138, 0, 0.35);
+    transition: transform 0.25s, box-shadow 0.25s, background 0.25s;
 }
 
-#likeBtn:hover span:first-child {
-    background-color: #ff4500 !important;
-    /* Становится ярче при наведении */
+.like-btn__circle img {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
+.like-btn:hover .like-btn__circle {
+    background: linear-gradient(135deg, #ff7a00, #ff4500);
     transform: rotate(-10deg);
-    /* Слегка наклоняется */
+    box-shadow: 0 8px 18px rgba(255, 106, 0, 0.45);
+}
+
+#artLikes {
+    color: #ff7a00;
+    font-weight: 800;
+    font-size: 24px;
+}
+
+/* Совместимость со старой разметкой */
+#likeBtn {
+    display: inline-flex;
+    align-items: center;
 }

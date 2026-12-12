@@ -1,45 +1,46 @@
+/* Виджет «Праздник сегодня» */
 .holiday-widget {
     display: flex;
     align-items: center;
     gap: 15px;
-    border-left: 4px solid #ff4d4d;
-    /* Красный акцент */
-    padding: 15px !important;
+    border-left: 4px solid var(--danger);
+    padding: 16px !important;
 }
 
 /* Иконка отрывного календаря */
 .calendar-leaf {
-    width: 60px;
+    width: 58px;
     background: #fff;
-    border-radius: 8px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    border-radius: var(--radius-s);
+    box-shadow: var(--shadow-s);
     overflow: hidden;
     flex-shrink: 0;
-    border: 1px solid #ddd;
+    border: 1px solid var(--border);
 }
 
 .leaf-top {
-    background: #ff4d4d;
+    background: linear-gradient(135deg, #ff6b6b, var(--danger));
     color: white;
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 900;
-    padding: 2px 0;
+    letter-spacing: 0.6px;
+    padding: 3px 0;
     text-align: center;
 }
 
 .leaf-body {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 900;
     text-align: center;
-    padding: 5px 0;
-    color: #333;
+    padding: 4px 0;
+    color: var(--text);
 }
 
-/* Текст праздника */
 .holiday-info {
     display: flex;
     flex-direction: column;
     text-align: left;
+    min-width: 0;
 }
 
 .holiday-label {
@@ -50,9 +51,9 @@
 }
 
 .holiday-main {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
-    line-height: 1.2;
-    color: #222;
+    line-height: 1.35;
+    color: var(--text);
     margin-top: 2px;
 }

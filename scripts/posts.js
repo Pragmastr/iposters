@@ -59,50 +59,45 @@ export async function renderFilteredPosts(postsToRender, append = false) {
 
         // Внутри твоего return `...`
         return `
-    <div class="glass-card article-post" id="post-card-${post.id}" style="margin-bottom: 0px; border: 1px solid rgba(0, 0, 0, 0.09); padding: 30px 25px 25px 25px ; transition: all 0.5s ease; border-radius: 3px; background: rgb(255, 255, 255); scroll-margin-top: 0px; box-shadow: none !important; ">
-    <span class="auto-tag"> • ${category} •</span>
-        <p style="font-size: 15px; opacity: 0.7; margin-bottom: 15px;">
-            Автор: <b>${post.author_name || "Аноним"} | ${timeAgo}</b> | 
-        
+    <div class="glass-card article-post" id="post-card-${post.id}">
+    <span class="auto-tag">${category}</span>
+        <p class="post-meta">
+            Автор: <b>${post.author_name || "Аноним"} | ${timeAgo}</b> |
             Читать ${readingTime} |
             Просмотров: <b id="viw-${post.id}">${post.viewCount || 0}</b>
         </p>
-        <!-- Картинка: берем либо post.image, либо post.image_url (проверь как в базе) -->
-    
+
         ${isOwner ? `
-        <div class="author-panel" style="display: flex; gap: 10px; margin-bottom: 15px; padding: 10px; background: rgba(65, 207, 255, 0.1); border-radius: 10px;">
-            <button onclick="window.openEditModal('${post.id}')" style="background:#41cfff; color:white; border:none; padding:8px 15px; border-radius:8px; cursor:pointer; font-weight:bold;">✏️ Редактировать</button>
-            <button onclick="window.deletePost('${post.id}')" style="background:#fc2a00; color:white; border:none; padding:8px 15px; border-radius:8px; cursor:pointer; font-weight:bold;">🗑️ Удалить</button>
+        <div class="author-panel">
+            <button type="button" onclick="window.openEditModal('${post.id}')">✏️ Редактировать</button>
+            <button type="button" onclick="window.deletePost('${post.id}')">🗑️ Удалить</button>
         </div>
     ` : ''}
-        <h1 style="margin: 0 0 10px 0; font-family: Arial, sans-serif; font-size: 28px;">${post.title}</h1>
-        <div id="container-${post.id}" class="text-container" style="max-height: 230px; overflow: hidden; position: relative; transition: max-height 0.5s ease;"><div id="text-${post.id}" style="overflow: hidden; transition: max-height 0.5s ease; font-size: 18px; line-height: 1.3; color: #333; white-space: pre-wrap; text-align: left; left: 0;">${post.text}
+        <h1>${post.title}</h1>
+        <div id="container-${post.id}" class="text-container" style="max-height: 230px; overflow: hidden; position: relative; transition: max-height 0.5s ease;"><div id="text-${post.id}" style="overflow: hidden; transition: max-height 0.5s ease; font-size: 17px; line-height: 1.6; color: var(--text-2, #475569); white-space: pre-wrap; text-align: left; left: 0;">${post.text}
         </div>
 
     </div>
-        <button onclick="window.togglePost('${post.id}')" id="btn-${post.id}" style="background: none; border: none; color: #41cfff; font-weight: bold; cursor: pointer; margin-top: 15px; padding: 10px; font-size: 16px;">
+        <button onclick="window.togglePost('${post.id}')" id="btn-${post.id}" class="expand-btn">
             Развернуть пост ↓
         </button>
-                <div style="display: flex; gap: 10px;">
-        <div id="like-btn-container-${post.id}" onclick="likePost('${post.id}')" style="cursor: pointer; display: flex; align-items: center; margin: 15px 0;">
-    <span style="border: 2px solid red; border-radius: 50px; padding: 6px 10px; background-color: #ff8000; display: flex; align-items: center;">
-        <img src="/img/staty/thumb_up_24dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg" style="width: 20px;">
-    </span>
-    <span id="likes-count-${post.id}" style="margin-left: 15px; color: #ff8000; font-weight: bold; font-size: 24px;">
-        ${post.real_likes || 0}
-    </span>
-    
-    
-</div>
-<button onclick="window.sharePost('${post.id}')" class="share-btn" style="background: none; border: none;   cursor: pointer; font-size: 18px; padding: 5px; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">Поделиться</button>
-</div>
-<div id="comments-section-${post.id}" style="display: none; margin-top: 25px; border-top: 1px solid #eee; padding-top: 15px;">
+        <div class="like-row">
+            <div id="like-btn-container-${post.id}" onclick="likePost('${post.id}')" style="cursor: pointer; display: flex; align-items: center;">
+                <span class="like-pill">
+                    <img src="/img/staty/thumb_up_24dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg" style="width: 20px;" alt="">
+                </span>
+                <span id="likes-count-${post.id}" class="like-count">
+                    ${post.real_likes || 0}
+                </span>
+            </div>
+            <button onclick="window.sharePost('${post.id}')" class="share-btn" type="button">Поделиться</button>
+        </div>
+        <div id="comments-section-${post.id}" class="comments-section" style="display: none;">
             <h2>💬 Комментарии</h2>
-            <textarea id="commentInput-${post.id}" placeholder="Ваш комментарий..." style="width: 100%; height: 60px; border-radius: 10px; padding: 10px; margin-bottom: 10px;"></textarea>
-            <button onclick="window.sendComment('${post.id}')" style="background: #41cfff; color: white; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer;">Отправить</button>
+            <textarea id="commentInput-${post.id}" placeholder="Ваш комментарий..."></textarea>
+            <button type="button" class="btn-primary" onclick="window.sendComment('${post.id}')">Отправить</button>
             <div id="comments-list-${post.id}" style="margin-top: 15px;"></div>
         </div>
-        
 
     </div>
 `;

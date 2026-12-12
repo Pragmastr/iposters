@@ -1,59 +1,67 @@
+/* ============================================================
+   Cookie-уведомление
+   ============================================================ */
+
 .notification {
     position: fixed;
-    /* или absolute, если нужен внутри определёного блка */
-    z-index: 9999;
-    /* выше, чем у остального контента */
-    bottom: 0;
-    /* внизу */
-    display: flex;
-    border: 1px solid #41cfff;
-    background-color: rgb(255, 255, 255);
+    z-index: 1500;
+    bottom: 20px;
     left: 50%;
     transform: translateX(-50%);
-    border-radius: 10px;
-    padding: 10px;
-    max-width: 700px;
+    display: flex;
     align-items: center;
-    margin: 20px auto;
-    color: rgb(0, 0, 0);
-    font-weight: 600;
-    font-size: 15px;
-    font-family: Arial, sans-serif;
-    /* box-shadow: 0 0 10px rgba(0,0,0,0.5); */
-    box-shadow: 0 4px 15px rgba(22, 195, 253, 0.4),
-        0 0 5px rgba(0, 255, 65, 0.2);
-    
+    gap: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-l);
+    padding: 16px 20px;
+    width: min(680px, calc(100vw - 32px));
+    box-shadow: var(--shadow-l);
+    color: var(--text-2);
+    font: 500 14px/1.5 'Roboto', sans-serif;
 }
-    .notification p {
-        margin-bottom: 10px;
-    }
 
-    .notification a {
-        color: #000000;
-        text-decoration: underline;
+.notification p {
+    margin: 0;
+    flex: 1 1 auto;
+}
+
+.notification a {
+    color: var(--accent-deep);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.accept-button {
+    flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    border: none;
+    color: #fff;
+    font: 700 14px 'Roboto', sans-serif;
+    padding: 10px 22px;
+    border-radius: var(--radius-full);
+    cursor: pointer;
+    box-shadow: 0 6px 14px rgba(14, 165, 233, 0.3);
+    transition: transform 0.2s, box-shadow 0.2s;
+    margin-left: 12px;
+}
+
+.accept-button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 18px rgba(14, 165, 233, 0.4);
+}
+
+/* На мобильных поднимаем баннер над нижним меню */
+@media (max-width: 860px) {
+    .notification {
+        flex-wrap: wrap;
+        bottom: calc(var(--bottom-nav-h) + 16px + env(safe-area-inset-bottom));
+        font-size: 13px;
+        padding: 14px 16px;
     }
 
     .accept-button {
-        /* background: linear-gradient(to bottom, rgba(55,182,0,1) 0%,rgba(55,182,0,1) 0%,rgba(34,144,0,1) 2%,rgba(64,202,0,1) 50%,rgba(55,182,0,1) 79%,rgba(55,182,0,1) 79%); /* W3C, IE10+, FF16+, Chrome26+, Opera12+, Safari7+ */
-        background-color: #00ddff;
-        background: #50d3ff;
-        border: none;
-        color: white;
-        border-color: #41cfff;
-        box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4),
-            0 0 5px rgba(0, 255, 65, 0.2);
-
-        font-weight: bold;
-        font-size: 15px;
-        /* border: 1px solid rgb(165, 165, 165); */
-
-        padding: 10px 20px;
-        border-radius: 8px;
-        cursor: pointer;
-        margin-left: 10px;
+        width: 100%;
+        margin: 10px 0 0 0;
     }
-
-    .accept-button:hover {
-        background-color: #00ddffd6;
-        color: #ffffff;
-    }
+}

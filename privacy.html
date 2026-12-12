@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 
 <head>
     <meta charset="UTF-8">
@@ -32,139 +32,70 @@
 <body>
 
 
+<!-- ==================== ШАПКА ==================== -->
     <header class="header-content">
+      <div class="hed">
 
+        <a class="logo" href="index.html">
+          <img src="img/icon-512.png" alt="Логотип iPosters" width="36" height="36">
+          <span class="logo-text"><span class="logo-neon">i</span>Posters</span>
+        </a>
 
-        <div class="logo">
-            <a href="index.html">
-                <!-- <img src="/img/лого.png" class="logo-icon"> -->
-                <div class="logo-container">
-                    <!-- Задний лист -->
-                    <div class="sheet sheet-back"></div>
-                    <!-- Передний лист -->
-                    <div class="sheet sheet-front">
-                        <div class="brown-box"></div>
-                        <div class="lines">
-                            <div class="line"></div>
-                            <div class="line"></div>
-                            <div class="line short"></div>
-                            <div class="line"></div>
-                        </div>
-                        <div class="bottom-lines">
-                            <div class="line full"></div>
-                            <div class="line full"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="logo-text"> <!-- ОБЕРТКА ДЛЯ СЛОВ -->
-                    <span class="logo-neon">i</span>Posters
-                </div>
-            </a>
-        </div>
-
-
-
-
-        <div class="nav-divider"></div> <!-- ВОТ ОНА -->
-
-        <!-- Кнопка бургер (появится на моилах) -->
-        <button class="menu-toggle" id="menuToggle" aria-label="Открыть меню">
-            <span></span>
+        <!-- Кнопка «Войти» -->
+        <button id="login-btn" style="display: none;" onclick="openAuthModal()">
+          <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+          Войти
         </button>
 
-        <nav class="dropdown-menu" id="headerNav">
-            <ul>
-                <li><a href="index.html"><img src="/img/images (1)-Photoroom.png" width="21"></a></li>
+        <!-- Чип профиля -->
+        <div class="profile-chip" id="profile-btn" style="display: none;">
+          <a href="#" class="profile-chip__btn" id="profile-trigger" aria-label="Меню профиля">
+            <span class="profile-chip__avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+              </svg>
+            </span>
+            <span id="username-display">Загрузка...</span>
+          </a>
 
-                <li class="dropdown">
-                    <div class="dropdown-link-wrapper">
-
-                    </div>
-
-                </li>
-
-
-
-
-            </ul>
-
-
-        </nav>
-        <div class="search-container" style="width: 100%; display: flex; gap: 0px; padding: 0 20px;">
-            <!-- Кнопка-лупа -->
-            <button class="search-toggle" id="searchToggle" style="display: none;"><img src="/img/serh.png"
-                    width="30"></button>
-
-            <!-- МОБИЛЬНЫЙ блок (Dropdown) -->
-            <div class="search-dropdown" id="mobileSearchBox" style="display: none;">
-                <input type="text" id="mobileSearchInput" class="search-input-mob" placeholder="Поиск на iPosters..."
-                    oninput="runSearch(this)">
-            </div>
-
-            <!-- ДЕСКТОПНЫЙ блок -->
-            <div class="search-box" id="desktopSearchBox" style="width: 100%;">
-                <input type="text" id="desktopSearchInput" class="search-input-with-icon"
-                    placeholder="Поиск на iPosters..." oninput="runSearch(this)"
-                    style=" padding: 12px; border-radius: 10px; border: 2px solid #00d4ff;  color: #00d4ff; width: 100%;">
-
-                <!-- <button id="searchBtn" onclick="runSearch()">Найти</button> -->
-            </div>
+          <!-- Выпадающее меню профиля -->
+          <ul class="profile-menu" id="profile-menu" style="display: none;">
+            <li>
+              <a class="profile-menu__item" href="profile.html">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                </svg>
+                Профиль
+              </a>
+            </li>
+            <li>
+              <button class="profile-menu__item" type="button" onclick="if (window.openSwalSettings) openSwalSettings()">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+                </svg>
+                Настройки
+              </button>
+            </li>
+            <li>
+              <button class="profile-menu__item" type="button" onclick="logoutUser()">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+                </svg>
+                Выйти
+              </button>
+            </li>
+            <li>
+              <button class="profile-menu__item profile-menu__item--danger" type="button" onclick="deleteMyAccount()">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                </svg>
+                Удалить аккаунт
+              </button>
+            </li>
+          </ul>
         </div>
-
-
-
-
-
-        <!-- Кнопка "Войти" (по умолчанию видна) -->
-        <button id="login-btn"
-            style="padding: 11px; margin-left: auto !important; position: relative; list-style: none; background:#41cfff !important; box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4),
-        0 0 5px rgba(0, 255, 65, 0.2); border-radius: 30px; display: none; border: none; font-size: 17px; color: #ffffff; font-weight: bold; cursor: pointer;"
-            onclick="openAuthModal()">Войти</button>
-
-        <!-- Кнопка "Профиль" (по умолчанию скрыта) -->
-        <!-- <button id="profile-btn"
-      style="display: none; width: 90%; background: #ff4d4d00; color: rgb(0, 0, 0); border: none; padding: 8px;  font-size: 17px; border-radius: 4px; cursor: pointer; text-align: left;"><a
-        href="profile.html" style="color: #000000; text-decoration: none;  background-color: #41d0ff00;"
-        onclick="goToProfile()">Профиль</button> -->
-
-
-        <li class="profile-menu" id="profile-btn" style="margin-left: auto !important; position: relative; list-style: none; background:#41cfff !important; box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4),
-        0 0 5px rgba(0, 255, 65, 0.2); padding: 1px; border-radius: 20px; display: none;">
-            <a href="#" id="profile-trigger"
-                style="text-decoration: none; font-weight: bold; padding: 10px; display: block; color: rgb(255, 251, 232); margin-left: auto !important; right: 0 !important;">
-                <span id="username-display" style="margin-left: auto !important; font-size: 21px;">Загрузка...</span>
-                <!-- Ник будет здесь -->
-            </a>
-
-            <!-- Выпадающее меню -->
-            <ul id="profile-menu" style="display: none; ">
-                <li style="margin-bottom: 1px;">
-                    <button
-                        style="width: 90%; background: #ff4d4d00; color: rgb(0, 0, 0); border: none; padding: 8px;  font-size: 17px; border-radius: 4px; cursor: pointer; text-align: left;"><a
-                            href="profile.html"
-                            style="color: #000000; text-decoration: none;  background-color: #41d0ff00;">Профиль</a></button>
-                </li>
-                <hr>
-                <li style="margin-bottom: 1px;">
-                    <button onclick="logoutUser()"
-                        style="width: 90%; background: #ff4d4d00; color: rgb(0, 0, 0); border: none; padding: 8px;  font-size: 17px; border-radius: 4px; cursor: pointer; text-align: left;">Выйти</button>
-                </li>
-                <hr>
-                <li>
-                    <button onclick="deleteMyAccount()"
-                        style="width: 90%; background: #ffffff00; color: rgb(0, 0, 0); border: none; padding: 8px;  text-align: left;  border-radius: 4px; cursor: pointer; font-size: 17px;">Удалить
-                        аккаунт</button>
-                </li>
-            </ul>
-        </li>
-
-
-
+      </div>
     </header>
-    <!-- <div id="scrollProgress"></div> -->
-    <div id="snow"></div>
-    <!-- <main class="privacy"> -->
         <div class="privacy admin-zone">
 
 
@@ -506,39 +437,46 @@
 
 
 
+<!-- ==================== ФУТЕР ==================== -->
     <footer class="footer">
         <p>&copy; 2026 iPosters.</p>
-        <button style="padding: 0; border: none; border-radius: 30px; overflow: hidden;    background: #41cfff;
-    color: white;
-    border-color: #41cfff;
-    box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4),
-        0 0 5px rgba(0, 255, 65, 0.2);
-    /* Легкий отсвет зеленого */">
-            <a href="/documentation" style="display: block; padding: 8px 20px; color: #ffffff; text-decoration: none;">
-                Документация
-            </a>
-        </button>
+        <a class="footer-cta" href="/documentation.html">Документация</a>
     </footer>
 
-
-    <button id="toTopBtn" onclick="scrollToTop()">
-        <img src="/img/img_stylez/keyboard_double_arrow_up_24dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg">
+    <!-- Кнопка «наверх» (логика в main.js) -->
+    <button id="toTopBtn" onclick="scrollToTop()" aria-label="Наверх">
+        <img src="/img/img_stylez/keyboard_double_arrow_up_24dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg" alt="">
     </button>
-    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
+
+    <!-- ==================== НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ ==================== -->
+    <nav class="bottom-nav" aria-label="Мобильное меню">
+      <a class="bottom-nav__item" href="index.html">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+        </svg>
+        <span>Главная</span>
+      </a>
+      <a class="bottom-nav__item active" href="documentation.html" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
+        </svg>
+        <span>Документация</span>
+      </a>
+      <a class="bottom-nav__item" href="profile.html">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+        </svg>
+        <span>Профиль</span>
+      </a>
+    </nav>
+
+    <!-- ==================== СКРИПТЫ ==================== -->
     <script src="/scripts/sweetalert2.all.min.js"></script>
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-    <script type="module" src="/scripts/staty.js"></script>
-    <script type="module" src="/scripts/start-api.js"></script>
     <script src="/scripts/header.js"></script>
-    <script src="/scripts/statistick.js"></script>
-    <script src="/scripts/topButton.js"></script>
     <script src="/scripts/main.js"></script>
-    <!-- 
-  
-  <script src="/scripts/chat.js"></script>
-  
-  
-  -->
+    <script type="module" src="/scripts/staty.js"></script>
+    <script src="/scripts/statistick.js"></script>
 
 </body>
 
