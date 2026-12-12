@@ -127,6 +127,7 @@
     background: #41cfff !important;
     box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4), 0 0 5px rgba(0, 255, 65, 0.2);
     border-radius: 10px;
+    flex-direction: column;
     right: 0;
     padding: 10px;
     border: none;
@@ -142,12 +143,35 @@
     box-sizing: border-box; 
     gap: 2px;
 }
+/*--------------------------------------------------------*/
 /* Адаптивность для мобильных */
 @media (max-width: 1020px) {
+
+    .home {
+        display: none;
+    }
     .header-content {
+        bottom: 0 !important;
         width: 100%;
     }
 
+    .home-mobile {
+    position: relative;
+    list-style: none;
+    display: flex !important;
+    background: #ffffff00 !important;
+    box-shadow: 0 4px 15px rgba(121, 121, 121, 0.549), 0 0 5px rgba(0, 255, 65, 0.2);
+    border-radius: 10px;
+    color: #0004ff;
+    flex-direction: column;
+    right: 0;
+    font-size: 15px;
+    padding: 10px;
+    border: none;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    }
     .menu-toggle {
         display: block;
     }
@@ -164,8 +188,8 @@
 
     #profile-menu {
         display: none;
-        position: absolute;
-        top: 100%;
+        /*position: absolute;*/
+        bottom: 100%;
         right: 0;
         background: #ffffff;
         min-width: 220px;

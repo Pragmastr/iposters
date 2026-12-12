@@ -5,7 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="yandex-verification" content="1adc50d897d55d64" />
-  <title>iPosters | Статьи по миру</title>
+  <meta name="description" content="iPosters — современная платформа для публикации постов. Войти. Зарегистрироваться. Написать пост.">
+  <title>iPosters | Посты по миру</title>
   <meta http-equiv="Content-Security-Policy" content="
   img-src 'self' data: blob: https: http:;
   connect-src 'self' 
@@ -123,9 +124,7 @@ wss://mc.webvisor.org
       <div class="nav-divider"></div> <!-- ВОТ ОНА -->
 
       <!-- Кнопка бургер (появится на моилах) -->
-      <button class="menu-toggle" id="menuToggle" aria-label="Открыть меню">
-        <span></span>
-      </button>
+     
 
       <nav class="dropdown-menu" id="headerNav">
         <ul>
@@ -151,11 +150,21 @@ wss://mc.webvisor.org
 
 
       <div class="akk">
+
         <a href="index.html">
           <button class="home">
             <img src="img/home_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg">
           </button>
+          
         </a>
+
+        <a href="index.html">
+          <button class="home-mobile" style="display: none;">
+            <img src="img/home_30dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg">
+            Домой
+          </button>  
+        </a>
+        
         <div class="search-container" style="flex-grow: 1; display: flex; padding: 0px; align-items: center;">
           <!-- Кнопка-лупа -->
           <button class="search-toggle" id="searchToggle" style="display: none;"><img

@@ -137,7 +137,7 @@ window.renderLoader = {
                 timeLeft -= 1;
             }
 
-            // Обновляем данные на экране
+            // Обновляем данные на экране 
             bar.style.width = `${currentPercent}%`;
             percentText.innerText = currentPercent;
 

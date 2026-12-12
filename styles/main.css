@@ -104,7 +104,7 @@
         .header-content {
             position: fixed;
             display: flex;
-            top: 0px;
+            top: auto;
             left: 50%;
             height: 70px;
             transform: translateX(-50%);
@@ -126,7 +126,12 @@
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.074);
             z-index: 1000;
         }
-
+        @media (max-width: 1020px) {
+            .header-content {
+                bottom: 0px !important;
+                padding: 10px 5px;
+            }
+        }
         .hed {
             width: 100%;
             max-width: 1410px;
