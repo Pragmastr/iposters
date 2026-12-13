@@ -258,6 +258,10 @@ wss://mc.webvisor.org
             <span class="stat-value" id="stat-likes">0</span>
             <span class="stat-label">Лайков</span>
           </div>
+          <div class="stat-item" style="grid-column: 1 / -1;">
+            <span class="stat-value" id="stat-views">0</span>
+            <span class="stat-label">Просмотров</span>
+          </div>
         </div>
       </div>
 
@@ -317,12 +321,14 @@ wss://mc.webvisor.org
   </footer>
 
   <!-- ==================== COOKIE-УВЕДОМЛЕНИЕ ==================== -->
-  <div class="notification" id="cookieAlert">
+  <!-- Скрыт по умолчанию: main.js показывает баннер, только если
+       пользователь ещё не нажимал «Ок» (флаг хранится в localStorage) -->
+  <div class="notification" id="cookieAlert" style="display: none;">
     <p>
       Мы используем файлы Cookies и Яндекс Метрику для улучшения работы сайта. Ознакомьтесь с <a
         href="/privacy.html">Политикой конфиденциальности.</a>
     </p>
-    <button class="accept-button" onclick="document.getElementById('cookieAlert').style.display='none'">
+    <button class="accept-button" onclick="acceptCookies()">
       Ок
     </button>
   </div>

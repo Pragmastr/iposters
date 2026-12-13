@@ -342,14 +342,11 @@ export function renderTrending(posts) {
         <button onclick="window.scrollToPost('${post.id}')" class="trending-item">
             <div class="trending-info">
                 <span class="trending-title">${index === 0 ? '👑 ' : ''}${post.title}</span>
-            
-                <div class="stat">
-                <span class="trending-likes">❤️ ${post.real_likes || 0}</span>
-                
-<span style="margin: 5px auto">💬 ${post.commentCount}</span>
-
-<span style="margin: 5px auto">👁️ ${post.viewCount || 0}</span>
-</div>
+                <div class="trending-stats">
+                    <span class="trending-stat trending-likes">❤️ ${post.real_likes || 0}</span>
+                    <span class="trending-stat">💬 ${post.commentCount || 0}</span>
+                    <span class="trending-stat">👁️ ${post.viewCount || 0}</span>
+                </div>
             </div>
         </button>
     `).join('');
@@ -729,6 +726,57 @@ window.sharePost = async function (postId) {
 
 window.currentUnapprovedCache = []; // Кэш комментариев
 
+// =========================================================================
+// 🦫 ХЕЛПЕРЫ ПРЕДПРОСМОТРА для диспетчера Капибары
+// =========================================================================
+// Чистый текст из HTML поста: без тегов, картинок и каруселей,
+// чтобы превью статьи не ломало вёрстку очереди модерации
+window.htmlToPlain = function (html) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html || '';
+    return (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+};
+
+// Экранирование HTML — в предпросмотре комментов виден именно
+// набранный текст, а не «живые» теги из него
+window.escapeHtml = function (text) {
+    return String(text || '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+};
+
+// Кэш полных текстов статей на проверке (для «Показать полностью»)
+window.modPostTextCache = {};
+
+// Разворачивание/сворачивание длинного текста в карточке проверки
+window.toggleModText = function (postId) {
+    const textEl = document.getElementById(`mod-text-${postId}`);
+    const btn = document.getElementById(`mod-text-btn-${postId}`);
+    if (!textEl) return;
+
+    const fullText = window.modPostTextCache[postId] || textEl.textContent;
+    const isCollapsed = textEl.getAttribute('data-collapsed') !== 'false';
+
+    if (isCollapsed) {
+        // Разворачиваем: полный текст в прокручиваемом блоке
+        textEl.textContent = fullText;
+        textEl.setAttribute('data-collapsed', 'false');
+        textEl.style.maxHeight = '260px';
+        textEl.style.overflowY = 'auto';
+        if (btn) btn.innerText = '📖 Свернуть';
+    } else {
+        // Сворачиваем обратно в короткий предпросмотр
+        textEl.textContent = fullText.slice(0, 400) + '…';
+        textEl.setAttribute('data-collapsed', 'true');
+        textEl.style.maxHeight = '100px';
+        textEl.style.overflowY = 'hidden';
+        if (btn) btn.innerText = '📖 Показать полностью';
+    }
+};
+
 window.checkAdminProfile = async function () {
     const panel = document.getElementById('admin-moderation-panel');
     const articlesList = document.getElementById('admin-articles-queue-list');
@@ -786,22 +834,35 @@ window.checkAdminProfile = async function () {
             artBadge.style.display = 'inline-block';
             artBadge.innerText = unapprovedPosts.length;
 
-            articlesList.innerHTML = unapprovedPosts.map(p => `
+            // 🦫 УДОБНЫЙ ПРЕДПРОСМОТР: показываем чистый текст без HTML-тегов,
+            // поэтому картинки и карусели внутри текста больше не ломают очередь
+            articlesList.innerHTML = unapprovedPosts.map(p => {
+                const plainText = window.htmlToPlain(p.text || p.content || '') || '(текст отсутствует)';
+                const isLong = plainText.length > 400;
+                const previewText = isLong ? plainText.slice(0, 400) + '…' : plainText;
+                window.modPostTextCache[p.id] = plainText;
+
+                const postDate = p.created_at
+                    ? new Date(p.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
+                    : '';
+
+                return `
                 <div style="background: #fafafa; border: 1px solid rgba(0,0,0,0.06); padding: 15px; border-radius: 6px; margin-bottom: 12px; position: relative;">
-                    <b style="color: #333; font-size: 14px;">👤 ${p.generatedName}</b>
+                    <b style="color: #333; font-size: 14px;">👤 ${p.generatedName || 'Аноним'}${postDate ? ` · ${postDate}` : ''}</b>
                     <h5 style="margin: 0 0 6px 0; font-size: 16px; color: #222; font-weight: bold;">📄 ${p.title}</h5>
-                    
-                    <!-- Если у статьи есть картинка - рендерим её микро-превью -->
-                    ${p.image ? `<img src="${p.image}" style="max-width: 120px; max-height: 80px; border-radius: 4px; margin-bottom: 8px; display: block; border: 1px solid #eee;">` : ''}
-                    
-                    <p style="margin: 0 0 12px 0; color: #444; font-size: 15px; line-height: 1.4; max-height: 100px; overflow: hidden; text-overflow: ellipsis;">${p.text || p.content || ''}</p>
-                    
-                    <div style="display: flex; gap: 10px;">
+
+                    <!-- Микро-превью картинки: клик открывает полноразмерный оригинал -->
+                    ${p.image ? `<a href="${p.image}" target="_blank" rel="noopener" title="Открыть картинку в новой вкладке"><img src="${p.image}" style="max-width: 160px; max-height: 110px; border-radius: 4px; margin-bottom: 8px; display: block; border: 1px solid #eee;"></a>` : ''}
+
+                    <p id="mod-text-${p.id}" data-collapsed="${isLong ? 'true' : 'false'}" style="margin: 0 0 ${isLong ? 8 : 12}px 0; color: #444; font-size: 15px; line-height: 1.5; word-break: break-word;${isLong ? ' max-height: 100px; overflow: hidden;' : ''}">${previewText}</p>
+                    ${isLong ? `<button type="button" id="mod-text-btn-${p.id}" onclick="window.toggleModText('${p.id}')" style="background: none; border: none; color: #007bff; cursor: pointer; font-size: 13px; font-weight: bold; padding: 0; margin: 0 0 12px 0;">📖 Показать полностью</button>` : ''}
+
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                         <button onclick="window.executePostAction('approve', '${p.id}')" style="background: #41cfff; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px; transition: 0.2s;" onmouseover="this.style.background='#007bff'" onmouseout="this.style.background='#41cfff'">Одобрить статью 👍</button>
                         <button onclick="window.executePostAction('delete', '${p.id}')" style="background: #ff4d4d; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px; transition: 0.2s;" onmouseover="this.style.background='#cc0000'" onmouseout="this.style.background='#ff4d4d'">Удалить 🗑️</button>
                     </div>
                 </div>
-            `).join('');
+            `}).join('');
         }
 
         // =========================================================================
@@ -822,18 +883,24 @@ window.checkAdminProfile = async function () {
                 uniquePostsMap[c.post_id] = {
                     id: c.post_id,
                     title: c.post_title || `Статья ID: ${c.post_id.slice(0, 8)}...`,
+                    excerpt: window.htmlToPlain(c.content || c.text || '').slice(0, 120),
                     count: 0
                 };
             }
             uniquePostsMap[c.post_id].count++;
         });
 
+        // 🦫 В каждой карточке — зачаток первого коммента: суть
+        // нарушения видна ещё до открытия модалки проверки
         commentsList.innerHTML = Object.values(uniquePostsMap).map(p => `
             <div onclick="window.openModModal('${p.id}', '${p.title}')" 
-                 style="background: #fafafa; border: 1px solid rgba(0,0,0,0.06); padding: 12px; border-radius: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.2s;"
+                 style="background: #fafafa; border: 1px solid rgba(0,0,0,0.06); padding: 12px; border-radius: 6px; margin-bottom: 8px; cursor: pointer; transition: 0.2s;"
                  onmouseover="this.style.borderColor='#41cfff'; this.style.background='#fcfcfc';" onmouseout="this.style.borderColor='rgba(0,0,0,0.06)'; this.style.background='#fafafa';">
-                <span style="font-size: 15px; font-weight: bold; color: #222;">📄 ${p.title}</span>
-                <span style="background: #41cfff; color: white; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 12px;">${p.count} коммент.</span>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                    <span style="font-size: 15px; font-weight: bold; color: #222; text-align: left;">📄 ${p.title}</span>
+                    <span style="background: #41cfff; color: white; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 12px; white-space: nowrap;">${p.count} коммент.</span>
+                </div>
+                ${p.excerpt ? `<div style="font-size: 13px; color: #666; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;">💬 «${p.excerpt}»</div>` : ''}
             </div>
         `).join('');
 
@@ -885,18 +952,29 @@ window.openModModal = function (postId, postTitle) {
 
     stream.innerHTML = postComments.map(c => `
         <div style="background: #fcfcfc; border: 1px solid #ececec; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
-                <b style="color: #333; font-size: 14px;">👤 ${c.user_name}</b>
-                <small style="color: #999; font-size: 11px;">${new Date(c.created_at).toLocaleString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</small>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 10px;">
+                <b style="color: #333; font-size: 14px;">👤 ${c.user_name || 'Аноним'}</b>
+                <small style="color: #999; font-size: 11px; white-space: nowrap;">${new Date(c.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</small>
             </div>
-            <p style="margin: 0 0 12px 0; color: #222; font-size: 16px; line-height: 1.4;">${c.content || c.text}</p>
-            <div style="display: flex; gap: 10px;">
+            <p style="margin: 0 0 12px 0; color: #222; font-size: 15px; line-height: 1.5; word-break: break-word; white-space: pre-wrap;">${window.escapeHtml(c.content || c.text || '')}</p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <button onclick="window.executeAdminAction('approve', '${c.id}', '${postId}', '${postTitle}')" style="background: #41cfff; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Одобрить 👍</button>
                 <button onclick="window.executeAdminAction('delete', '${c.id}', '${postId}', '${postTitle}')" style="background: #ff4d4d; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Удалить 🗑️</button>
             </div>
         </div>
     `).join('');
     modal.style.display = 'flex';
+
+    // 🦫 Закрытие модалки по клику на затемнённый фон и клавишей Esc
+    if (!modal.dataset.backdropInit) {
+        modal.dataset.backdropInit = 'true';
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) window.closeModModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.style.display !== 'none') window.closeModModal();
+        });
+    }
 };
 
 window.closeModModal = function () {

@@ -1,21 +1,24 @@
 function updateHubStats(posts) {
     const postsCount = document.getElementById('stat-posts');
     const likesCount = document.getElementById('stat-likes');
-    const viewsCount = document.getElementById('stat-views'); // Добавили для просмотров
+    const viewsCount = document.getElementById('stat-views');
 
     // Если хотя бы одного элемента нет — просто выходим из функции и не ломаем код
     if (!postsCount || !likesCount) return;
 
-    // Считаем общее количество статей
-    postsCount.innerText = posts.length;
+    // Красивые числа с разделителями: 12345 -> «12 345»
+    const formatNumber = (num) => Number(num || 0).toLocaleString('ru-RU');
 
-    // Считаем сумму всех лайков
+    // Общее количество статей
+    postsCount.innerText = formatNumber(posts.length);
+
+    // Сумма всех лайков по всем постам
     const totalLikes = posts.reduce((sum, post) => sum + (post.real_likes || 0), 0);
-    likesCount.innerText = totalLikes;
+    likesCount.innerText = formatNumber(totalLikes);
 
-    // Считаем сумму всех просмотров (если есть элемент для них)
+    // Суммарные просмотры всех постов (блок «Просмотров» добавлен на главной)
     if (viewsCount) {
-        const totalViews = posts.reduce((sum, post) => sum + (post.viewCount || 0), 0);
-        viewsCount.innerText = totalViews;
+        const totalViews = posts.reduce((sum, post) => sum + (post.viewCount || post.views || 0), 0);
+        viewsCount.innerText = formatNumber(totalViews);
     }
 }

@@ -83,6 +83,32 @@ document.addEventListener('click', (e) => {
   }
 });
 
+// ============================================================
+// ЗАКРЫТИЕ ШТОРКИ ФИЛЬТРОВ ПРИ ТАПЕ/КЛИКЕ ВНЕ ЕЁ
+// (раньше шторку закрывало только повторное нажатие кнопки
+// «Фильтры» в нижнем меню)
+// ============================================================
+document.addEventListener('click', (e) => {
+  const filtSheet = document.querySelector('.filt');
+  if (!filtSheet || !filtSheet.classList.contains('active')) return;
+
+  // Тап внутри самой шторки (по кнопкам-тегам) — не трогаем
+  if (filtSheet.contains(e.target)) return;
+
+  // Кнопка-переключатель в нижнем меню сама управляет шторкой
+  if (e.target.closest && e.target.closest('[data-action="toggle-filters"]')) return;
+
+  // Всё остальное (пустое место, карточки, шапка) — закрываем шторку
+  filtSheet.classList.remove('active');
+});
+
+// Закрываем шторку фильтров клавишей Esc
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const filtSheet = document.querySelector('.filt');
+  if (filtSheet) filtSheet.classList.remove('active');
+});
+
 // Синхронизируем мобильную кнопку «Создать» с состоянием #plus
 // (JS показывает #plus только авторизованным)
 document.addEventListener('DOMContentLoaded', () => {
@@ -268,3 +294,32 @@ function openFilt() {
   mobileFilter.classList.toggle('active');
 }
 window.openFilt = openFilt;
+
+// ============================================================
+// COOKIE-УВЕДОМЛЕНИЕ (запоминаем согласие в localStorage,
+// чтобы баннер больше не показывался после нажатия «Ок»)
+// ============================================================
+window.acceptCookies = function () {
+  try {
+    localStorage.setItem('cookiesAccepted', 'true');
+  } catch (e) {
+    // Приватный режим браузера — просто скрываем без записи
+  }
+  const cookieAlert = document.getElementById('cookieAlert');
+  if (cookieAlert) cookieAlert.style.display = 'none';
+};
+
+// Показываем баннер только тем, кто ещё не нажимал «Ок»
+document.addEventListener('DOMContentLoaded', () => {
+  const cookieAlert = document.getElementById('cookieAlert');
+  if (!cookieAlert) return;
+
+  let accepted = false;
+  try {
+    accepted = localStorage.getItem('cookiesAccepted') === 'true';
+  } catch (e) {
+    accepted = false;
+  }
+
+  if (!accepted) cookieAlert.style.display = 'flex';
+});

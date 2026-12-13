@@ -297,10 +297,27 @@ img {
 }
 
 /* Картинки внутри статей */
-#postInput img,
-.text-container img {
+
+/* В редакторе (#postInput) картинки лишь вписываем в поле —
+   при наборе текста важен исходный масштаб */
+#postInput img {
     max-width: 100%;
     max-height: 500px;
+    height: auto;
+    object-fit: contain;
+    border-radius: var(--radius-s);
+    margin: 12px 0;
+    display: block;
+}
+
+/* В опубликованных постах (карточки ленты + страница статьи)
+   картинки растягиваются на всю ширину поста; пропорции
+   сохраняются автоматически за счёт height: auto.
+   Карусели не затронуты: у .carousel-track img ниже свои
+   правила с !important */
+.text-container img,
+#artText img {
+    width: 100%;
     height: auto;
     object-fit: contain;
     border-radius: var(--radius-s);

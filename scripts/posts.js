@@ -162,11 +162,16 @@ export async function loadPosts() {
     try {
         const response = await fetch('https://pro-info-api.onrender.com/api/posts');
         const data = await response.json();
-        const trend = document.getElementById ('.trending-box')
         window.allPostsData = data;
         renderFilteredPosts(data);
         renderTrending(data);
-        if (trend) updateHubStats(data);
+        // ФИКС СЧЁТЧИКОВ ГЛАВНОЙ: раньше здесь стоял
+        // getElementById('.trending-box') — селектор с точкой внутри
+        // getElementById всегда возвращал null, поэтому updateHubStats()
+        // ни разу не вызывался и счётчики статей/лайков навсегда
+        // зависали на нуле. Теперь статистику обновляем всегда —
+        // сама функция проверяет наличие элементов на странице.
+        if (typeof updateHubStats === 'function') updateHubStats(data);
         // 🔥 ФИНАЛЬНЫЙ ШТРИХ: посты на экране, проверяем ссылку!
         window.checkUrlHash();
     } catch (err) {

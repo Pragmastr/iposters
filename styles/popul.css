@@ -54,9 +54,29 @@
     font-size: 12px;
     font-weight: 700;
     color: var(--danger);
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 4px;
+}
+
+/* Строка значков ❤️ / 💬 / 👁️ под заголовком популярного поста:
+   все три значка стоят ровно в один ряд и не разъезжаются */
+.trending-stats {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 2px;
+    flex-wrap: wrap;
+}
+
+.trending-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
 }
 
 /* Корона для ТОП-1 */

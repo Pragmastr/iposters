@@ -91,6 +91,11 @@ function filterByTag(tag, button) {
     document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
     button.classList.add('active');
 
+    // Мобильная шторка фильтров: после выбора тега закрываем её,
+    // чтобы панель не висела поверх ленты
+    const filtSheet = document.querySelector('.filt');
+    if (filtSheet) filtSheet.classList.remove('active');
+
     // Очищаем пришедший тег от решетки (на всякий случай)
     const target = tag.replace('#', '').trim();
 
