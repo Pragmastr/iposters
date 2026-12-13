@@ -41,6 +41,13 @@ export async function renderFilteredPosts(postsToRender, append = false) {
 
 
         const timeAgo = formatTime(post.created_at); // Вот тут магия
+
+        // Имя автора становится ссылкой на его публичный аккаунт
+        // (user.html?id=...). Если у поста нет user_id — остаётся просто текст.
+        const authorName = post.author_name || "Аноним";
+        const authorHtml = post.user_id
+            ? `<a class="author-link" href="user.html?id=${post.user_id}">${authorName}</a>`
+            : authorName;
         //  ${(post.image || post.image_url) ? `<img src="${post.image || post.image_url}" style="width: calc(100% + 50px)! important; 
         //            /* Добавь фиксированную высоту, чтобы object-fit сработал */
         //             margin: 0 -25px 15px -25px !important; 
@@ -62,7 +69,7 @@ export async function renderFilteredPosts(postsToRender, append = false) {
     <div class="glass-card article-post" id="post-card-${post.id}">
     <span class="auto-tag">${category}</span>
         <p class="post-meta">
-            Автор: <b>${post.author_name || "Аноним"} | ${timeAgo}</b> |
+            Автор: <b>${authorHtml} | ${timeAgo}</b> |
             Читать ${readingTime} |
             Просмотров: <b id="viw-${post.id}">${post.viewCount || 0}</b>
         </p>
@@ -90,6 +97,7 @@ export async function renderFilteredPosts(postsToRender, append = false) {
                     ${post.real_likes || 0}
                 </span>
             </div>
+            <button type="button" class="share-btn bookmark-btn" data-post-id="${post.id}" id="bookmark-btn-${post.id}" onclick="window.toggleBookmark('${post.id}')" title="Сохранить в закладки">🔖 В закладки</button>
             <button onclick="window.sharePost('${post.id}')" class="share-btn" type="button">Поделиться</button>
         </div>
         <div id="comments-section-${post.id}" class="comments-section" style="display: none;">
@@ -138,6 +146,13 @@ export async function renderFilteredPosts(postsToRender, append = false) {
         } else {
             loadMoreContainer.style.display = 'block';
         }
+    }
+
+    // Обновляем подписи на кнопках-закладках (модуль social.js):
+    // выше они нарисованы с состоянием «не в закладках», теперь
+    // подтягиваем реальное состояние для залогиненного пользователя
+    if (typeof window.hydrateBookmarkButtons === 'function') {
+        window.hydrateBookmarkButtons();
     }
 
     // Ищем ТОЛЬКО ТЕ карточки, которые МЫ ТОЛЬКО ЧТО ДОБАВИЛИ КНОПКОЙ ПОКАЗАТЬ ЕЩЕ, ДЕЛАЕМ ИМ АНИМАЦИЮ ПОЯВЛЕНИЯ
@@ -189,9 +204,6 @@ export async function loadFullArticle() {
     const id = params.get('id');
     if (!id) return;
 
-    // Вызываем твою функцию регистрации просмотра (её тоже можно будет потом перенести)
-    if (typeof registerView === 'function') registerView(postId);
-
     try {
         // 1. Получаем данные от нашего сервера
         const response = await fetch(`https://pro-info-api.onrender.com/api/article/${id}`);
@@ -208,15 +220,39 @@ export async function loadFullArticle() {
 
 
 
+
         const imgTag = document.getElementById('artImage');
         if (article.image && imgTag) {
             imgTag.src = article.image;
             imgTag.style.display = 'block';
         }
         if (document.getElementById('avtor')) {
-            document.getElementById('avtor').innerText = article.author_name || "Аноним";
+            // Имя автора — ссылка на его публичный аккаунт
+            const avtorName = article.author_name || "Аноним";
+            document.getElementById('avtor').innerHTML = article.user_id
+                ? `<a class="author-link" href="user.html?id=${article.user_id}">${avtorName}</a>`
+                : avtorName;
         }
         const postId = params.get('id');
+
+        // Запоминаем id статьи: по нему работают кнопки лайка и закладок
+        window.currentArticleId = postId;
+
+        // Регистрируем просмотр (раньше вызов стоял до объявления postId
+        // и ломал всю загрузку статьи ошибкой «postId is not defined»)
+        if (typeof registerView === 'function') registerView(postId);
+
+        // Кнопка лайка на странице статьи раньше вызывалась без id
+        // (likePost() без аргументов) и была мертвой — подключаем реальный id
+        const likeBtnEl = document.getElementById('likeBtn');
+        if (likeBtnEl) likeBtnEl.onclick = () => likePost(id);
+
+        // Кнопка «В закладки» рядом с лайком: currentArticleId уже известен,
+        // поэтому social.js может поставить ей правильное состояние
+        const artBookmarkBtn = document.getElementById('artBookmark');
+        if (artBookmarkBtn) artBookmarkBtn.onclick = () => window.toggleBookmark(id);
+        if (typeof window.hydrateBookmarkButtons === 'function') window.hydrateBookmarkButtons();
+
         const count = await fetch(`https://pro-info-api.onrender.com/api/view-count/${postId}`);
         const data = await count.json();
 

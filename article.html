@@ -118,11 +118,15 @@
 
     <hr>
 
-    <div id="likeBtn" onclick="likePost()" class="like-btn" role="button" tabindex="0" aria-label="Поставить лайк">
-      <span class="like-btn__circle">
-        <img src="/img/staty/thumb_up_24dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg" alt="">
-      </span>
-      <span id="artLikes">0</span>
+    <div class="like-row" style="justify-content: center;">
+      <div id="likeBtn" onclick="likePost()" class="like-btn" role="button" tabindex="0" aria-label="Поставить лайк">
+        <span class="like-btn__circle">
+          <img src="/img/staty/thumb_up_24dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+        </span>
+        <span id="artLikes">0</span>
+      </div>
+      <!-- Кнопка закладки: состояние ставит social.js по id статьи -->
+      <button id="artBookmark" class="share-btn" type="button" style="display: none;">🔖 В закладки</button>
     </div>
 
   </div>
@@ -186,6 +190,10 @@
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script type="module" src="/scripts/staty.js"></script>
+  <script type="module" src="/scripts/social.js"></script>
+  <!-- start-api.js грузит саму статью (loadFullArticle) и цепочку
+       posts.js: раньше страница статьи ничем не инициализировалась -->
+  <script type="module" src="/scripts/start-api.js"></script>
   <script src="/scripts/main.js"></script>
   <script src="/scripts/header.js"></script>
 

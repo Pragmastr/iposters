@@ -192,3 +192,26 @@
     font-weight: 800;
     margin: 0 0 12px 0;
 }
+
+/* ============================================================
+   Ссылка на аккаунт автора (карточки постов, комментарии,
+   страница статьи). Наследует цвет окружающего текста и только
+   подсвечивается при наведении — вид карточки не меняется.
+   ============================================================ */
+.author-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.author-link:hover {
+    color: var(--accent-deep);
+    text-decoration: underline;
+}
+
+/* Кнопка «🔖 В закладках» — мягкая подсветка фирменным цветом */
+.bookmark-btn.in-bookmarks {
+    border-color: var(--accent);
+    color: var(--accent-deep);
+    background: var(--accent-soft);
+}

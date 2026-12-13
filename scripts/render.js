@@ -6,6 +6,14 @@ export const supabase = createClient('https://nwopcdkydnuudovkgvxs.supabase.co',
 
 
 
+// Открыть модальное окно. Объявляем здесь, потому что render.js
+    // подключается на всех страницах, а раньше функция жила только
+    // в signin.js (его нет на article.html и user.html).
+window.openAuthModal = function () {
+    document.getElementById('auth-modal').style.display = 'flex';
+};
+
+
 // Закрыть модальное окно
 window.closeAuthModal = function () {
     document.getElementById('auth-modal').style.display = 'none';

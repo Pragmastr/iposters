@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="/styles/logo.css">
   <link rel="stylesheet" href="/styles/text.css">
   <link rel="stylesheet" href="/styles/post.css">
+  <link rel="stylesheet" href="/styles/user.css">
   <link rel="icon" type="image/png" href="/img/icon-512.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -135,6 +136,7 @@
   <!-- ==================== ЛИЧНЫЙ КАБИНЕТ ==================== -->
   <main class="prof" id="prof">
     <h1 id="akk" style="color: var(--text); font-size: 22px; margin: 0;"> | Профиль</h1>
+    <p id="my-follow-stats" style="color: var(--muted); font-size: 14px; margin: 0;"></p>
 
     <!-- Пульт модерации (по умолчанию скрыт) -->
     <div id="admin-moderation-panel"
@@ -183,6 +185,14 @@
     </div>
 
     <section>
+      <!-- Вкладки личного кабинета: переключает profile-social.js -->
+      <div class="tag-filters" id="profile-tabs" style="margin-bottom: 16px; flex-wrap: wrap;">
+        <span class="filters-label">РАЗДЕЛ:</span>
+        <button type="button" class="filter-btn active" data-profile-tab="posts" onclick="window.switchProfileTab('posts')">Мои посты</button>
+        <button type="button" class="filter-btn" data-profile-tab="bookmarks" onclick="window.switchProfileTab('bookmarks')">🔖 Закладки</button>
+        <button type="button" class="filter-btn" data-profile-tab="follows" onclick="window.switchProfileTab('follows')">👥 Подписки</button>
+      </div>
+
       <h1 id="result" style="font-size: 22px; margin: 0 0 16px 0;">Мои посты</h1>
 
       <div id="dynamic-cards">
@@ -236,8 +246,13 @@
   <script type="module" src="scripts/render.js"></script>
   <script src="/scripts/header.js"></script>
   <script src="/scripts/main.js"></script>
+  <!-- social.js — закладки/подписки: грузим до start-api.js, чтобы
+       renderFilteredPosts уже мог вызвать window.hydrateBookmarkButtons -->
+  <script type="module" src="/scripts/social.js"></script>
   <script type="module" src="/scripts/start-api.js"></script>
   <script type="module" src="/scripts/settings.js"></script>
+  <!-- Вкладки профиля: Мои посты / Закладки / Подписки -->
+  <script type="module" src="/scripts/profile-social.js"></script>
 
 </body>
 

@@ -42,6 +42,11 @@ export async function likePost(postId) {
             const likesSpan = document.getElementById(`likes-count-${postId}`);
             if (likesSpan) likesSpan.innerText = result.count;
 
+            // На странице статьи счётчик называется #artLikes —
+            // обновляем и его, чтобы лайк там не оставался «мёртвым»
+            const artLikesSpan = document.getElementById('artLikes');
+            if (artLikesSpan) artLikesSpan.innerText = result.count;
+
             // Записываем анониму в локалку
             if (!user) {
                 const myLikes = JSON.parse(localStorage.getItem('my_likes') || '[]');

@@ -17,7 +17,9 @@ window.displayedCount = 8;
 if (document.getElementById('artText')) {
 
     await loadFullArticle();
-    calculateReadingTimeStat()
+    // Оберег: функции нет после рефакторинга (импорт закомментирован),
+    // без проверки страница статьи падала бы на ReferenceError
+    if (typeof calculateReadingTimeStat === 'function') calculateReadingTimeStat();
     await loadPosts();
 
 }

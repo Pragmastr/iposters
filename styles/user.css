@@ -1,0 +1,118 @@
+/* ============================================================
+   Публичная страница аккаунта (user.html) и списки подписок
+   ============================================================ */
+
+/* Шапка аккаунта: аватар-буква + имя + кнопка подписки */
+.up-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.up-head-info {
+    flex: 1;
+    min-width: 160px;
+}
+
+/* Круглый аватар с первой буквой имени в фирменном градиенте */
+.up-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+    font-size: 32px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 16px rgba(14, 165, 233, 0.35);
+    user-select: none;
+}
+
+/* Строка «На iPosters с сентября 2026» */
+.up-since {
+    margin: 4px 0 0 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* Статистика аккаунта: 4 плитки в один ряд */
+.up-stats {
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 18px;
+}
+
+/* Кнопка подписки уже носит класс .filter-btn — на мобильных
+   чуть больше воздуха вокруг, чтобы было удобно тапать */
+#follow-btn {
+    margin-top: 4px;
+}
+
+/* На узких экранах статистика складывается в 2 колонки */
+@media (max-width: 860px) {
+    .up-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .up-avatar {
+        width: 60px;
+        height: 60px;
+        font-size: 26px;
+    }
+}
+
+/* ============================================================
+   Список подписок (вкладка «Подписки» в личном кабинете)
+   ============================================================ */
+
+.follow-user-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-s);
+    background: var(--field);
+    margin-bottom: 8px;
+}
+
+/* Мини-аватар в строке подписки */
+.follow-user-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+    font-size: 18px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-decoration: none;
+    user-select: none;
+    transition: transform 0.2s;
+}
+
+.follow-user-avatar:hover {
+    transform: scale(1.06);
+    color: #fff;
+}
+
+.follow-user-name {
+    flex: 1;
+    min-width: 120px;
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+    transition: color 0.2s;
+    text-align: left;
+}
+
+.follow-user-name:hover {
+    color: var(--accent-deep);
+}

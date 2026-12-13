@@ -1,0 +1,149 @@
+-- ============================================================================
+-- iPosters — закладки, подписки и публичные профили
+-- Скрипт нужно ОДИН РАЗ выполнить в Supabase Dashboard -> SQL Editor.
+--
+-- Создаёт три таблицы с защитой RLS:
+--   profiles  — публичные имена пользователей (страницы user.html?id=...)
+--   bookmarks  — закладки постов (только владелец видит и меняет свои)
+--   follows    — подписки на пользователей (публичный счётчик подписчиков)
+--
+-- Триггер on_auth_user_created автоматически создаёт строку профиля
+-- при регистрации нового пользователя, а шаг 5 один раз дополняет
+-- профили для УЖЕ существующих аккаунтов.
+-- ============================================================================
+
+-- ============================================================================
+-- 1. ПРОФИЛИ
+-- ============================================================================
+create table if not exists public.profiles (
+    id          uuid primary key references auth.users (id) on delete cascade,
+    username    text not null default 'Аноним',
+    created_at  timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+-- Читать профили может кто угодно (нужно для публичных страниц аккаунтов)
+drop policy if exists "profiles_select_all" on public.profiles;
+create policy "profiles_select_all"
+    on public.profiles for select
+    using (true);
+
+-- Создать/обновить СВОЮ строку профиля может только владелец
+-- (фронт делает upsert при каждом входе, чтобы имя всегда было свежим)
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own"
+    on public.profiles for insert
+    with check (auth.uid() = id);
+
+drop policy if exists "profiles_update_own" on public.profiles;
+create policy "profiles_update_own"
+    on public.profiles for update
+    using (auth.uid() = id)
+    with check (auth.uid() = id);
+
+-- Триггер: строка профиля создаётся сразу при регистрации
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+    insert into public.profiles (id, username)
+    values (
+        new.id,
+        coalesce(
+            new.raw_user_meta_data ->> 'display_name',
+            new.raw_user_meta_data ->> 'name',
+            split_part(coalesce(new.email, ''), '@', 1),
+            'Аноним'
+        )
+    )
+    on conflict (id) do nothing;
+    return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+    after insert on auth.users
+    for each row execute function public.handle_new_user();
+
+-- ============================================================================
+-- 2. ЗАКЛАДКИ
+-- ============================================================================
+create table if not exists public.bookmarks (
+    id          uuid primary key default gen_random_uuid(),
+    user_id     uuid not null references auth.users (id) on delete cascade,
+    post_id     uuid not null references public.articles (id) on delete cascade,
+    created_at  timestamptz not null default now(),
+    unique (user_id, post_id)
+);
+
+alter table public.bookmarks enable row level security;
+
+-- Видеть и управлять закладками может только их владелец
+drop policy if exists "bookmarks_select_own" on public.bookmarks;
+create policy "bookmarks_select_own"
+    on public.bookmarks for select
+    using (auth.uid() = user_id);
+
+drop policy if exists "bookmarks_insert_own" on public.bookmarks;
+create policy "bookmarks_insert_own"
+    on public.bookmarks for insert
+    with check (auth.uid() = user_id);
+
+drop policy if exists "bookmarks_delete_own" on public.bookmarks;
+create policy "bookmarks_delete_own"
+    on public.bookmarks for delete
+    using (auth.uid() = user_id);
+
+-- ============================================================================
+-- 3. ПОДПИСКИ
+-- ============================================================================
+create table if not exists public.follows (
+    id             uuid primary key default gen_random_uuid(),
+    follower_id    uuid not null references auth.users (id) on delete cascade,
+    following_id   uuid not null references auth.users (id) on delete cascade,
+    created_at     timestamptz not null default now(),
+    unique (follower_id, following_id),
+    -- на самого себя подписаться нельзя
+    constraint no_self_follow check (follower_id <> following_id)
+);
+
+alter table public.follows enable row level security;
+
+-- Читать подписки может кто угодно — так считаются подписчики
+-- на публичных страницах профилей
+drop policy if exists "follows_select_all" on public.follows;
+create policy "follows_select_all"
+    on public.follows for select
+    using (true);
+
+-- Подписаться/отписаться можно только ОТ СВОЕГО имени
+drop policy if exists "follows_insert_own" on public.follows;
+create policy "follows_insert_own"
+    on public.follows for insert
+    with check (auth.uid() = follower_id);
+
+drop policy if exists "follows_delete_own" on public.follows;
+create policy "follows_delete_own"
+    on public.follows for delete
+    using (auth.uid() = follower_id);
+
+-- ============================================================================
+-- 4. Бэкфил профилей для уже зарегистрированных пользователей
+--    (триггер выше работает только для новых регистраций)
+-- ============================================================================
+insert into public.profiles (id, username)
+select
+    u.id,
+    coalesce(
+        u.raw_user_meta_data ->> 'display_name',
+        u.raw_user_meta_data ->> 'name',
+        split_part(coalesce(u.email, ''), '@', 1),
+        'Аноним'
+    )
+from auth.users u
+on conflict (id) do nothing;

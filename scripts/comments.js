@@ -75,14 +75,16 @@ export async function loadComments(postId, isLoadMore = false) {
             const currentAuthorName = isOwner 
                 ? (user.user_metadata?.display_name || user.user_metadata?.name || "Автор") 
                 : (c.user_name || 'Аноним');
+
+            // Имя автора комментария ведёт на его публичный аккаунт.
+            // Ответ по-прежнему доступен по ссылке «Ответить» ниже.
+            const authorHtml = c.user_id
+                ? `<a href="user.html?id=${c.user_id}" class="author-link comment-author" style="color: #333; font-size: 15px;">${currentAuthorName}</a>`
+                : `<b onclick="window.prepareReply('${postId}', '${c.id}', '${currentAuthorName}')" class="comment-author" style="color: #333; font-size: 15px; cursor: pointer;">${currentAuthorName}</b>`;
             return `
             <div style="margin-left: ${marginShift}px; ${backgroundStyle} ${borderStyle} padding: 12px; border-radius: 6px; margin-bottom: 12px; position: relative; transition: 0.2s;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
-                    <b onclick="window.prepareReply('${postId}', '${c.id}', '${currentAuthorName}')" 
-                       class="comment-author"
-                       style="color: #333; font-size: 15px; cursor: pointer; text-decoration: underline; text-decoration-color: transparent; transition: 0.2s;">
-                       ${currentAuthorName}
-                    </b>
+                    ${authorHtml}
                     <small style="color: #000000; font-size: 11px; margin: 0 auto;">
                         ${new Date(c.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                     </small>
