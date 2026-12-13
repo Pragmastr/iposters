@@ -1,7 +1,7 @@
 import { renderTrending } from './staty.js';
 import { getAutoCategory, calculateReadingTimeForCard } from './utils.js';
 import { loadComments } from './comments.js';
-import { supabase, deletePostOnServer, fetchApprovedPosts, peekPostsCache, API_BASE } from './api.js';
+import { supabase, deletePostOnServer, fetchApprovedPosts, peekPostsCache, API_BASE, escapeHtml, sanitizeArticleHtml, invalidatePostsCache, invalidateAllUserPageCaches } from './api.js';
 import { likePost } from './reaction.js';
 export async function renderFilteredPosts(postsToRender, append = false) {
 
@@ -48,9 +48,11 @@ export async function renderFilteredPosts(postsToRender, append = false) {
 
         // Имя автора становится ссылкой на его публичный аккаунт
         // (user.html?id=...). Если у поста нет user_id — остаётся просто текст.
-        const authorName = post.author_name || "Аноним";
+        // 🛡 XSS-щит: имя приходит от пользователей (user_metadata) — экранируем,
+        // чтобы <img onerror=...> в нике не исполнился в ленте у всех гостей
+        const authorName = escapeHtml(post.author_name || "Аноним");
         const authorHtml = post.user_id
-            ? `<a class="author-link" href="user.html?id=${post.user_id}">${authorName}</a>`
+            ? `<a class="author-link" href="user.html?id=${encodeURIComponent(post.user_id)}">${authorName}</a>`
             : authorName;
         //  ${(post.image || post.image_url) ? `<img src="${post.image || post.image_url}" style="width: calc(100% + 50px)! important; 
         //            /* Добавь фиксированную высоту, чтобы object-fit сработал */
@@ -84,8 +86,8 @@ export async function renderFilteredPosts(postsToRender, append = false) {
             <button type="button" onclick="window.deletePost('${post.id}')">🗑️ Удалить</button>
         </div>
     ` : ''}
-        <h1>${post.title}</h1>
-        <div id="container-${post.id}" class="text-container" style="max-height: 230px; overflow: hidden; position: relative; transition: max-height 0.5s ease;"><div id="text-${post.id}" style="overflow: hidden; transition: max-height 0.5s ease; font-size: 17px; line-height: 1.6; color: var(--text-2, #475569); white-space: pre-wrap; text-align: left; left: 0;">${post.text}
+        <h1>${escapeHtml(post.title || '')}</h1>
+        <div id="container-${post.id}" class="text-container" style="max-height: 230px; overflow: hidden; position: relative; transition: max-height 0.5s ease;"><div id="text-${post.id}" style="overflow: hidden; transition: max-height 0.5s ease; font-size: 17px; line-height: 1.6; color: var(--text-2, #475569); white-space: pre-wrap; text-align: left; left: 0;">${sanitizeArticleHtml(post.text)}
         </div>
 
     </div>
@@ -220,16 +222,24 @@ export async function loadFullArticle() {
     const id = params.get('id');
     if (!id) return;
 
+    // 🛡 id приходит из адресной строки — в него могут записать что угодно
+    // (кавычки, теги). Пропускаем только «безобидные» символы UUID.
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return;
+
     try {
-        // 1. Получаем данные от нашего сервера
-        const response = await fetch(`${API_BASE}/api/article/${id}`);
+        // 1. Получаем данные от нашего сервера (без браузерного кэша —
+        // чтобы правки и удаление отражались сразу, а не «висели»)
+        const response = await fetch(`${API_BASE}/api/article/${encodeURIComponent(id)}`, { cache: 'no-store' });
         const article = await response.json();
         if (!response.ok) throw new Error(article.error);
 
         // 2. Отрисовка текста и заголовков (ТВОЙ КОД)
-        document.getElementById('artTitle').innerText = article.title;
-        document.getElementById('artText').innerHTML = article.text.replace(/\n/g, '<br>');
-        document.getElementById('arti').innerHTML = `${article.title} | iPosters`;
+        // 🛡 XSS-щит: заголовок — чистый текст (textContent), текст статьи —
+        // HTML из rich-редактора, поэтому прогоняем через санитайзер
+        document.getElementById('artTitle').innerText = article.title || '';
+        document.getElementById('artText').innerHTML = sanitizeArticleHtml(article.text).replace(/\n/g, '<br>');
+        const arti = document.getElementById('arti');
+        if (arti) arti.textContent = `${article.title || ''} | iPosters`;
 
         const likesSpan = document.getElementById('artLikes');
         if (likesSpan) likesSpan.innerText = article.real_likes;
@@ -244,9 +254,10 @@ export async function loadFullArticle() {
         }
         if (document.getElementById('avtor')) {
             // Имя автора — ссылка на его публичный аккаунт
-            const avtorName = article.author_name || "Аноним";
+            // 🛡 имя экранируем: это данные другого пользователя
+            const avtorName = escapeHtml(article.author_name || "Аноним");
             document.getElementById('avtor').innerHTML = article.user_id
-                ? `<a class="author-link" href="user.html?id=${article.user_id}">${avtorName}</a>`
+                ? `<a class="author-link" href="user.html?id=${encodeURIComponent(article.user_id)}">${avtorName}</a>`
                 : avtorName;
         }
         const postId = params.get('id');
@@ -273,7 +284,7 @@ export async function loadFullArticle() {
         // А сам просмотр регистрируется в фоне и не блокирует страницу.
         const viwElem = document.getElementById('viw');
         if (viwElem) {
-            viwElem.innerHTML = `<span>${article.view_count || 0}</span>`;
+            viwElem.textContent = String(article.view_count || 0);
         }
         if (typeof registerView === 'function') {
             const firstView = !localStorage.getItem(`viewed_${id}`);
@@ -351,7 +362,8 @@ export async function loadMyArticles() {
 
         // 🔥 АБСОЛЮТНЫЙ ФИКС СИНИОРА: Передаем userId GET-параметром прямо в адресную строку URL!
         // Полностью вырезали блокирующийся блок headers! Ошибка 401 уничтожена на веки веков!
-        const response = await fetch(`https://pro-info-api.onrender.com/api/my-articles?userId=${currentUser.id}`);
+        // Запрос к бэкенду Express на Рендере (без браузерного кэша)
+        const response = await fetch(`https://pro-info-api.onrender.com/api/my-articles?userId=${encodeURIComponent(currentUser.id)}`, { cache: 'no-store' });
         
         if (typeof window.checkAdminProfile === 'function') {
             window.checkAdminProfile();
@@ -479,6 +491,11 @@ export async function publishPost(data) {
 
         const result = await response.json();
         if (!response.ok) throw new Error(result.error);
+
+        // 🚀 Статья создана/обновлена — сбрасываем локальные кэши ленты
+        // и страниц аккаунтов, чтобы нигде не висело старьё
+        invalidatePostsCache();
+        invalidateAllUserPageCaches();
 
         // 3. УСПЕХ ДЕПЛОЯ
         const isEdit = !!window.currentEditId;

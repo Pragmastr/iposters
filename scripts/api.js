@@ -14,6 +14,134 @@
 
 export const API_BASE = 'https://pro-info-api.onrender.com';
 
+// ---------------------------------------------------------------------------
+// 🛡 БЕЗОПАСНОСТЬ: экранирование HTML и санитайзер статей (анти-XSS)
+// ---------------------------------------------------------------------------
+// Универсальное экранирование для ЛЮБОЙ подстановки в innerHTML:
+// заголовки, имена авторов, тексты комментариев, значения атрибутов.
+export function escapeHtml(text) {
+    return String(text === null || text === undefined ? '' : text)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+}
+
+// Проверка ссылки на картинку: только http(s), относительный путь от корня
+// или data:image (их вставляет буфер обмена). javascript: и прочее — мимо.
+export function isSafeImageUrl(url) {
+    if (typeof url !== 'string' || !url) return false;
+    const v = url.trim();
+    if (/^https?:\/\//i.test(v) || v.startsWith('/')) return true;
+    if (/^data:image\/(png|jpe?g|gif|webp|bmp);base64,/i.test(v)) return true;
+    return false;
+}
+
+// Тексты статей — нарочно HTML (rich-редактор даёт жирный, размеры шрифта,
+// картинки и карусели), поэтому полностью вырезать теги нельзя. Делаем
+// белый список: разрешённые теги форматирования остаются, всё опасное
+// (script/iframe/on*/javascript: и т.п.) вырезается ДО вставки в DOM.
+const SANITIZE_ALLOWED_TAGS = new Set([
+    'P', 'DIV', 'SPAN', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'DEL', 'INS',
+    'BR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE',
+    'FONT', 'IMG', 'A', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH',
+    'PRE', 'CODE', 'HR', 'SECTION', 'ARTICLE', 'FIGURE', 'FIGCAPTION',
+    'SMALL', 'SUB', 'SUP'
+]);
+// Эти теги удаляются ЦЕЛИКОМ вместе с содержимым
+const SANITIZE_KILL_TAGS = new Set([
+    'SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META', 'BASE',
+    'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT', 'SVG', 'MATH',
+    'NOSCRIPT', 'TEMPLATE', 'FRAME', 'FRAMESET', 'APPLET', 'AUDIO', 'VIDEO',
+    'CANVAS', 'TRACK', 'SOURCE'
+]);
+// Атрибуты, которые можно оставить (стили оформления rich-редактора)
+const SANITIZE_ALLOWED_ATTRS = new Set([
+    'style', 'color', 'size', 'face', 'src', 'alt', 'title', 'width', 'height',
+    'href', 'target', 'rel', 'colspan', 'rowspan', 'align', 'class', 'id', 'data-index'
+]);
+
+function sanitizeStyleValue(styleValue) {
+    if (!styleValue) return '';
+    // Опасные конструкции внутри style: expression(), javascript:,
+    // behavior/-moz-binding, @import и position:fixed/absolute/ sticky —
+    // чтобы вставленный HTML не мог нарисовать поверх сайта оверлей.
+    if (/expression\s*\(|javascript\s*:|vbscript\s*:|behavior\s*:|-moz-binding|@import|position\s*:\s*(fixed|absolute|sticky)/i.test(styleValue)) {
+        return '';
+    }
+    return styleValue;
+}
+
+function sanitizeAttrs(el) {
+    Array.from(el.attributes).forEach(attr => {
+        const name = attr.name.toLowerCase();
+        // 1) все on*-обработчики (onclick, onerror...) — всегда вон
+        if (name.startsWith('on')) { el.removeAttribute(attr.name); return; }
+        // 2) атрибут не в белом списке — вон
+        if (!SANITIZE_ALLOWED_ATTRS.has(name)) { el.removeAttribute(attr.name); return; }
+        // 3) src — только безопасные картинки
+        if (name === 'src' && !isSafeImageUrl(attr.value)) {
+            el.removeAttribute(attr.name);
+            return;
+        }
+        // 4) href — только http(s)/относительный, никакого javascript:
+        if (name === 'href') {
+            const v = (attr.value || '').trim();
+            if (/^\s*(javascript|vbscript|data)\s*:/i.test(v)) {
+                el.setAttribute('href', '#');
+            }
+            return;
+        }
+        // 5) style — вычищаем опасные конструкции, безопасные оставляем
+        if (name === 'style') {
+            el.setAttribute('style', sanitizeStyleValue(attr.value));
+        }
+    });
+    // Внешние ссылки всегда открываем безопасно
+    if (el.tagName === 'A' && el.getAttribute('target') === '_blank' && !el.getAttribute('rel')) {
+        el.setAttribute('rel', 'noopener noreferrer');
+    }
+}
+
+function sanitizeDom(node) {
+    let child = node.firstChild;
+    while (child) {
+        const next = child.nextSibling; // запоминаем ДО модификаций
+        if (child.nodeType === 1) {          // элемент
+            const tag = child.tagName.toUpperCase();
+            if (SANITIZE_KILL_TAGS.has(tag)) {
+                child.remove();               // опасный тег — целиком
+            } else if (!SANITIZE_ALLOWED_TAGS.has(tag)) {
+                sanitizeDom(child);          // чужой тег — сначала чистим детей
+                while (child.firstChild) node.insertBefore(child.firstChild, child);
+                child.remove();              // ...затем «разворачиваем» его
+            } else {
+                sanitizeAttrs(child);         // разрешённый — чистим атрибуты
+                sanitizeDom(child);
+            }
+        } else if (child.nodeType === 8) {  // HTML-комментарий — вон
+            child.remove();
+        }
+        child = next;
+    }
+}
+
+// Главная функция: чистит HTML статьи перед вставкой в innerHTML.
+// Работает через DOMParser (настоящий браузерный парсер, а не регулярки —
+// надёжнее любого «самописного» фильтра). Формат rich-редактора не ломает.
+export function sanitizeArticleHtml(html) {
+    if (!html || typeof html !== 'string') return '';
+    if (typeof DOMParser === 'undefined') return escapeHtml(html); // страховка для старых браузеров
+    try {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        sanitizeDom(doc.body);
+        return doc.body.innerHTML;
+    } catch (e) {
+        return escapeHtml(html);
+    }
+}
+
 // Ключ в localStorage, где лежит текущая сессия
 const STORAGE_KEY = 'iposters_session';
 
@@ -272,7 +400,11 @@ export async function apiFetch(path, { method = 'GET', body = null, auth: withAu
         const response = await fetch(`${API_BASE}${path}`, {
             method,
             headers,
-            body: body !== null ? JSON.stringify(body) : undefined
+            body: body !== null ? JSON.stringify(body) : undefined,
+            // 🛡 Никогда не берём API-ответ из браузерного кэша — чтобы
+            // удалённая или изменённая статья не могла «висеть» в браузере.
+            // (Бэкенд теперь тоже шлёт Cache-Control: no-store — это подстраховка.)
+            cache: 'no-store'
         });
 
         let data = null;
@@ -370,6 +502,11 @@ export async function fetchMyStats() {
 export async function deletePostOnServer(postId) {
     const r = await apiFetch('/api/posts/delete', { method: 'POST', body: { postId }, auth: true });
     if (!r.ok) throw new Error(r.data?.error || 'Не удалось удалить статью');
+    // 🚀 Статьи больше нет — локальные кэши ленты и страниц аккаунтов
+    // больше не имеют права показывать её. Без этого удалённая статья
+    // могла «висеть» на главной ещё целую минуту.
+    invalidatePostsCache();
+    invalidateAllUserPageCaches();
     return true;
 }
 
@@ -377,6 +514,10 @@ export async function deletePostOnServer(postId) {
 export async function deleteCommentOnServer(commentId) {
     const r = await apiFetch('/api/comments/delete', { method: 'POST', body: { commentId }, auth: true });
     if (!r.ok) throw new Error(r.data?.error || 'Не удалось удалить комментарий');
+    // 🚀 Комменты меняют счётчики карточек в ленте — сбрасываем кэши,
+    // чтобы числа обновились при следующем заходе
+    invalidatePostsCache();
+    invalidateAllUserPageCaches();
     return true;
 }
 
@@ -388,6 +529,10 @@ export async function saveArticleChanges({ id = null, title, text, image }) {
         auth: true
     });
     if (!r.ok) throw new Error(r.data?.error || 'Не удалось сохранить статью');
+    // 🚀 Статья изменена — сбрасываем локальные кэши, чтобы в ленте и
+    // профилях не показывалась старая версия
+    invalidatePostsCache();
+    invalidateAllUserPageCaches();
     return true;
 }
 
@@ -423,6 +568,10 @@ const POSTS_STALE_MS = 10 * 60 * 1000;  // старше 10 минут — счи
 
 let postsInflight = null;
 
+// Счётчик версий кэша: если статью удалили/изменили, пока в фоне летел
+// запрос ленты, старый ответ НЕ перезапишет кэш поверх инвалидации.
+let postsCacheVersion = 0;
+
 function readPostsCache() {
     try {
         const raw = localStorage.getItem(POSTS_CACHE_KEY);
@@ -442,6 +591,14 @@ function writePostsCache(data) {
     } catch (e) { /* приватный режим/переполнение — просто работаем без кэша */ }
 }
 
+// 🚀 СБРОС КЭША ЛЕНТЫ. Вызывается после удаления/правки статей (см. хелперы
+// выше): главная и профиль обязаны грузить данные заново из сети — именно
+// так побеждаем «удалил статью, а она всё ещё висит в ленте».
+export function invalidatePostsCache() {
+    postsCacheVersion++; // летящие фоновые ответы больше не перезапишут кэш
+    try { localStorage.removeItem(POSTS_CACHE_KEY); } catch (e) { /* ignore */ }
+}
+
 // Быстрый взгляд: есть ли вообще кэш (чтобы не показывать лоадер)
 export function peekPostsCache() {
     const hit = readPostsCache();
@@ -449,9 +606,11 @@ export function peekPostsCache() {
 }
 
 async function fetchPostsFromNetwork() {
+    const version = postsCacheVersion; // фиксируем версию на момент запроса
     const r = await apiFetch('/api/posts');
     if (!r.ok || !Array.isArray(r.data)) throw new Error('Не удалось загрузить ленту');
-    writePostsCache(r.data);
+    // Перезаписываем кэш только если с момента запроса данные не инвалидировали
+    if (version === postsCacheVersion) writePostsCache(r.data);
     return r.data;
 }
 
@@ -511,6 +670,18 @@ function readUserPageCache(userId) {
 export function invalidateUserPageCache(userId) {
     try { sessionStorage.removeItem(userPageCacheKey(userId)); } catch (e) { /* ignore */ }
     userPageInflight.delete(userId);
+}
+
+// 🚀 СБРОС ВСЕХ КЭШЕЙ СТРАНИЦ АККАУНТОВ. В них лежат посты авторов —
+// после удаления или правки статьи эти страницы тоже обязаны грузиться
+// заново, иначе на user.html?id=... продолжала бы висеть старая версия.
+export function invalidateAllUserPageCaches() {
+    try {
+        Object.keys(sessionStorage)
+            .filter(key => key.indexOf('iposters_up_') === 0)
+            .forEach(key => sessionStorage.removeItem(key));
+    } catch (e) { /* ignore */ }
+    userPageInflight.clear();
 }
 
 // Один комбинированный запрос вместо четырёх: профиль + подписчики +

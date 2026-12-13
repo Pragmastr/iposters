@@ -1,4 +1,4 @@
-import { supabase, deleteCommentOnServer } from './api.js';
+import { supabase, deleteCommentOnServer, escapeHtml } from './api.js';
 
 if (!window.commentsLimit) {
     window.commentsLimit = {};
@@ -31,8 +31,8 @@ export async function loadComments(postId, isLoadMore = false) {
         const { data: { session } } = await supabase.auth.getSession();
         const user = session?.user;
 
-        // Запрос к бэкенду Express на Рендере
-        const response = await fetch(`https://pro-info-api.onrender.com/api/comments/${postId}`);
+        // Запрос к бэкенду Express на Рендере (без браузерного кэша)
+        const response = await fetch(`https://pro-info-api.onrender.com/api/comments/${encodeURIComponent(postId)}`, { cache: 'no-store' });
         let allComments = await response.json();
         if (!Array.isArray(allComments)) {
             console.warn("Предупреждение: Сервер вернул ошибку, подменяем на пустой массив.");
@@ -64,8 +64,14 @@ export async function loadComments(postId, isLoadMore = false) {
             const borderStyle = level > 0 ? 'border-left: 3px solid #41cfff;' : 'border: 1px solid #ececec;';
             const backgroundStyle = level > 0 ? 'background: #fafafa;' : 'background: #fcfcfc;';
 
-            const rawText = c.content || c.text || '';
-            const formattedText = rawText.replace(/(@[a-zA-Z0-9_а-яА-ЯёЁ]+)/g,
+            const rawText = String(c.content || c.text || '');
+            // 🛡 XSS-ЩИТ: комментарии — чистый текст, НИКОГДА HTML.
+            // Сначала экранируем все теги, и только потом подсвечиваем
+            // @упоминания (обертка span вокруг уже безопасного текста).
+            // Раньше <img onerror=alert(1)> в комменте исполнялся у всех,
+            // кто открывал ветку.
+            const escapedText = escapeHtml(rawText);
+            const formattedText = escapedText.replace(/(@[a-zA-Z0-9_а-яА-ЯёЁ]+)/g,
                 `<span class="mention-tag" style="color: #41cfff; font-weight: bold; cursor: pointer; text-decoration: underline; text-decoration-color: transparent; transition: 0.2s;">$1</span>`
             );
 
@@ -76,11 +82,17 @@ export async function loadComments(postId, isLoadMore = false) {
                 ? (user.user_metadata?.display_name || user.user_metadata?.name || "Автор") 
                 : (c.user_name || 'Аноним');
 
+            // 🛡 Имя автора коммента — тоже данные пользователя: экранируем
+            // для HTML, а в onclick передаём через data-атрибут (браузер сам
+            // корректно разэкранирует значение — кавычка в нике больше не
+            // ломает кнопку «Ответить» и не открывает инъекцию)
+            const safeAuthorName = escapeHtml(currentAuthorName);
+
             // Имя автора комментария ведёт на его публичный аккаунт.
             // Ответ по-прежнему доступен по ссылке «Ответить» ниже.
             const authorHtml = c.user_id
-                ? `<a href="user.html?id=${c.user_id}" class="author-link comment-author" style="color: #333; font-size: 15px;">${currentAuthorName}</a>`
-                : `<b onclick="window.prepareReply('${postId}', '${c.id}', '${currentAuthorName}')" class="comment-author" style="color: #333; font-size: 15px; cursor: pointer;">${currentAuthorName}</b>`;
+                ? `<a href="user.html?id=${encodeURIComponent(c.user_id)}" class="author-link comment-author" style="color: #333; font-size: 15px;">${safeAuthorName}</a>`
+                : `<b data-author="${safeAuthorName}" onclick="window.prepareReply('${postId}', '${c.id}', this.dataset.author)" class="comment-author" style="color: #333; font-size: 15px; cursor: pointer;">${safeAuthorName}</b>`;
             return `
             <div style="margin-left: ${marginShift}px; ${backgroundStyle} ${borderStyle} padding: 12px; border-radius: 6px; margin-bottom: 12px; position: relative; transition: 0.2s;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
@@ -93,7 +105,7 @@ export async function loadComments(postId, isLoadMore = false) {
                 <p style="margin: 0; color: #222; font-size: 16px; line-height: 1.4; padding-right: 20px;">${formattedText}</p>
                 
                 <div style="margin-top: 6px;">
-                    <span onclick="window.prepareReply('${postId}', '${c.id}', '${currentAuthorName}')" 
+                    <span data-author="${safeAuthorName}" onclick="window.prepareReply('${postId}', '${c.id}', this.dataset.author)" 
                           style="color: #007bff; font-size: 12px; cursor: pointer; font-weight: bold; transition: 0.2s;"
                           onmouseover="this.style.color='#41cfff'" onmouseout="this.style.color='#007bff'">
                           Ответить

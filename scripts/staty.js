@@ -1,6 +1,6 @@
 
 
-import { supabase, saveArticleChanges, deletePostOnServer, deleteCommentOnServer } from './api.js'; // auth-шим и хелперы бэкенда на Render
+import { supabase, saveArticleChanges, deletePostOnServer, deleteCommentOnServer, escapeHtml, sanitizeArticleHtml, isSafeImageUrl } from './api.js'; // auth-шим и хелперы бэкенда на Render
 
 // --------------------------------------------------
 
@@ -184,8 +184,8 @@ window.openEditModal = async function (id) {
         background: '#ffffff',
         html: `
             <div class="glass-card admin-zone" style="height: auto; border: none; box-shadow: none; background: transparent; padding: 0;">
-                <input type="text" id="postImage" placeholder="Ссылка на картинку статьи (URL)..." value="${oldImage || ''}" style="width: 100%; margin-bottom: 10px;">
-                <input type="text" id="postTitle" placeholder="Заголовок статьи..." value="${oldTitle}"  style="width: 100%; margin-bottom: 10px;">
+                <input type="text" id="postImage" placeholder="Ссылка на картинку статьи (URL)..." value="${escapeHtml(oldImage || '')}" style="width: 100%; margin-bottom: 10px;">
+                <input type="text" id="postTitle" placeholder="Заголовок статьи..." value="${escapeHtml(oldTitle)}"  style="width: 100%; margin-bottom: 10px;">
                 
                 <!-- ПАНЕЛЬ ИНСТРУМЕНТОВ -->
                 <div class="toolbar" style="margin-bottom: 10px; display: flex; gap: 5px; text-align: left;">
@@ -310,7 +310,9 @@ window.openEditModal = async function (id) {
         const cardImg = document.querySelector(`#post-card-${id} img`);
 
         if (cardTitle) cardTitle.innerText = formValues.title;
-        if (cardText) cardText.innerHTML = formValues.text; // Меняем на innerHTML, чтобы стили сразу применились в ленте!
+        // 🛡 Свой текст, но всё равно прогоняем через санитайзер — как только
+        // статья уедет в базу, она вернётся уже безопасной; лишний слой не мешает
+        if (cardText) cardText.innerHTML = sanitizeArticleHtml(formValues.text); // Меняем на innerHTML, чтобы стили сразу применились в ленте!
         if (cardImg && formValues.image) {
             cardImg.src = formValues.image;
             cardImg.style.display = 'block';
@@ -343,7 +345,7 @@ export function renderTrending(posts) {
     trendingList.innerHTML = topPosts.map((post, index) => `
         <button onclick="window.scrollToPost('${post.id}')" class="trending-item">
             <div class="trending-info">
-                <span class="trending-title">${index === 0 ? '👑 ' : ''}${post.title}</span>
+                <span class="trending-title">${index === 0 ? '👑 ' : ''}${escapeHtml(post.title || '')}</span>
                 <div class="trending-stats">
                     <span class="trending-stat trending-likes">❤️ ${post.real_likes || 0}</span>
                     <span class="trending-stat">💬 ${post.commentCount || 0}</span>
@@ -459,10 +461,10 @@ function runSearch(el) {
         }
         // Обновляем заголовок, если он есть
         if (result) {
-            result.innerHTML = term === "" ? "Мои посты" : `Результаты поиска для "${term}":`;
+            result.innerHTML = term === "" ? "Мои посты" : `Результаты поиска для "${escapeHtml(term)}":`;
         }
         if (stats) {
-            stats.innerHTML = term === "" ? "" : `Результаты поиска для "${term}":`;
+            stats.innerHTML = term === "" ? "" : `Результаты поиска для "${escapeHtml(term)}":`;
         }
 
     }
@@ -471,7 +473,7 @@ function runSearch(el) {
         grid.innerHTML = `
             <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #00d4ff;">
                 <span style="font-size: 40px;">🛸</span>
-                <p style="margin-top: 15px; text-shadow: 0 0 10px #00d4ff;">Космос пуст. По запросу "${term}" ничего не найдено.</p>
+                <p style="margin-top: 15px; text-shadow: 0 0 10px #00d4ff;">Космос пуст. По запросу "${escapeHtml(term)}" ничего не найдено.</p>
             </div>
         `;
     }
@@ -837,7 +839,9 @@ window.checkAdminProfile = async function () {
             artBadge.innerText = unapprovedPosts.length;
 
             // 🦫 УДОБНЫЙ ПРЕДПРОСМОТР: показываем чистый текст без HTML-тегов,
-            // поэтому картинки и карусели внутри текста больше не ломают очередь
+            // поэтому картинки и карусели внутри текста больше не ломают очередь.
+            // 🛡 Все пользовательские поля (имя, заголовок, ссылка на картинку)
+            // экранируем — очередь модерации тоже не место для исполнения XSS.
             articlesList.innerHTML = unapprovedPosts.map(p => {
                 const plainText = window.htmlToPlain(p.text || p.content || '') || '(текст отсутствует)';
                 const isLong = plainText.length > 400;
@@ -848,15 +852,19 @@ window.checkAdminProfile = async function () {
                     ? new Date(p.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
                     : '';
 
+                const safeAuthor = escapeHtml(p.author_name || p.generatedName || 'Аноним');
+                const safeTitle = escapeHtml(p.title || '');
+                const safeImage = isSafeImageUrl(p.image) ? escapeHtml(p.image) : '';
+
                 return `
                 <div style="background: #fafafa; border: 1px solid rgba(0,0,0,0.06); padding: 15px; border-radius: 6px; margin-bottom: 12px; position: relative;">
-                    <b style="color: #333; font-size: 14px;">👤 ${p.author_name || p.generatedName || 'Аноним'}${postDate ? ` · ${postDate}` : ''}</b>
-                    <h5 style="margin: 0 0 6px 0; font-size: 16px; color: #222; font-weight: bold;">📄 ${p.title}</h5>
+                    <b style="color: #333; font-size: 14px;">👤 ${safeAuthor}${postDate ? ` · ${postDate}` : ''}</b>
+                    <h5 style="margin: 0 0 6px 0; font-size: 16px; color: #222; font-weight: bold;">📄 ${safeTitle}</h5>
 
                     <!-- Микро-превью картинки: клик открывает полноразмерный оригинал -->
-                    ${p.image ? `<a href="${p.image}" target="_blank" rel="noopener" title="Открыть картинку в новой вкладке"><img src="${p.image}" style="max-width: 160px; max-height: 110px; border-radius: 4px; margin-bottom: 8px; display: block; border: 1px solid #eee;"></a>` : ''}
+                    ${safeImage ? `<a href="${safeImage}" target="_blank" rel="noopener" title="Открыть картинку в новой вкладке"><img src="${safeImage}" style="max-width: 160px; max-height: 110px; border-radius: 4px; margin-bottom: 8px; display: block; border: 1px solid #eee;"></a>` : ''}
 
-                    <p id="mod-text-${p.id}" data-collapsed="${isLong ? 'true' : 'false'}" style="margin: 0 0 ${isLong ? 8 : 12}px 0; color: #444; font-size: 15px; line-height: 1.5; word-break: break-word;${isLong ? ' max-height: 100px; overflow: hidden;' : ''}">${previewText}</p>
+                    <p id="mod-text-${p.id}" data-collapsed="${isLong ? 'true' : 'false'}" style="margin: 0 0 ${isLong ? 8 : 12}px 0; color: #444; font-size: 15px; line-height: 1.5; word-break: break-word;${isLong ? ' max-height: 100px; overflow: hidden;' : ''}">${window.escapeHtml(previewText)}</p>
                     ${isLong ? `<button type="button" id="mod-text-btn-${p.id}" onclick="window.toggleModText('${p.id}')" style="background: none; border: none; color: #007bff; cursor: pointer; font-size: 13px; font-weight: bold; padding: 0; margin: 0 0 12px 0;">📖 Показать полностью</button>` : ''}
 
                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -894,15 +902,18 @@ window.checkAdminProfile = async function () {
 
         // 🦫 В каждой карточке — зачаток первого коммента: суть
         // нарушения видна ещё до открытия модалки проверки
+        // 🛡 Заголовки статей и выдержки экранируем, а id/заголовок передаём
+        // в onclick через data-атрибуты — кавычка в заголовке больше не ломает
+        // кнопку и не открывает инъекцию в атрибут
         commentsList.innerHTML = Object.values(uniquePostsMap).map(p => `
-            <div onclick="window.openModModal('${p.id}', '${p.title}')" 
+            <div data-post-id="${escapeHtml(p.id)}" data-post-title="${escapeHtml(p.title)}" onclick="window.openModModal(this.dataset.postId, this.dataset.postTitle)" 
                  style="background: #fafafa; border: 1px solid rgba(0,0,0,0.06); padding: 12px; border-radius: 6px; margin-bottom: 8px; cursor: pointer; transition: 0.2s;"
                  onmouseover="this.style.borderColor='#41cfff'; this.style.background='#fcfcfc';" onmouseout="this.style.borderColor='rgba(0,0,0,0.06)'; this.style.background='#fafafa';">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-                    <span style="font-size: 15px; font-weight: bold; color: #222; text-align: left;">📄 ${p.title}</span>
+                    <span style="font-size: 15px; font-weight: bold; color: #222; text-align: left;">📄 ${escapeHtml(p.title)}</span>
                     <span style="background: #41cfff; color: white; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 12px; white-space: nowrap;">${p.count} коммент.</span>
                 </div>
-                ${p.excerpt ? `<div style="font-size: 13px; color: #666; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;">💬 «${p.excerpt}»</div>` : ''}
+                ${p.excerpt ? `<div style="font-size: 13px; color: #666; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;">💬 «${escapeHtml(p.excerpt)}»</div>` : ''}
             </div>
         `).join('');
 
@@ -955,13 +966,13 @@ window.openModModal = function (postId, postTitle) {
     stream.innerHTML = postComments.map(c => `
         <div style="background: #fcfcfc; border: 1px solid #ececec; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 10px;">
-                <b style="color: #333; font-size: 14px;">👤 ${c.user_name || 'Аноним'}</b>
+                <b style="color: #333; font-size: 14px;">👤 ${window.escapeHtml(c.user_name || 'Аноним')}</b>
                 <small style="color: #999; font-size: 11px; white-space: nowrap;">${new Date(c.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</small>
             </div>
             <p style="margin: 0 0 12px 0; color: #222; font-size: 15px; line-height: 1.5; word-break: break-word; white-space: pre-wrap;">${window.escapeHtml(c.content || c.text || '')}</p>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button onclick="window.executeAdminAction('approve', '${c.id}', '${postId}', '${postTitle}')" style="background: #41cfff; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Одобрить 👍</button>
-                <button onclick="window.executeAdminAction('delete', '${c.id}', '${postId}', '${postTitle}')" style="background: #ff4d4d; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Удалить 🗑️</button>
+                <button data-comment-id="${c.id}" data-post-id="${window.escapeHtml(postId)}" data-post-title="${window.escapeHtml(postTitle)}" onclick="window.executeAdminAction('approve', this.dataset.commentId, this.dataset.postId, this.dataset.postTitle)" style="background: #41cfff; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Одобрить 👍</button>
+                <button data-comment-id="${c.id}" data-post-id="${window.escapeHtml(postId)}" data-post-title="${window.escapeHtml(postTitle)}" onclick="window.executeAdminAction('delete', this.dataset.commentId, this.dataset.postId, this.dataset.postTitle)" style="background: #ff4d4d; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Удалить 🗑️</button>
             </div>
         </div>
     `).join('');
