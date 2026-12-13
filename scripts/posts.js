@@ -1,7 +1,7 @@
 import { renderTrending } from './staty.js';
 import { getAutoCategory, calculateReadingTimeForCard } from './utils.js';
 import { loadComments } from './comments.js';
-import { supabase, deletePostOnServer } from './api.js';
+import { supabase, deletePostOnServer, fetchApprovedPosts, peekPostsCache, API_BASE } from './api.js';
 import { likePost } from './reaction.js';
 export async function renderFilteredPosts(postsToRender, append = false) {
 
@@ -177,10 +177,22 @@ window.renderFilteredPosts = renderFilteredPosts;
 
 
 export async function loadPosts() {
-    window.renderLoader.start();
+    // 🚀 УСКОРЕНИЕ: если лента уже лежит в localStorage-кэше — рисуем её
+    // МГНОВЕННО без лоадера, а сеть молча проверяет обновления в фоне
+    // (пользователь не ждёт ни секунды, счётчики и топ доживаются сами).
+    const hasCache = !!peekPostsCache();
+    if (!hasCache) window.renderLoader.start();
     try {
-        const response = await fetch('https://pro-info-api.onrender.com/api/posts');
-        const data = await response.json();
+        const data = await fetchApprovedPosts({
+            onRefresh: (fresh) => {
+                // Тихое обновление из фона: карточки НЕ перерисовываем, чтобы
+                // не сбивать активный фильтр и позицию скролла, но топ-3
+                // и общие счётчики главной становятся свежими.
+                window.allPostsData = fresh;
+                renderTrending(fresh);
+                if (typeof updateHubStats === 'function') updateHubStats(fresh);
+            }
+        });
         window.allPostsData = data;
         renderFilteredPosts(data);
         renderTrending(data);
@@ -210,7 +222,7 @@ export async function loadFullArticle() {
 
     try {
         // 1. Получаем данные от нашего сервера
-        const response = await fetch(`https://pro-info-api.onrender.com/api/article/${id}`);
+        const response = await fetch(`${API_BASE}/api/article/${id}`);
         const article = await response.json();
         if (!response.ok) throw new Error(article.error);
 
@@ -242,9 +254,8 @@ export async function loadFullArticle() {
         // Запоминаем id статьи: по нему работают кнопки лайка и закладок
         window.currentArticleId = postId;
 
-        // Регистрируем просмотр (раньше вызов стоял до объявления postId
-        // и ломал всю загрузку статьи ошибкой «postId is not defined»)
-        if (typeof registerView === 'function') registerView(postId);
+        // (Регистрация просмотра перенесена ниже — теперь она уходит в фон
+        // и НЕ блокирует отрисовку статьи)
 
         // Кнопка лайка на странице статьи раньше вызывалась без id
         // (likePost() без аргументов) и была мертвой — подключаем реальный id
@@ -257,12 +268,26 @@ export async function loadFullArticle() {
         if (artBookmarkBtn) artBookmarkBtn.onclick = () => window.toggleBookmark(id);
         if (typeof window.hydrateBookmarkButtons === 'function') window.hydrateBookmarkButtons();
 
-        const count = await fetch(`https://pro-info-api.onrender.com/api/view-count/${postId}`);
-        const data = await count.json();
-
+        // 🚀 УСКОРЕНИЕ: отдельный запрос счётчика просмотров больше не нужен —
+        // цифра уже приехала вместе со статьёй (article.view_count).
+        // А сам просмотр регистрируется в фоне и не блокирует страницу.
         const viwElem = document.getElementById('viw');
         if (viwElem) {
-            viwElem.innerHTML = `<span>${data.count}</span>`;
+            viwElem.innerHTML = `<span>${article.view_count || 0}</span>`;
+        }
+        if (typeof registerView === 'function') {
+            const firstView = !localStorage.getItem(`viewed_${id}`);
+            Promise.resolve(registerView(id)).then(async () => {
+                if (!firstView) return; // повторный просмотр цифру не меняет
+                try {
+                    const countRes = await fetch(`${API_BASE}/api/view-count/${id}`);
+                    if (countRes.ok) {
+                        const data = await countRes.json();
+                        const el = document.getElementById('viw');
+                        if (el) el.innerHTML = `<span>${data.count}</span>`;
+                    }
+                } catch (e) { /* счётчик не критичен */ }
+            });
         }
 
         // 3. Проверка прав на удаление/редактирование
@@ -312,8 +337,6 @@ box-shadow: 0 4px 15px rgba(65, 106, 255, 0.4),
     } catch (err) {
         console.error('Ошибка загрузки статьи:', err.message);
     }
-
-    loadComments();
 }
 window.loadFullArticle = loadFullArticle
 
@@ -362,26 +385,28 @@ window.togglePost = async function (postId) {
         container.style.maxHeight = textBlock.scrollHeight + "px";
         btn.innerText = "Свернуть пост ↑";
 
-        // 1. Считаем просмотр (localStorage внутри спасет от накрутки)
-        if (typeof registerView === 'function') {
-            await registerView(postId);
-        }
-
-        // 2. Показываем комменты
+        // 🚀 УСКОРЕНИЕ: показываем комменты СРАЗУ, а просмотр и счётчик
+        // улетают в фон — раньше карточка разворачивалась только после
+        // двух последовательных сетевых запросов (запрос + ожидание + запрос).
         if (commentSection) {
             commentSection.style.display = 'block';
             if (window.loadComments) loadComments(postId, 3);
         }
 
-        // 3. Обновляем цифру просмотров в карточке
-        try {
-            const countRes = await fetch(`https://pro-info-api.onrender.com/api/view-count/${postId}`);
-            if (countRes.ok) {
-                const data = await countRes.json();
-                const viewElem = document.getElementById(`viw-${postId}`);
-                if (viewElem) viewElem.innerText = data.count;
-            }
-        } catch (e) { console.log("Счетчик пока спит..."); }
+        if (typeof registerView === 'function') {
+            const firstView = !localStorage.getItem(`viewed_${postId}`);
+            Promise.resolve(registerView(postId)).then(async () => {
+                if (!firstView) return; // повторный просмотр цифру не меняет
+                try {
+                    const countRes = await fetch(`${API_BASE}/api/view-count/${postId}`);
+                    if (countRes.ok) {
+                        const data = await countRes.json();
+                        const viewElem = document.getElementById(`viw-${postId}`);
+                        if (viewElem) viewElem.innerText = data.count;
+                    }
+                } catch (e) { console.log("Счетчик пока спит..."); }
+            });
+        }
 
     } else {
         // --- СВОРАЧИВАЕМ ---

@@ -11,7 +11,7 @@
 // Сессию держит api.js (drop-in замена supabase-js).
 // ============================================================================
 
-import { supabase, toggleBookmarkOnServer, toggleFollowOnServer, isFollowingOnServer, fetchFollowCounts, fetchMyBookmarkRows } from './api.js';
+import { supabase, toggleBookmarkOnServer, toggleFollowOnServer, isFollowingOnServer, fetchFollowCounts, fetchMyBookmarkRows, invalidateUserPageCache } from './api.js';
 
 // Кэш id постов, которые текущий пользователь добавил в закладки
 window.myBookmarkIds = [];
@@ -96,24 +96,37 @@ window.toggleBookmark = async function (postId) {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return window.openAuthModal();
 
-    try {
-        const result = await toggleBookmarkOnServer(postId);
-
-        if (result.bookmarked) {
-            window.myBookmarkIds.push(postId);
-            socialToast('Сохранено в закладки 🔖');
+    // 🚀 ОПТИМИСТИЧНЫЙ UI: плашка «В закладки / В закладках» перекидывается
+    // МГНОВЕННО, ещё до ответа сервера. Сервер подтверждает в фоне; если
+    // откажет — молча откатываем состояние назад.
+    const wasBookmarked = window.myBookmarkIds.includes(postId);
+    const setLocalState = (bookmarked) => {
+        if (bookmarked) {
+            if (!window.myBookmarkIds.includes(postId)) window.myBookmarkIds.push(postId);
         } else {
             window.myBookmarkIds = window.myBookmarkIds.filter(id => id !== postId);
-            socialToast('Убрано из закладок', 'info');
         }
-
         window.hydrateBookmarkButtons();
+    };
+
+    // Мгновенный отклик: меняем кнопку и тост сразу
+    setLocalState(!wasBookmarked);
+    socialToast(!wasBookmarked ? 'Сохранено в закладки 🔖' : 'Убрано из закладок', !wasBookmarked ? 'success' : 'info');
+
+    try {
+        const result = await toggleBookmarkOnServer(postId);
+        const nowBookmarked = !!result.bookmarked;
+
+        // Сервер authoritative: если его ответ разошёлся с прогнозом — синхронизируемся
+        if (nowBookmarked !== !wasBookmarked) setLocalState(nowBookmarked);
 
         // Если мы в профиле на вкладке «Закладки» — обновляем список сразу
         if (window.activeProfileTab === 'bookmarks' && typeof window.switchProfileTab === 'function') {
             window.switchProfileTab('bookmarks');
         }
     } catch (err) {
+        // Сервер не смог — откатываем оптимистичное состояние
+        setLocalState(wasBookmarked);
         Swal.fire({
             title: 'Закладки недоступны',
             text: tableMissingHint(err),
@@ -155,12 +168,21 @@ window.toggleFollow = async function (targetUserId) {
     try {
         const result = await toggleFollowOnServer(targetUserId);
 
+        // Кэш страницы этого пользователя больше не актуален (в ней лежит
+        // состояние подписки) — сбрасываем, чтобы не показать старьё
+        invalidateUserPageCache(targetUserId);
+
         if (result.following) {
             socialToast('Вы подписались ✅');
         } else {
             socialToast('Вы отписались', 'info');
         }
-        return { following: !!result.following };
+        return {
+            following: !!result.following,
+            // 🚀 Число подписчиков приезжает в том же ответе — фронту
+            // не нужен второй запрос к /api/follows/count
+            followers: typeof result.followers === 'number' ? result.followers : undefined
+        };
     } catch (err) {
         Swal.fire({
             title: 'Подписки недоступны',

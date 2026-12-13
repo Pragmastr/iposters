@@ -5,13 +5,14 @@
 // (посты / лайки / просмотры / подписчики), кнопку «Подписаться»
 // и ленту его опубликованных постов.
 //
-// Имя берём у бэкенда (GET /api/profiles/:userId, таблица profiles);
-// если строки нет — подставляем автора из его свежего поста.
+// 🚀 УСКОРЕНИЕ: раньше страница делала ЧЕТЫРЕ запроса (все посты сайта,
+// строку профиля, счётчики подписчиков и проверку «подписан ли я»).
+// Теперь весь набор приезжает ОДНИМ комбинированным запросом
+// /api/user-page/:userId, а при наведении на имя автора данные успевают
+// предзагрузиться — после клика профиль открывается практически мгновенно.
 // ============================================================================
 
-import { supabase, fetchProfileRow } from './api.js';
-
-const API_BASE = 'https://pro-info-api.onrender.com';
+import { supabase, fetchUserPage } from './api.js';
 
 // Русские названия месяцев для строки «На iPosters с ...»
 const MONTHS_RU = [
@@ -21,28 +22,6 @@ const MONTHS_RU = [
 
 // Красивые числа: 12345 -> «12 345»
 const formatNumber = (num) => Number(num || 0).toLocaleString('ru-RU');
-
-// Все одобренные посты (кэш на страницу)
-async function fetchAllApprovedPosts() {
-    if (window.allApprovedPosts) return window.allApprovedPosts;
-    try {
-        const response = await fetch(`${API_BASE}/api/posts`);
-        window.allApprovedPosts = await response.json();
-    } catch (err) {
-        console.error('Не удалось загрузить посты:', err.message);
-        window.allApprovedPosts = [];
-    }
-    return window.allApprovedPosts;
-}
-
-// Строка профиля с нашего бэкенда (может не быть — тогда null)
-async function fetchProfileRowFromBackend(userId) {
-    try {
-        return await fetchProfileRow(userId);
-    } catch (err) {
-        return null;
-    }
-}
 
 // ---------------------------------------------------------------------------
 // КНОПКА ПОДПИСКИ
@@ -60,7 +39,7 @@ function renderFollowButton(btn, state) {
     btn.style.display = '';
 }
 
-function setupFollowButton(btn, myUserId, targetUserId, followersEl) {
+function setupFollowButton(btn, myUserId, targetUserId, followersEl, initialFollowing) {
     if (!btn) return;
 
     // Свой профиль — вместо подписки ведём в личный кабинет
@@ -80,20 +59,33 @@ function setupFollowButton(btn, myUserId, targetUserId, followersEl) {
         return;
     }
 
-    // Авторизованному — реальное состояние подписки
-    window.isFollowing(targetUserId).then(following => {
-        renderFollowButton(btn, { following });
-        btn.onclick = async () => {
-            const result = await window.toggleFollow(targetUserId);
-            if (!result) return;
+    // Авторизованному — реальное состояние подписки. 🚀 Оно уже приехало
+    // в комбинированном ответе /api/user-page — отдельный запрос не нужен.
+    const following = initialFollowing === true;
+    renderFollowButton(btn, { following });
+    btn.onclick = async () => {
+        // 🚀 ОПТИМИСТИЧНЫЙ UI: кнопка и счётчик переключаются МГНОВЕННО,
+        // сервер подтверждает в фоне; при ошибке — откатываем как было.
+        const current = btn.classList.contains('active');
+        const next = !current;
+        renderFollowButton(btn, { following: next });
 
-            renderFollowButton(btn, result);
+        const prevCount = parseInt((followersEl ? followersEl.innerText : '0').replace(/\D+/g, ''), 10) || 0;
+        if (followersEl) followersEl.innerText = formatNumber(Math.max(0, prevCount + (next ? 1 : -1)));
 
-            // Обновляем счётчик подписчиков на лету
-            const counts = await window.countFollows(targetUserId);
-            if (followersEl) followersEl.innerText = formatNumber(counts.followers);
-        };
-    });
+        const result = await window.toggleFollow(targetUserId);
+        if (!result) {
+            // Сервер не смог — откат
+            renderFollowButton(btn, { following: current });
+            if (followersEl) followersEl.innerText = formatNumber(prevCount);
+            return;
+        }
+        renderFollowButton(btn, result);
+        // Сервер прислал точное число подписчиков (в том же ответе!) — доверяем ему
+        if (typeof result.followers === 'number' && followersEl) {
+            followersEl.innerText = formatNumber(result.followers);
+        }
+    };
 }
 
 // ---------------------------------------------------------------------------
@@ -109,18 +101,38 @@ async function initUserPage() {
         return;
     }
 
-    // Параллельно тянем посты, строку профиля и свою сессию
-    const [allPosts, profileRow, sessionData] = await Promise.all([
-        fetchAllApprovedPosts(),
-        fetchProfileRowFromBackend(targetUserId),
-        supabase.auth.getSession()
-    ]);
+    // 🚀 ОДИН комбинированный запрос вместо четырёх. При наведении на имя
+    // автора данные уже были предзагружены — тут просто читаем готовое.
+    let pageData = null;
+    let loadError = null;
+    try {
+        pageData = await fetchUserPage(targetUserId);
+    } catch (err) {
+        loadError = err;
+    }
 
-    const session = sessionData?.data?.session;
+    // Сессия читается мгновенно из localStorage (токен уже свежий —
+    // fetchUserPage при необходимости обновил его первым)
+    const { data: { session } } = await supabase.auth.getSession();
     const myUserId = session?.user?.id;
 
-    // Только опубликованные посты этого пользователя
-    const userPosts = (allPosts || []).filter(post => post.user_id === targetUserId);
+    const grid = document.getElementById('dynamic-cards');
+
+    if (loadError || !pageData) {
+        if (grid) {
+            grid.innerHTML = `
+                <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px;">
+                    <span style="font-size: 50px;">🦫</span>
+                    <h3 style="margin-top: 20px; color: var(--text);">Профиль пока недоступен</h3>
+                    <p style="opacity: 0.6;">Бэкенд просыпается — обновите страницу через пару секунд.</p>
+                </div>
+            `;
+        }
+        return;
+    }
+
+    const profileRow = pageData.profile || null;
+    const userPosts = Array.isArray(pageData.posts) ? pageData.posts : [];
 
     // ---------------------------------------------------------------------------
     // ИМЯ ПОЛЬЗОВАТЕЛЯ
@@ -168,6 +180,8 @@ async function initUserPage() {
 
     // ---------------------------------------------------------------------------
     // СТАТИСТИКА
+    // 🚀 Все цифры (включая подписчиков) приехали одним ответом — блок
+    // рисуется сразу, без доезжающих «0» и прыжков чисел.
     // ---------------------------------------------------------------------------
     const postsEl = document.getElementById('up-posts');
     const likesEl = document.getElementById('up-likes');
@@ -177,20 +191,15 @@ async function initUserPage() {
     if (postsEl) postsEl.innerText = formatNumber(userPosts.length);
     if (likesEl) likesEl.innerText = formatNumber(userPosts.reduce((s, p) => s + (p.real_likes || 0), 0));
     if (viewsEl) viewsEl.innerText = formatNumber(userPosts.reduce((s, p) => s + (p.viewCount || 0), 0));
+    if (followersEl) followersEl.innerText = formatNumber(pageData.followers || 0);
 
-    // Кнопка подписки
+    // Кнопка подписки: состояние подписки тоже приехало в том же ответе
+    // (гостю вернулся null — ему просто показываем «Подписаться»)
     if (notFound) {
         const btn = document.getElementById('follow-btn');
         if (btn) btn.style.display = 'none';
     } else {
-        setupFollowButton(document.getElementById('follow-btn'), myUserId, targetUserId, followersEl);
-    }
-
-    // Счётчик подписчиков (0, пока не выполнен supabase-setup.sql)
-    if (followersEl && !notFound) {
-        window.countFollows(targetUserId).then(counts => {
-            followersEl.innerText = formatNumber(counts.followers);
-        });
+        setupFollowButton(document.getElementById('follow-btn'), myUserId, targetUserId, followersEl, pageData.isFollowing);
     }
 
     if (postsTitleEl) {
@@ -202,7 +211,6 @@ async function initUserPage() {
     // ---------------------------------------------------------------------------
     // ЛЕНТА ПОСТОВ ПОЛЬЗОВАТЕЛЯ
     // ---------------------------------------------------------------------------
-    const grid = document.getElementById('dynamic-cards');
     if (!grid) return;
 
     if (userPosts.length === 0) {

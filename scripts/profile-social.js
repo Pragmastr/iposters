@@ -8,24 +8,16 @@
 // Все запросы к данным идут через бэкенд на Render (api.js).
 // ============================================================================
 
-import { supabase, fetchMyBookmarkRows, fetchMyFollowRows, fetchProfileNames, fetchMyStats } from './api.js';
-
-const API_BASE = 'https://pro-info-api.onrender.com';
+import { supabase, fetchMyBookmarkRows, fetchMyFollowRows, fetchProfileNames, fetchMyStats, fetchApprovedPosts } from './api.js';
 
 // Какая вкладка открыта сейчас (social.js смотрит сюда,
 // чтобы после снятия закладки обновить список)
 window.activeProfileTab = 'posts';
 
-// Все одобренные посты сайта (кэш на страницу; закладки и подписки
-// показываем только по опубликованным постам)
+// Все одобренные посты сайта — теперь через SWR-кэш из api.js:
+// вкладки профиля открываются мгновенно, сеть обновляет данные молча.
 async function fetchAllApprovedPosts() {
-    if (window.allApprovedPosts) return window.allApprovedPosts;
-    try {
-        const response = await fetch(`${API_BASE}/api/posts`);
-        window.allApprovedPosts = await response.json();
-    } catch (err) {
-        window.allApprovedPosts = [];
-    }
+    window.allApprovedPosts = await fetchApprovedPosts();
     return window.allApprovedPosts;
 }
 
@@ -119,6 +111,10 @@ async function renderBookmarksTab(me) {
     let rows = [];
     let dbError = null;
 
+    // 🚀 УСКОРЕНИЕ: закладки и общий список постов летят на сервер
+    // ПАРАЛЛЕЛЬНО (раньше — строго друг за другом, это два круга ожидания).
+    const postsPromise = fetchAllApprovedPosts().catch(() => []);
+
     try {
         // Закладки теперь берём у нашего бэкенда: GET /api/bookmarks
         const data = await fetchMyBookmarkRows();
@@ -143,7 +139,7 @@ async function renderBookmarksTab(me) {
     }
 
     const savedIds = rows.map(r => r.post_id);
-    const allPosts = await fetchAllApprovedPosts();
+    const allPosts = await postsPromise;
     // Показываем только живые опубликованные посты
     const savedPosts = allPosts.filter(post => savedIds.includes(post.id));
 
@@ -186,6 +182,9 @@ async function renderFollowsTab(me) {
     let rows = [];
     let dbError = null;
 
+    // 🚀 УСКОРЕНИЕ: список подписок и все посты сайта грузятся ПАРАЛЛЕЛЬНО
+    const postsPromise = fetchAllApprovedPosts().catch(() => []);
+
     try {
         // Подписки теперь берём у нашего бэкенда: GET /api/follows/list
         const data = await fetchMyFollowRows();
@@ -212,7 +211,7 @@ async function renderFollowsTab(me) {
     const followedIds = rows.map(r => r.following_id);
     const [names, allPosts] = await Promise.all([
         fetchUserNames(followedIds),
-        fetchAllApprovedPosts()
+        postsPromise
     ]);
 
     // Список людей, на которых подписан пользователь
@@ -248,10 +247,21 @@ async function renderFollowsTab(me) {
     grid.insertAdjacentHTML('afterbegin', listHtml);
 }
 
-// Отписка прямо из списка: обновляем вкладку без перезагрузки
+// Отписка прямо из списка: строка исчезает МГНОВЕННО (оптимистично),
+// сервер подтверждает в фоне; при ошибке вкладка перерисуется как была.
 window.unfollowFromList = async function (targetUserId) {
+    const rowEl = document.querySelector(`.follow-user-row [onclick*="${targetUserId}"]`);
+    const row = rowEl ? rowEl.closest('.follow-user-row') : null;
+    if (row) {
+        row.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+        row.style.opacity = '0';
+        row.style.transform = 'translateX(20px)';
+        setTimeout(() => row.remove(), 200);
+    }
     const result = await window.toggleFollow(targetUserId);
-    if (result) window.switchProfileTab('follows');
+    // В любом исходе перерисовываем вкладку: после успеха — уже без строки,
+    // после ошибки — строка возвращается на место
+    window.switchProfileTab('follows');
 };
 
 // ---------------------------------------------------------------------------

@@ -23,15 +23,27 @@ export async function registerUser(username, email, password) {
         
         Swal.showLoading(); // Красивый лоадер ожидания
 
-        // 2. Проверяем никнейм на вашем бэкенде (на Render), чтобы не было точных дубликатов на сайте
-        const checkResponse = await fetch('https://pro-info-api.onrender.com/api/check-username', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username: username.trim() })
-        });
+        // 2. 🚀 УСКОРЕНИЕ: никнейм и почту проверяем ОДНОВРЕМЕННО
+        // (раньше — два запроса строго друг за другом, и каждый листал всю базу).
+        const [checkResponse, emailResponse] = await Promise.all([
+            fetch('https://pro-info-api.onrender.com/api/check-username', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: username.trim() })
+            }),
+            fetch('https://pro-info-api.onrender.com/api/check-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email.trim() })
+            })
+        ]);
 
         if (!checkResponse.ok) throw new Error("Ошибка проверки никнейма на сервере");
-        const checkResult = await checkResponse.json();
+        if (!emailResponse.ok) throw new Error("Ошибка проверки почты на сервере");
+        const [checkResult, emailResult] = await Promise.all([
+            checkResponse.json(),
+            emailResponse.json()
+        ]);
 
         // Если никнейм уже занят, прерываем регистрацию
         if (checkResult.exists) {
@@ -39,14 +51,6 @@ export async function registerUser(username, email, password) {
             Swal.close();
             return;
         }
-        const emailResponse = await fetch('https://pro-info-api.onrender.com/api/check-email', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: email.trim() })
-        });
-
-        if (!emailResponse.ok) throw new Error("Ошибка проверки почты на сервере");
-        const emailResult = await emailResponse.json();
 
         if (emailResult.exists) {
             Swal.close();

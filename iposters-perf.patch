@@ -1,0 +1,1013 @@
+diff --git a/scripts/api.js b/scripts/api.js
+index fcfcdca..ef5d708 100644
+--- a/scripts/api.js
++++ b/scripts/api.js
+@@ -101,21 +101,38 @@ async function refreshSession(session) {
+ // АВТОРИЗАЦИЯ (интерфейс как у supabase-js, чтобы не переписывать весь сайт)
+ // ---------------------------------------------------------------------------
+ 
++// Если несколько модулей одновременно попросят getSession в момент, когда
++// токену пора обновляться, — обновление уйдёт ОДИН раз. Раньше параллельные
++// вызовы дважды дёргали refresh одним и тем же токеном, и второй отказ
++// мог разлогинить пользователя прямо на ровном месте.
++let inflightSession = null;
++
+ const auth = {
+     // Текущая сессия: { data: { session: {...} } } или { data: { session: null } }
+     async getSession() {
+-        let session = readStoredSession();
+-        if (!session) return { data: { session: null } };
+-
+-        // Токен протухает через час — заранее обновляем его по refresh-токену
+-        const nowSec = Math.floor(Date.now() / 1000);
+-        const expiresAt = session.expires_at || 0;
+-        if (session.refresh_token && expiresAt - 60 < nowSec) {
+-            const fresh = await refreshSession(session);
+-            if (fresh) session = fresh;
+-        }
++        if (inflightSession) return inflightSession;
++
++        const promise = (async () => {
++            let session = readStoredSession();
++            if (!session) return { data: { session: null } };
++
++            // Токен протухает через час — заранее обновляем его по refresh-токену
++            const nowSec = Math.floor(Date.now() / 1000);
++            const expiresAt = session.expires_at || 0;
++            if (session.refresh_token && expiresAt - 60 < nowSec) {
++                const fresh = await refreshSession(session);
++                if (fresh) session = fresh;
++            }
+ 
+-        return { data: { session } };
++            return { data: { session } };
++        })();
++
++        inflightSession = promise;
++        try {
++            return await promise;
++        } finally {
++            if (inflightSession === promise) inflightSession = null;
++        }
+     },
+ 
+     // Текущий пользователь: { data: { user } }
+@@ -230,26 +247,48 @@ export const supabase = { auth };
+ // ---------------------------------------------------------------------------
+ 
+ // Пример: await apiFetch('/api/bookmarks', { auth: true })
+-// Возвращает { ok, status, data } — data уже распарсен из JSON (или null)
+-export async function apiFetch(path, { method = 'GET', body = null, auth: withAuth = false } = {}) {
+-    const headers = {};
+-    if (body !== null) headers['Content-Type'] = 'application/json';
++// Возвращает { ok, status, data } — data уже распарсен из JSON (или null).
++//
++// 🚀 УСКОРЕНИЕ: одинаковые GET-запросы, запущенные параллельно (например,
++// список закладок одновременно тянут две вкладки профиля), уходят на сервер
++// ОДИН раз — второй вызывающий просто ждёт тот же самый promise.
++const inflightGets = new Map();
+ 
+-    if (withAuth) {
+-        const { data: { session } } = await auth.getSession();
+-        if (session) headers['Authorization'] = `Bearer ${session.access_token}`;
++export async function apiFetch(path, { method = 'GET', body = null, auth: withAuth = false } = {}) {
++    const dedupeKey = (method === 'GET' && body === null) ? `GET ${path}` : null;
++    if (dedupeKey && inflightGets.has(dedupeKey)) {
++        return inflightGets.get(dedupeKey);
+     }
+ 
+-    const response = await fetch(`${API_BASE}${path}`, {
+-        method,
+-        headers,
+-        body: body !== null ? JSON.stringify(body) : undefined
+-    });
++    const request = (async () => {
++        const headers = {};
++        if (body !== null) headers['Content-Type'] = 'application/json';
++
++        if (withAuth) {
++            const { data: { session } } = await auth.getSession();
++            if (session) headers['Authorization'] = `Bearer ${session.access_token}`;
++        }
++
++        const response = await fetch(`${API_BASE}${path}`, {
++            method,
++            headers,
++            body: body !== null ? JSON.stringify(body) : undefined
++        });
++
++        let data = null;
++        try { data = await response.json(); } catch (e) { data = null; }
+ 
+-    let data = null;
+-    try { data = await response.json(); } catch (e) { data = null; }
++        return { ok: response.ok, status: response.status, data };
++    })();
+ 
+-    return { ok: response.ok, status: response.status, data };
++    if (dedupeKey) {
++        inflightGets.set(dedupeKey, request);
++        request.catch(() => { /* ошибка уже дойдёт до вызывающего */ }).finally(() => {
++            if (inflightGets.get(dedupeKey) === request) inflightGets.delete(dedupeKey);
++        });
++    }
++
++    return request;
+ }
+ 
+ // ---------------------------------------------------------------------------
+@@ -351,3 +390,174 @@ export async function saveArticleChanges({ id = null, title, text, image }) {
+     if (!r.ok) throw new Error(r.data?.error || 'Не удалось сохранить статью');
+     return true;
+ }
++
++// ============================================================================
++// 🚀 УСКОРИТЕЛЬ САЙТА
++//   1) Keep-alive: пингуем /api/health каждые 13 минут, пока открыта любая
++//      страница — бесплатный бэкенд на Render не успевает заснуть
++//      (его cold start = 30-60 секунд ожидания для всех);
++//   2) SWR-кэш ленты постов: повторное открытие главной/профиля рисуется
++//      мгновенно из localStorage, а сеть обновляет данные молча;
++//   3) Комбинированная загрузка страницы аккаунта (1 запрос вместо 4)
++//      с предзагрузкой при наведении на имя автора — профиль открывается
++//      сразу, без белого экрана.
++// ============================================================================
++
++// --- 1. KEEP-ALIVE ДЛЯ RENDER ---------------------------------------------
++// api.js подключён на всех страницах сайта, поэтому пингер живёт здесь:
++// пока у кого-то открыт сайт, сервер остаётся горячим для всех остальных.
++function pingBackend() {
++    try {
++        fetch(`${API_BASE}/api/health`, { method: 'GET', cache: 'no-store', keepalive: true })
++            .catch(() => { /* сервер спит или нет сети — ничего не делаем */ });
++    } catch (e) { /* ignore */ }
++}
++pingBackend(); // разогрев сразу при открытии любой страницы
++document.addEventListener('visibilitychange', () => { if (!document.hidden) pingBackend(); });
++setInterval(pingBackend, 13 * 60 * 1000); // каждые 13 минут — раньше 15-минутного сна Render
++
++// --- 2. SWR-КЭШ ЛЕНТЫ ПОСТОВ (stale-while-revalidate) ----------------------
++const POSTS_CACHE_KEY = 'iposters_cache_posts_v2';
++const POSTS_FRESH_MS = 60 * 1000;       // моложе минуты — сеть можно не дёргать
++const POSTS_STALE_MS = 10 * 60 * 1000;  // старше 10 минут — считаем протухшим
++
++let postsInflight = null;
++
++function readPostsCache() {
++    try {
++        const raw = localStorage.getItem(POSTS_CACHE_KEY);
++        if (!raw) return null;
++        const parsed = JSON.parse(raw);
++        if (!parsed || !Array.isArray(parsed.data)) return null;
++        if (Date.now() - parsed.ts > POSTS_STALE_MS) return null;
++        return parsed;
++    } catch (e) { return null; }
++}
++
++function writePostsCache(data) {
++    try {
++        const raw = JSON.stringify({ ts: Date.now(), data });
++        // Лимит localStorage ~5 МБ: гигантские ленты не пишем, чтобы не ронять браузер
++        if (raw.length < 4.5 * 1024 * 1024) localStorage.setItem(POSTS_CACHE_KEY, raw);
++    } catch (e) { /* приватный режим/переполнение — просто работаем без кэша */ }
++}
++
++// Быстрый взгляд: есть ли вообще кэш (чтобы не показывать лоадер)
++export function peekPostsCache() {
++    const hit = readPostsCache();
++    return hit ? hit.data : null;
++}
++
++async function fetchPostsFromNetwork() {
++    const r = await apiFetch('/api/posts');
++    if (!r.ok || !Array.isArray(r.data)) throw new Error('Не удалось загрузить ленту');
++    writePostsCache(r.data);
++    return r.data;
++}
++
++// Возвращает массив одобренных постов по схеме stale-while-revalidate:
++//   • кэш свежий (до минуты) → отвечаем мгновенно, сеть не трогаем;
++//   • кэш устарел → отвечаем им же СРАЗУ, сетевой запрос обновляет кэш
++//     молча и по готовности вызывает onRefresh (только если данные изменились);
++//   • кэша нет → честно ждём сеть (параллельные вызовы дедупятся).
++export async function fetchApprovedPosts({ onRefresh = null } = {}) {
++    const hit = readPostsCache();
++    const age = hit ? Date.now() - hit.ts : Infinity;
++
++    if (hit && age <= POSTS_FRESH_MS) return hit.data;
++
++    if (hit) {
++        // Отдаём кэш немедленно, сеть пускаем фоном (один запрос на всех)
++        if (!postsInflight) {
++            postsInflight = fetchPostsFromNetwork()
++                .then(fresh => {
++                    const latest = peekPostsCache();
++                    const changed = !latest || JSON.stringify(latest) !== JSON.stringify(fresh);
++                    if (changed) {
++                        writePostsCache(fresh);
++                        if (typeof onRefresh === 'function') onRefresh(fresh);
++                    }
++                })
++                .catch(() => { /* сеть не ответила — кэш остаётся как есть */ })
++                .finally(() => { postsInflight = null; });
++        }
++        return hit.data;
++    }
++
++    if (!postsInflight) {
++        postsInflight = fetchPostsFromNetwork()
++            .finally(() => { postsInflight = null; });
++    }
++    return postsInflight;
++}
++
++// --- 3. СТРАНИЦА АККАУНТА ОДНИМ ЗАПРОСОМ (+ предзагрузка) -----------------
++const USER_PAGE_TTL_MS = 60 * 1000;
++const userPageInflight = new Map();
++
++function userPageCacheKey(userId) { return `iposters_up_${userId}`; }
++
++function readUserPageCache(userId) {
++    try {
++        const raw = sessionStorage.getItem(userPageCacheKey(userId));
++        if (!raw) return null;
++        const parsed = JSON.parse(raw);
++        if (!parsed || Date.now() - parsed.ts > USER_PAGE_TTL_MS) return null;
++        return parsed.data;
++    } catch (e) { return null; }
++}
++
++// Сбрасываем кэш страницы аккаунта (социальные переключения меняют подписку)
++export function invalidateUserPageCache(userId) {
++    try { sessionStorage.removeItem(userPageCacheKey(userId)); } catch (e) { /* ignore */ }
++    userPageInflight.delete(userId);
++}
++
++// Один комбинированный запрос вместо четырёх: профиль + подписчики +
++// состояние подписки + посты автора. sessionStorage переживает переход
++// по ссылке — поэтому предзагрузка при наведении реально ускоряет клик.
++export async function fetchUserPage(userId) {
++    const cached = readUserPageCache(userId);
++    if (cached) return cached;
++
++    if (userPageInflight.has(userId)) return userPageInflight.get(userId);
++
++    const promise = (async () => {
++        const headers = {};
++        const { data: { session } } = await auth.getSession();
++        if (session) headers['Authorization'] = `Bearer ${session.access_token}`;
++
++        const response = await fetch(`${API_BASE}/api/user-page/${encodeURIComponent(userId)}`, { headers });
++        if (!response.ok) throw new Error('Профиль временно недоступен');
++        const data = await response.json();
++
++        try {
++            sessionStorage.setItem(userPageCacheKey(userId), JSON.stringify({ ts: Date.now(), data }));
++        } catch (e) { /* не влезло — просто без предзагрузки */ }
++        return data;
++    })();
++
++    userPageInflight.set(userId, promise);
++    promise.catch(() => { /* ошибка дойдёт до вызывающего */ }).finally(() => {
++        if (userPageInflight.get(userId) === promise) userPageInflight.delete(userId);
++    });
++    return promise;
++}
++
++// Предзагрузка страницы аккаунта при наведении курсора/пальца на имя автора:
++// к моменту клика данные уже лежат в sessionStorage — профиль открывается
++// мгновенно, без белого экрана.
++document.addEventListener('pointerover', (e) => {
++    const link = e.target && e.target.closest ? e.target.closest('a[href*="user.html?id="]') : null;
++    if (!link) return;
++    try {
++        const url = new URL(link.getAttribute('href'), window.location.origin);
++        const id = url.searchParams.get('id');
++        if (!id) return;
++        const run = window.requestIdleCallback || (fn => setTimeout(fn, 250));
++        run(() => {
++            if (readUserPageCache(id)) return; // уже прогрето
++            fetchUserPage(id).catch(() => { /* тихо: это лишь предзагрузка */ });
++        });
++    } catch (err) { /* кривая ссылка — игнорируем */ }
++}, { capture: true, passive: true });
+diff --git a/scripts/posts.js b/scripts/posts.js
+index c93b0f5..c7eed6b 100644
+--- a/scripts/posts.js
++++ b/scripts/posts.js
+@@ -1,7 +1,7 @@
+ import { renderTrending } from './staty.js';
+ import { getAutoCategory, calculateReadingTimeForCard } from './utils.js';
+ import { loadComments } from './comments.js';
+-import { supabase, deletePostOnServer } from './api.js';
++import { supabase, deletePostOnServer, fetchApprovedPosts, peekPostsCache, API_BASE } from './api.js';
+ import { likePost } from './reaction.js';
+ export async function renderFilteredPosts(postsToRender, append = false) {
+ 
+@@ -177,10 +177,22 @@ window.renderFilteredPosts = renderFilteredPosts;
+ 
+ 
+ export async function loadPosts() {
+-    window.renderLoader.start();
++    // 🚀 УСКОРЕНИЕ: если лента уже лежит в localStorage-кэше — рисуем её
++    // МГНОВЕННО без лоадера, а сеть молча проверяет обновления в фоне
++    // (пользователь не ждёт ни секунды, счётчики и топ доживаются сами).
++    const hasCache = !!peekPostsCache();
++    if (!hasCache) window.renderLoader.start();
+     try {
+-        const response = await fetch('https://pro-info-api.onrender.com/api/posts');
+-        const data = await response.json();
++        const data = await fetchApprovedPosts({
++            onRefresh: (fresh) => {
++                // Тихое обновление из фона: карточки НЕ перерисовываем, чтобы
++                // не сбивать активный фильтр и позицию скролла, но топ-3
++                // и общие счётчики главной становятся свежими.
++                window.allPostsData = fresh;
++                renderTrending(fresh);
++                if (typeof updateHubStats === 'function') updateHubStats(fresh);
++            }
++        });
+         window.allPostsData = data;
+         renderFilteredPosts(data);
+         renderTrending(data);
+@@ -210,7 +222,7 @@ export async function loadFullArticle() {
+ 
+     try {
+         // 1. Получаем данные от нашего сервера
+-        const response = await fetch(`https://pro-info-api.onrender.com/api/article/${id}`);
++        const response = await fetch(`${API_BASE}/api/article/${id}`);
+         const article = await response.json();
+         if (!response.ok) throw new Error(article.error);
+ 
+@@ -242,9 +254,8 @@ export async function loadFullArticle() {
+         // Запоминаем id статьи: по нему работают кнопки лайка и закладок
+         window.currentArticleId = postId;
+ 
+-        // Регистрируем просмотр (раньше вызов стоял до объявления postId
+-        // и ломал всю загрузку статьи ошибкой «postId is not defined»)
+-        if (typeof registerView === 'function') registerView(postId);
++        // (Регистрация просмотра перенесена ниже — теперь она уходит в фон
++        // и НЕ блокирует отрисовку статьи)
+ 
+         // Кнопка лайка на странице статьи раньше вызывалась без id
+         // (likePost() без аргументов) и была мертвой — подключаем реальный id
+@@ -257,12 +268,26 @@ export async function loadFullArticle() {
+         if (artBookmarkBtn) artBookmarkBtn.onclick = () => window.toggleBookmark(id);
+         if (typeof window.hydrateBookmarkButtons === 'function') window.hydrateBookmarkButtons();
+ 
+-        const count = await fetch(`https://pro-info-api.onrender.com/api/view-count/${postId}`);
+-        const data = await count.json();
+-
++        // 🚀 УСКОРЕНИЕ: отдельный запрос счётчика просмотров больше не нужен —
++        // цифра уже приехала вместе со статьёй (article.view_count).
++        // А сам просмотр регистрируется в фоне и не блокирует страницу.
+         const viwElem = document.getElementById('viw');
+         if (viwElem) {
+-            viwElem.innerHTML = `<span>${data.count}</span>`;
++            viwElem.innerHTML = `<span>${article.view_count || 0}</span>`;
++        }
++        if (typeof registerView === 'function') {
++            const firstView = !localStorage.getItem(`viewed_${id}`);
++            Promise.resolve(registerView(id)).then(async () => {
++                if (!firstView) return; // повторный просмотр цифру не меняет
++                try {
++                    const countRes = await fetch(`${API_BASE}/api/view-count/${id}`);
++                    if (countRes.ok) {
++                        const data = await countRes.json();
++                        const el = document.getElementById('viw');
++                        if (el) el.innerHTML = `<span>${data.count}</span>`;
++                    }
++                } catch (e) { /* счётчик не критичен */ }
++            });
+         }
+ 
+         // 3. Проверка прав на удаление/редактирование
+@@ -312,8 +337,6 @@ box-shadow: 0 4px 15px rgba(65, 106, 255, 0.4),
+     } catch (err) {
+         console.error('Ошибка загрузки статьи:', err.message);
+     }
+-
+-    loadComments();
+ }
+ window.loadFullArticle = loadFullArticle
+ 
+@@ -362,26 +385,28 @@ window.togglePost = async function (postId) {
+         container.style.maxHeight = textBlock.scrollHeight + "px";
+         btn.innerText = "Свернуть пост ↑";
+ 
+-        // 1. Считаем просмотр (localStorage внутри спасет от накрутки)
+-        if (typeof registerView === 'function') {
+-            await registerView(postId);
+-        }
+-
+-        // 2. Показываем комменты
++        // 🚀 УСКОРЕНИЕ: показываем комменты СРАЗУ, а просмотр и счётчик
++        // улетают в фон — раньше карточка разворачивалась только после
++        // двух последовательных сетевых запросов (запрос + ожидание + запрос).
+         if (commentSection) {
+             commentSection.style.display = 'block';
+             if (window.loadComments) loadComments(postId, 3);
+         }
+ 
+-        // 3. Обновляем цифру просмотров в карточке
+-        try {
+-            const countRes = await fetch(`https://pro-info-api.onrender.com/api/view-count/${postId}`);
+-            if (countRes.ok) {
+-                const data = await countRes.json();
+-                const viewElem = document.getElementById(`viw-${postId}`);
+-                if (viewElem) viewElem.innerText = data.count;
+-            }
+-        } catch (e) { console.log("Счетчик пока спит..."); }
++        if (typeof registerView === 'function') {
++            const firstView = !localStorage.getItem(`viewed_${postId}`);
++            Promise.resolve(registerView(postId)).then(async () => {
++                if (!firstView) return; // повторный просмотр цифру не меняет
++                try {
++                    const countRes = await fetch(`${API_BASE}/api/view-count/${postId}`);
++                    if (countRes.ok) {
++                        const data = await countRes.json();
++                        const viewElem = document.getElementById(`viw-${postId}`);
++                        if (viewElem) viewElem.innerText = data.count;
++                    }
++                } catch (e) { console.log("Счетчик пока спит..."); }
++            });
++        }
+ 
+     } else {
+         // --- СВОРАЧИВАЕМ ---
+diff --git a/scripts/profile-social.js b/scripts/profile-social.js
+index 8f5c19c..d510035 100644
+--- a/scripts/profile-social.js
++++ b/scripts/profile-social.js
+@@ -8,24 +8,16 @@
+ // Все запросы к данным идут через бэкенд на Render (api.js).
+ // ============================================================================
+ 
+-import { supabase, fetchMyBookmarkRows, fetchMyFollowRows, fetchProfileNames, fetchMyStats } from './api.js';
+-
+-const API_BASE = 'https://pro-info-api.onrender.com';
++import { supabase, fetchMyBookmarkRows, fetchMyFollowRows, fetchProfileNames, fetchMyStats, fetchApprovedPosts } from './api.js';
+ 
+ // Какая вкладка открыта сейчас (social.js смотрит сюда,
+ // чтобы после снятия закладки обновить список)
+ window.activeProfileTab = 'posts';
+ 
+-// Все одобренные посты сайта (кэш на страницу; закладки и подписки
+-// показываем только по опубликованным постам)
++// Все одобренные посты сайта — теперь через SWR-кэш из api.js:
++// вкладки профиля открываются мгновенно, сеть обновляет данные молча.
+ async function fetchAllApprovedPosts() {
+-    if (window.allApprovedPosts) return window.allApprovedPosts;
+-    try {
+-        const response = await fetch(`${API_BASE}/api/posts`);
+-        window.allApprovedPosts = await response.json();
+-    } catch (err) {
+-        window.allApprovedPosts = [];
+-    }
++    window.allApprovedPosts = await fetchApprovedPosts();
+     return window.allApprovedPosts;
+ }
+ 
+@@ -119,6 +111,10 @@ async function renderBookmarksTab(me) {
+     let rows = [];
+     let dbError = null;
+ 
++    // 🚀 УСКОРЕНИЕ: закладки и общий список постов летят на сервер
++    // ПАРАЛЛЕЛЬНО (раньше — строго друг за другом, это два круга ожидания).
++    const postsPromise = fetchAllApprovedPosts().catch(() => []);
++
+     try {
+         // Закладки теперь берём у нашего бэкенда: GET /api/bookmarks
+         const data = await fetchMyBookmarkRows();
+@@ -143,7 +139,7 @@ async function renderBookmarksTab(me) {
+     }
+ 
+     const savedIds = rows.map(r => r.post_id);
+-    const allPosts = await fetchAllApprovedPosts();
++    const allPosts = await postsPromise;
+     // Показываем только живые опубликованные посты
+     const savedPosts = allPosts.filter(post => savedIds.includes(post.id));
+ 
+@@ -186,6 +182,9 @@ async function renderFollowsTab(me) {
+     let rows = [];
+     let dbError = null;
+ 
++    // 🚀 УСКОРЕНИЕ: список подписок и все посты сайта грузятся ПАРАЛЛЕЛЬНО
++    const postsPromise = fetchAllApprovedPosts().catch(() => []);
++
+     try {
+         // Подписки теперь берём у нашего бэкенда: GET /api/follows/list
+         const data = await fetchMyFollowRows();
+@@ -212,7 +211,7 @@ async function renderFollowsTab(me) {
+     const followedIds = rows.map(r => r.following_id);
+     const [names, allPosts] = await Promise.all([
+         fetchUserNames(followedIds),
+-        fetchAllApprovedPosts()
++        postsPromise
+     ]);
+ 
+     // Список людей, на которых подписан пользователь
+@@ -248,10 +247,21 @@ async function renderFollowsTab(me) {
+     grid.insertAdjacentHTML('afterbegin', listHtml);
+ }
+ 
+-// Отписка прямо из списка: обновляем вкладку без перезагрузки
++// Отписка прямо из списка: строка исчезает МГНОВЕННО (оптимистично),
++// сервер подтверждает в фоне; при ошибке вкладка перерисуется как была.
+ window.unfollowFromList = async function (targetUserId) {
++    const rowEl = document.querySelector(`.follow-user-row [onclick*="${targetUserId}"]`);
++    const row = rowEl ? rowEl.closest('.follow-user-row') : null;
++    if (row) {
++        row.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
++        row.style.opacity = '0';
++        row.style.transform = 'translateX(20px)';
++        setTimeout(() => row.remove(), 200);
++    }
+     const result = await window.toggleFollow(targetUserId);
+-    if (result) window.switchProfileTab('follows');
++    // В любом исходе перерисовываем вкладку: после успеха — уже без строки,
++    // после ошибки — строка возвращается на место
++    window.switchProfileTab('follows');
+ };
+ 
+ // ---------------------------------------------------------------------------
+diff --git a/scripts/reaction.js b/scripts/reaction.js
+index 1f1027e..504f015 100644
+--- a/scripts/reaction.js
++++ b/scripts/reaction.js
+@@ -3,19 +3,42 @@ export async function likePost(postId) {
+     // ВАЖНО: Теперь postId приходит как аргумент, а не из URL
+     if (!postId) return;
+ 
+-    try {
+-        const { data: { session } } = await supabase.auth.getSession();
+-        const user = session?.user;
++    const { data: { session } } = await supabase.auth.getSession();
++    const user = session?.user;
+ 
+-        // 1. Быстрая проверка для анонимов через localStorage
+-        if (!user) {
+-            const myLikes = JSON.parse(localStorage.getItem('my_likes') || '[]');
+-            if (myLikes.includes(postId)) {
+-                return Swal.fire("Упс!", "Вы уже поставили лайк этому посту", "info");
+-            }
++    // 1. Быстрая проверка для анонимов через localStorage
++    if (!user) {
++        const myLikes = JSON.parse(localStorage.getItem('my_likes') || '[]');
++        if (myLikes.includes(postId)) {
++            return Swal.fire("Упс!", "Вы уже поставили лайк этому посту", "info");
+         }
++    }
++
++    // 2. 🚀 ОПТИМИСТИЧНЫЙ UI: салют и +1 летят МГНОВЕННО, ещё до ответа
++    // сервера. Сервер вернёт точное число — поставим его; при ошибке откатим.
++    const likesSpan = document.getElementById(`likes-count-${postId}`);
++    const artLikesSpan = document.getElementById('artLikes');
++    const prevCount = parseInt(((likesSpan || artLikesSpan) ? (likesSpan || artLikesSpan).innerText : '0'), 10) || 0;
++
++    if (likesSpan) likesSpan.innerText = prevCount + 1;
++    if (artLikesSpan) artLikesSpan.innerText = prevCount + 1;
++
++    if (typeof confetti === 'function') {
++        confetti({
++            particleCount: 150,
++            spread: 70,
++            origin: { y: 0.7 },
++            colors: ['#41cfff', '#ffffff', '#ff8000']
++        });
++    }
++
++    const revertLike = () => {
++        if (likesSpan) likesSpan.innerText = prevCount;
++        if (artLikesSpan) artLikesSpan.innerText = prevCount;
++    };
+ 
+-        // 2. Запрос на сервер (передаем postId)
++    // 3. Запрос на сервер (передаем postId) — подтверждение летит в фоне
++    try {
+         const response = await fetch('https://pro-info-api.onrender.com/api/like', {
+             method: 'POST',
+             headers: {
+@@ -28,23 +51,8 @@ export async function likePost(postId) {
+         const result = await response.json();
+ 
+         if (response.ok) {
+-            // --- ПРАЗДНИК ТОЛЬКО ПРИ УСПЕХЕ ---
+-            if (typeof confetti === 'function') {
+-                confetti({
+-                    particleCount: 150,
+-                    spread: 70,
+-                    origin: { y: 0.7 },
+-                    colors: ['#41cfff', '#ffffff', '#ff8000']
+-                });
+-            }
+-
+-            // Ищем спан именно ВНУТРИ этой карточки
+-            const likesSpan = document.getElementById(`likes-count-${postId}`);
++            // Точное число с сервера — показываем его
+             if (likesSpan) likesSpan.innerText = result.count;
+-
+-            // На странице статьи счётчик называется #artLikes —
+-            // обновляем и его, чтобы лайк там не оставался «мёртвым»
+-            const artLikesSpan = document.getElementById('artLikes');
+             if (artLikesSpan) artLikesSpan.innerText = result.count;
+ 
+             // Записываем анониму в локалку
+@@ -54,11 +62,14 @@ export async function likePost(postId) {
+                 localStorage.setItem('my_likes', JSON.stringify(myLikes));
+             }
+         } else if (result.error === "already_liked") {
++            revertLike();
+             Swal.fire("Упс!", "Вы уже поставили лайк этому посту", "info");
++        } else {
++            revertLike();
+         }
+-
+     } catch (err) {
++        revertLike();
+         console.error("Like error:", err);
+     }
+ };
+-window.likePost = likePost
+\ No newline at end of file
++window.likePost = likePost
+\ No newline at end of file
+diff --git a/scripts/signin.js b/scripts/signin.js
+index 0d068c7..a586efe 100644
+--- a/scripts/signin.js
++++ b/scripts/signin.js
+@@ -23,15 +23,27 @@ export async function registerUser(username, email, password) {
+         
+         Swal.showLoading(); // Красивый лоадер ожидания
+ 
+-        // 2. Проверяем никнейм на вашем бэкенде (на Render), чтобы не было точных дубликатов на сайте
+-        const checkResponse = await fetch('https://pro-info-api.onrender.com/api/check-username', {
+-            method: 'POST',
+-            headers: { 'Content-Type': 'application/json' },
+-            body: JSON.stringify({ username: username.trim() })
+-        });
++        // 2. 🚀 УСКОРЕНИЕ: никнейм и почту проверяем ОДНОВРЕМЕННО
++        // (раньше — два запроса строго друг за другом, и каждый листал всю базу).
++        const [checkResponse, emailResponse] = await Promise.all([
++            fetch('https://pro-info-api.onrender.com/api/check-username', {
++                method: 'POST',
++                headers: { 'Content-Type': 'application/json' },
++                body: JSON.stringify({ username: username.trim() })
++            }),
++            fetch('https://pro-info-api.onrender.com/api/check-email', {
++                method: 'POST',
++                headers: { 'Content-Type': 'application/json' },
++                body: JSON.stringify({ email: email.trim() })
++            })
++        ]);
+ 
+         if (!checkResponse.ok) throw new Error("Ошибка проверки никнейма на сервере");
+-        const checkResult = await checkResponse.json();
++        if (!emailResponse.ok) throw new Error("Ошибка проверки почты на сервере");
++        const [checkResult, emailResult] = await Promise.all([
++            checkResponse.json(),
++            emailResponse.json()
++        ]);
+ 
+         // Если никнейм уже занят, прерываем регистрацию
+         if (checkResult.exists) {
+@@ -39,14 +51,6 @@ export async function registerUser(username, email, password) {
+             Swal.close();
+             return;
+         }
+-        const emailResponse = await fetch('https://pro-info-api.onrender.com/api/check-email', {
+-            method: 'POST',
+-            headers: { 'Content-Type': 'application/json' },
+-            body: JSON.stringify({ email: email.trim() })
+-        });
+-
+-        if (!emailResponse.ok) throw new Error("Ошибка проверки почты на сервере");
+-        const emailResult = await emailResponse.json();
+ 
+         if (emailResult.exists) {
+             Swal.close();
+diff --git a/scripts/social.js b/scripts/social.js
+index 561f1d9..c4e4460 100644
+--- a/scripts/social.js
++++ b/scripts/social.js
+@@ -11,7 +11,7 @@
+ // Сессию держит api.js (drop-in замена supabase-js).
+ // ============================================================================
+ 
+-import { supabase, toggleBookmarkOnServer, toggleFollowOnServer, isFollowingOnServer, fetchFollowCounts, fetchMyBookmarkRows } from './api.js';
++import { supabase, toggleBookmarkOnServer, toggleFollowOnServer, isFollowingOnServer, fetchFollowCounts, fetchMyBookmarkRows, invalidateUserPageCache } from './api.js';
+ 
+ // Кэш id постов, которые текущий пользователь добавил в закладки
+ window.myBookmarkIds = [];
+@@ -96,24 +96,37 @@ window.toggleBookmark = async function (postId) {
+     const { data: { session } } = await supabase.auth.getSession();
+     if (!session) return window.openAuthModal();
+ 
+-    try {
+-        const result = await toggleBookmarkOnServer(postId);
+-
+-        if (result.bookmarked) {
+-            window.myBookmarkIds.push(postId);
+-            socialToast('Сохранено в закладки 🔖');
++    // 🚀 ОПТИМИСТИЧНЫЙ UI: плашка «В закладки / В закладках» перекидывается
++    // МГНОВЕННО, ещё до ответа сервера. Сервер подтверждает в фоне; если
++    // откажет — молча откатываем состояние назад.
++    const wasBookmarked = window.myBookmarkIds.includes(postId);
++    const setLocalState = (bookmarked) => {
++        if (bookmarked) {
++            if (!window.myBookmarkIds.includes(postId)) window.myBookmarkIds.push(postId);
+         } else {
+             window.myBookmarkIds = window.myBookmarkIds.filter(id => id !== postId);
+-            socialToast('Убрано из закладок', 'info');
+         }
+-
+         window.hydrateBookmarkButtons();
++    };
++
++    // Мгновенный отклик: меняем кнопку и тост сразу
++    setLocalState(!wasBookmarked);
++    socialToast(!wasBookmarked ? 'Сохранено в закладки 🔖' : 'Убрано из закладок', !wasBookmarked ? 'success' : 'info');
++
++    try {
++        const result = await toggleBookmarkOnServer(postId);
++        const nowBookmarked = !!result.bookmarked;
++
++        // Сервер authoritative: если его ответ разошёлся с прогнозом — синхронизируемся
++        if (nowBookmarked !== !wasBookmarked) setLocalState(nowBookmarked);
+ 
+         // Если мы в профиле на вкладке «Закладки» — обновляем список сразу
+         if (window.activeProfileTab === 'bookmarks' && typeof window.switchProfileTab === 'function') {
+             window.switchProfileTab('bookmarks');
+         }
+     } catch (err) {
++        // Сервер не смог — откатываем оптимистичное состояние
++        setLocalState(wasBookmarked);
+         Swal.fire({
+             title: 'Закладки недоступны',
+             text: tableMissingHint(err),
+@@ -155,12 +168,21 @@ window.toggleFollow = async function (targetUserId) {
+     try {
+         const result = await toggleFollowOnServer(targetUserId);
+ 
++        // Кэш страницы этого пользователя больше не актуален (в ней лежит
++        // состояние подписки) — сбрасываем, чтобы не показать старьё
++        invalidateUserPageCache(targetUserId);
++
+         if (result.following) {
+             socialToast('Вы подписались ✅');
+         } else {
+             socialToast('Вы отписались', 'info');
+         }
+-        return { following: !!result.following };
++        return {
++            following: !!result.following,
++            // 🚀 Число подписчиков приезжает в том же ответе — фронту
++            // не нужен второй запрос к /api/follows/count
++            followers: typeof result.followers === 'number' ? result.followers : undefined
++        };
+     } catch (err) {
+         Swal.fire({
+             title: 'Подписки недоступны',
+diff --git a/scripts/start-api.js b/scripts/start-api.js
+index 921052c..286ec8e 100644
+--- a/scripts/start-api.js
++++ b/scripts/start-api.js
+@@ -19,12 +19,17 @@ window.displayedCount = 8;
+ // ПРОСТО ВЫЗОВ
+ // ЕСЛИ НА СТРАНИЦЕ ЕСТЬ АЙДИ АРТ ТЕКСТ (СТАТЬЯ)
+ if (document.getElementById('artText')) {
+-
+-    await loadFullArticle();
++    // 🚀 УСКОРЕНИЕ: статья и лента грузятся ПАРАЛЛЕЛЬНО (раньше — строго друг
++    // за другом), а полную ленту постов качаем только там, где она реально
++    // нужна: на самой странице статьи нет ни сетки карточек, ни «Популярного».
++    const jobs = [loadFullArticle()];
++    if (document.getElementById('dynamic-cards') || document.getElementById('trending-list')) {
++        jobs.push(loadPosts());
++    }
+     // Оберег: функции нет после рефакторинга (импорт закомментирован),
+     // без проверки страница статьи падала бы на ReferenceError
+     if (typeof calculateReadingTimeStat === 'function') calculateReadingTimeStat();
+-    await loadPosts();
++    await Promise.all(jobs);
+ 
+ }
+ if (document.getElementById('prof')) {
+@@ -36,11 +41,12 @@ if (document.getElementById('dynamic-cards')) {
+ // ПРОВЕРКА: Если мы на главной (index.html)
+ if (document.getElementById('fact')) {
+     console.log("Загружаем ленту постов...");
+-    await loadPosts();
+-    await loadFullArticle();
++    // 🚀 Параллельно: лента не ждёт статью, статья не ждёт ленту
++    // (loadFullArticle на главной без ?id= просто мгновенно выходит)
++    await Promise.all([loadPosts(), loadFullArticle()]);
+ 
+ 
+ }
+ if (document.getElementById('doc')) {
+ why()
+-}
+\ No newline at end of file
++}
+\ No newline at end of file
+diff --git a/scripts/user-profile.js b/scripts/user-profile.js
+index 73e40a8..a0882ab 100644
+--- a/scripts/user-profile.js
++++ b/scripts/user-profile.js
+@@ -5,13 +5,14 @@
+ // (посты / лайки / просмотры / подписчики), кнопку «Подписаться»
+ // и ленту его опубликованных постов.
+ //
+-// Имя берём у бэкенда (GET /api/profiles/:userId, таблица profiles);
+-// если строки нет — подставляем автора из его свежего поста.
++// 🚀 УСКОРЕНИЕ: раньше страница делала ЧЕТЫРЕ запроса (все посты сайта,
++// строку профиля, счётчики подписчиков и проверку «подписан ли я»).
++// Теперь весь набор приезжает ОДНИМ комбинированным запросом
++// /api/user-page/:userId, а при наведении на имя автора данные успевают
++// предзагрузиться — после клика профиль открывается практически мгновенно.
+ // ============================================================================
+ 
+-import { supabase, fetchProfileRow } from './api.js';
+-
+-const API_BASE = 'https://pro-info-api.onrender.com';
++import { supabase, fetchUserPage } from './api.js';
+ 
+ // Русские названия месяцев для строки «На iPosters с ...»
+ const MONTHS_RU = [
+@@ -22,28 +23,6 @@ const MONTHS_RU = [
+ // Красивые числа: 12345 -> «12 345»
+ const formatNumber = (num) => Number(num || 0).toLocaleString('ru-RU');
+ 
+-// Все одобренные посты (кэш на страницу)
+-async function fetchAllApprovedPosts() {
+-    if (window.allApprovedPosts) return window.allApprovedPosts;
+-    try {
+-        const response = await fetch(`${API_BASE}/api/posts`);
+-        window.allApprovedPosts = await response.json();
+-    } catch (err) {
+-        console.error('Не удалось загрузить посты:', err.message);
+-        window.allApprovedPosts = [];
+-    }
+-    return window.allApprovedPosts;
+-}
+-
+-// Строка профиля с нашего бэкенда (может не быть — тогда null)
+-async function fetchProfileRowFromBackend(userId) {
+-    try {
+-        return await fetchProfileRow(userId);
+-    } catch (err) {
+-        return null;
+-    }
+-}
+-
+ // ---------------------------------------------------------------------------
+ // КНОПКА ПОДПИСКИ
+ // ---------------------------------------------------------------------------
+@@ -60,7 +39,7 @@ function renderFollowButton(btn, state) {
+     btn.style.display = '';
+ }
+ 
+-function setupFollowButton(btn, myUserId, targetUserId, followersEl) {
++function setupFollowButton(btn, myUserId, targetUserId, followersEl, initialFollowing) {
+     if (!btn) return;
+ 
+     // Свой профиль — вместо подписки ведём в личный кабинет
+@@ -80,20 +59,33 @@ function setupFollowButton(btn, myUserId, targetUserId, followersEl) {
+         return;
+     }
+ 
+-    // Авторизованному — реальное состояние подписки
+-    window.isFollowing(targetUserId).then(following => {
+-        renderFollowButton(btn, { following });
+-        btn.onclick = async () => {
+-            const result = await window.toggleFollow(targetUserId);
+-            if (!result) return;
+-
+-            renderFollowButton(btn, result);
+-
+-            // Обновляем счётчик подписчиков на лету
+-            const counts = await window.countFollows(targetUserId);
+-            if (followersEl) followersEl.innerText = formatNumber(counts.followers);
+-        };
+-    });
++    // Авторизованному — реальное состояние подписки. 🚀 Оно уже приехало
++    // в комбинированном ответе /api/user-page — отдельный запрос не нужен.
++    const following = initialFollowing === true;
++    renderFollowButton(btn, { following });
++    btn.onclick = async () => {
++        // 🚀 ОПТИМИСТИЧНЫЙ UI: кнопка и счётчик переключаются МГНОВЕННО,
++        // сервер подтверждает в фоне; при ошибке — откатываем как было.
++        const current = btn.classList.contains('active');
++        const next = !current;
++        renderFollowButton(btn, { following: next });
++
++        const prevCount = parseInt((followersEl ? followersEl.innerText : '0').replace(/\D+/g, ''), 10) || 0;
++        if (followersEl) followersEl.innerText = formatNumber(Math.max(0, prevCount + (next ? 1 : -1)));
++
++        const result = await window.toggleFollow(targetUserId);
++        if (!result) {
++            // Сервер не смог — откат
++            renderFollowButton(btn, { following: current });
++            if (followersEl) followersEl.innerText = formatNumber(prevCount);
++            return;
++        }
++        renderFollowButton(btn, result);
++        // Сервер прислал точное число подписчиков (в том же ответе!) — доверяем ему
++        if (typeof result.followers === 'number' && followersEl) {
++            followersEl.innerText = formatNumber(result.followers);
++        }
++    };
+ }
+ 
+ // ---------------------------------------------------------------------------
+@@ -109,18 +101,38 @@ async function initUserPage() {
+         return;
+     }
+ 
+-    // Параллельно тянем посты, строку профиля и свою сессию
+-    const [allPosts, profileRow, sessionData] = await Promise.all([
+-        fetchAllApprovedPosts(),
+-        fetchProfileRowFromBackend(targetUserId),
+-        supabase.auth.getSession()
+-    ]);
++    // 🚀 ОДИН комбинированный запрос вместо четырёх. При наведении на имя
++    // автора данные уже были предзагружены — тут просто читаем готовое.
++    let pageData = null;
++    let loadError = null;
++    try {
++        pageData = await fetchUserPage(targetUserId);
++    } catch (err) {
++        loadError = err;
++    }
+ 
+-    const session = sessionData?.data?.session;
++    // Сессия читается мгновенно из localStorage (токен уже свежий —
++    // fetchUserPage при необходимости обновил его первым)
++    const { data: { session } } = await supabase.auth.getSession();
+     const myUserId = session?.user?.id;
+ 
+-    // Только опубликованные посты этого пользователя
+-    const userPosts = (allPosts || []).filter(post => post.user_id === targetUserId);
++    const grid = document.getElementById('dynamic-cards');
++
++    if (loadError || !pageData) {
++        if (grid) {
++            grid.innerHTML = `
++                <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px;">
++                    <span style="font-size: 50px;">🦫</span>
++                    <h3 style="margin-top: 20px; color: var(--text);">Профиль пока недоступен</h3>
++                    <p style="opacity: 0.6;">Бэкенд просыпается — обновите страницу через пару секунд.</p>
++                </div>
++            `;
++        }
++        return;
++    }
++
++    const profileRow = pageData.profile || null;
++    const userPosts = Array.isArray(pageData.posts) ? pageData.posts : [];
+ 
+     // ---------------------------------------------------------------------------
+     // ИМЯ ПОЛЬЗОВАТЕЛЯ
+@@ -168,6 +180,8 @@ async function initUserPage() {
+ 
+     // ---------------------------------------------------------------------------
+     // СТАТИСТИКА
++    // 🚀 Все цифры (включая подписчиков) приехали одним ответом — блок
++    // рисуется сразу, без доезжающих «0» и прыжков чисел.
+     // ---------------------------------------------------------------------------
+     const postsEl = document.getElementById('up-posts');
+     const likesEl = document.getElementById('up-likes');
+@@ -177,20 +191,15 @@ async function initUserPage() {
+     if (postsEl) postsEl.innerText = formatNumber(userPosts.length);
+     if (likesEl) likesEl.innerText = formatNumber(userPosts.reduce((s, p) => s + (p.real_likes || 0), 0));
+     if (viewsEl) viewsEl.innerText = formatNumber(userPosts.reduce((s, p) => s + (p.viewCount || 0), 0));
++    if (followersEl) followersEl.innerText = formatNumber(pageData.followers || 0);
+ 
+-    // Кнопка подписки
++    // Кнопка подписки: состояние подписки тоже приехало в том же ответе
++    // (гостю вернулся null — ему просто показываем «Подписаться»)
+     if (notFound) {
+         const btn = document.getElementById('follow-btn');
+         if (btn) btn.style.display = 'none';
+     } else {
+-        setupFollowButton(document.getElementById('follow-btn'), myUserId, targetUserId, followersEl);
+-    }
+-
+-    // Счётчик подписчиков (0, пока не выполнен supabase-setup.sql)
+-    if (followersEl && !notFound) {
+-        window.countFollows(targetUserId).then(counts => {
+-            followersEl.innerText = formatNumber(counts.followers);
+-        });
++        setupFollowButton(document.getElementById('follow-btn'), myUserId, targetUserId, followersEl, pageData.isFollowing);
+     }
+ 
+     if (postsTitleEl) {
+@@ -202,7 +211,6 @@ async function initUserPage() {
+     // ---------------------------------------------------------------------------
+     // ЛЕНТА ПОСТОВ ПОЛЬЗОВАТЕЛЯ
+     // ---------------------------------------------------------------------------
+-    const grid = document.getElementById('dynamic-cards');
+     if (!grid) return;
+ 
+     if (userPosts.length === 0) {

@@ -101,21 +101,38 @@ async function refreshSession(session) {
 // АВТОРИЗАЦИЯ (интерфейс как у supabase-js, чтобы не переписывать весь сайт)
 // ---------------------------------------------------------------------------
 
+// Если несколько модулей одновременно попросят getSession в момент, когда
+// токену пора обновляться, — обновление уйдёт ОДИН раз. Раньше параллельные
+// вызовы дважды дёргали refresh одним и тем же токеном, и второй отказ
+// мог разлогинить пользователя прямо на ровном месте.
+let inflightSession = null;
+
 const auth = {
     // Текущая сессия: { data: { session: {...} } } или { data: { session: null } }
     async getSession() {
-        let session = readStoredSession();
-        if (!session) return { data: { session: null } };
+        if (inflightSession) return inflightSession;
 
-        // Токен протухает через час — заранее обновляем его по refresh-токену
-        const nowSec = Math.floor(Date.now() / 1000);
-        const expiresAt = session.expires_at || 0;
-        if (session.refresh_token && expiresAt - 60 < nowSec) {
-            const fresh = await refreshSession(session);
-            if (fresh) session = fresh;
+        const promise = (async () => {
+            let session = readStoredSession();
+            if (!session) return { data: { session: null } };
+
+            // Токен протухает через час — заранее обновляем его по refresh-токену
+            const nowSec = Math.floor(Date.now() / 1000);
+            const expiresAt = session.expires_at || 0;
+            if (session.refresh_token && expiresAt - 60 < nowSec) {
+                const fresh = await refreshSession(session);
+                if (fresh) session = fresh;
+            }
+
+            return { data: { session } };
+        })();
+
+        inflightSession = promise;
+        try {
+            return await promise;
+        } finally {
+            if (inflightSession === promise) inflightSession = null;
         }
-
-        return { data: { session } };
     },
 
     // Текущий пользователь: { data: { user } }
@@ -230,26 +247,48 @@ export const supabase = { auth };
 // ---------------------------------------------------------------------------
 
 // Пример: await apiFetch('/api/bookmarks', { auth: true })
-// Возвращает { ok, status, data } — data уже распарсен из JSON (или null)
-export async function apiFetch(path, { method = 'GET', body = null, auth: withAuth = false } = {}) {
-    const headers = {};
-    if (body !== null) headers['Content-Type'] = 'application/json';
+// Возвращает { ok, status, data } — data уже распарсен из JSON (или null).
+//
+// 🚀 УСКОРЕНИЕ: одинаковые GET-запросы, запущенные параллельно (например,
+// список закладок одновременно тянут две вкладки профиля), уходят на сервер
+// ОДИН раз — второй вызывающий просто ждёт тот же самый promise.
+const inflightGets = new Map();
 
-    if (withAuth) {
-        const { data: { session } } = await auth.getSession();
-        if (session) headers['Authorization'] = `Bearer ${session.access_token}`;
+export async function apiFetch(path, { method = 'GET', body = null, auth: withAuth = false } = {}) {
+    const dedupeKey = (method === 'GET' && body === null) ? `GET ${path}` : null;
+    if (dedupeKey && inflightGets.has(dedupeKey)) {
+        return inflightGets.get(dedupeKey);
     }
 
-    const response = await fetch(`${API_BASE}${path}`, {
-        method,
-        headers,
-        body: body !== null ? JSON.stringify(body) : undefined
-    });
+    const request = (async () => {
+        const headers = {};
+        if (body !== null) headers['Content-Type'] = 'application/json';
 
-    let data = null;
-    try { data = await response.json(); } catch (e) { data = null; }
+        if (withAuth) {
+            const { data: { session } } = await auth.getSession();
+            if (session) headers['Authorization'] = `Bearer ${session.access_token}`;
+        }
 
-    return { ok: response.ok, status: response.status, data };
+        const response = await fetch(`${API_BASE}${path}`, {
+            method,
+            headers,
+            body: body !== null ? JSON.stringify(body) : undefined
+        });
+
+        let data = null;
+        try { data = await response.json(); } catch (e) { data = null; }
+
+        return { ok: response.ok, status: response.status, data };
+    })();
+
+    if (dedupeKey) {
+        inflightGets.set(dedupeKey, request);
+        request.catch(() => { /* ошибка уже дойдёт до вызывающего */ }).finally(() => {
+            if (inflightGets.get(dedupeKey) === request) inflightGets.delete(dedupeKey);
+        });
+    }
+
+    return request;
 }
 
 // ---------------------------------------------------------------------------
@@ -351,3 +390,174 @@ export async function saveArticleChanges({ id = null, title, text, image }) {
     if (!r.ok) throw new Error(r.data?.error || 'Не удалось сохранить статью');
     return true;
 }
+
+// ============================================================================
+// 🚀 УСКОРИТЕЛЬ САЙТА
+//   1) Keep-alive: пингуем /api/health каждые 13 минут, пока открыта любая
+//      страница — бесплатный бэкенд на Render не успевает заснуть
+//      (его cold start = 30-60 секунд ожидания для всех);
+//   2) SWR-кэш ленты постов: повторное открытие главной/профиля рисуется
+//      мгновенно из localStorage, а сеть обновляет данные молча;
+//   3) Комбинированная загрузка страницы аккаунта (1 запрос вместо 4)
+//      с предзагрузкой при наведении на имя автора — профиль открывается
+//      сразу, без белого экрана.
+// ============================================================================
+
+// --- 1. KEEP-ALIVE ДЛЯ RENDER ---------------------------------------------
+// api.js подключён на всех страницах сайта, поэтому пингер живёт здесь:
+// пока у кого-то открыт сайт, сервер остаётся горячим для всех остальных.
+function pingBackend() {
+    try {
+        fetch(`${API_BASE}/api/health`, { method: 'GET', cache: 'no-store', keepalive: true })
+            .catch(() => { /* сервер спит или нет сети — ничего не делаем */ });
+    } catch (e) { /* ignore */ }
+}
+pingBackend(); // разогрев сразу при открытии любой страницы
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pingBackend(); });
+setInterval(pingBackend, 13 * 60 * 1000); // каждые 13 минут — раньше 15-минутного сна Render
+
+// --- 2. SWR-КЭШ ЛЕНТЫ ПОСТОВ (stale-while-revalidate) ----------------------
+const POSTS_CACHE_KEY = 'iposters_cache_posts_v2';
+const POSTS_FRESH_MS = 60 * 1000;       // моложе минуты — сеть можно не дёргать
+const POSTS_STALE_MS = 10 * 60 * 1000;  // старше 10 минут — считаем протухшим
+
+let postsInflight = null;
+
+function readPostsCache() {
+    try {
+        const raw = localStorage.getItem(POSTS_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.data)) return null;
+        if (Date.now() - parsed.ts > POSTS_STALE_MS) return null;
+        return parsed;
+    } catch (e) { return null; }
+}
+
+function writePostsCache(data) {
+    try {
+        const raw = JSON.stringify({ ts: Date.now(), data });
+        // Лимит localStorage ~5 МБ: гигантские ленты не пишем, чтобы не ронять браузер
+        if (raw.length < 4.5 * 1024 * 1024) localStorage.setItem(POSTS_CACHE_KEY, raw);
+    } catch (e) { /* приватный режим/переполнение — просто работаем без кэша */ }
+}
+
+// Быстрый взгляд: есть ли вообще кэш (чтобы не показывать лоадер)
+export function peekPostsCache() {
+    const hit = readPostsCache();
+    return hit ? hit.data : null;
+}
+
+async function fetchPostsFromNetwork() {
+    const r = await apiFetch('/api/posts');
+    if (!r.ok || !Array.isArray(r.data)) throw new Error('Не удалось загрузить ленту');
+    writePostsCache(r.data);
+    return r.data;
+}
+
+// Возвращает массив одобренных постов по схеме stale-while-revalidate:
+//   • кэш свежий (до минуты) → отвечаем мгновенно, сеть не трогаем;
+//   • кэш устарел → отвечаем им же СРАЗУ, сетевой запрос обновляет кэш
+//     молча и по готовности вызывает onRefresh (только если данные изменились);
+//   • кэша нет → честно ждём сеть (параллельные вызовы дедупятся).
+export async function fetchApprovedPosts({ onRefresh = null } = {}) {
+    const hit = readPostsCache();
+    const age = hit ? Date.now() - hit.ts : Infinity;
+
+    if (hit && age <= POSTS_FRESH_MS) return hit.data;
+
+    if (hit) {
+        // Отдаём кэш немедленно, сеть пускаем фоном (один запрос на всех)
+        if (!postsInflight) {
+            postsInflight = fetchPostsFromNetwork()
+                .then(fresh => {
+                    const latest = peekPostsCache();
+                    const changed = !latest || JSON.stringify(latest) !== JSON.stringify(fresh);
+                    if (changed) {
+                        writePostsCache(fresh);
+                        if (typeof onRefresh === 'function') onRefresh(fresh);
+                    }
+                })
+                .catch(() => { /* сеть не ответила — кэш остаётся как есть */ })
+                .finally(() => { postsInflight = null; });
+        }
+        return hit.data;
+    }
+
+    if (!postsInflight) {
+        postsInflight = fetchPostsFromNetwork()
+            .finally(() => { postsInflight = null; });
+    }
+    return postsInflight;
+}
+
+// --- 3. СТРАНИЦА АККАУНТА ОДНИМ ЗАПРОСОМ (+ предзагрузка) -----------------
+const USER_PAGE_TTL_MS = 60 * 1000;
+const userPageInflight = new Map();
+
+function userPageCacheKey(userId) { return `iposters_up_${userId}`; }
+
+function readUserPageCache(userId) {
+    try {
+        const raw = sessionStorage.getItem(userPageCacheKey(userId));
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || Date.now() - parsed.ts > USER_PAGE_TTL_MS) return null;
+        return parsed.data;
+    } catch (e) { return null; }
+}
+
+// Сбрасываем кэш страницы аккаунта (социальные переключения меняют подписку)
+export function invalidateUserPageCache(userId) {
+    try { sessionStorage.removeItem(userPageCacheKey(userId)); } catch (e) { /* ignore */ }
+    userPageInflight.delete(userId);
+}
+
+// Один комбинированный запрос вместо четырёх: профиль + подписчики +
+// состояние подписки + посты автора. sessionStorage переживает переход
+// по ссылке — поэтому предзагрузка при наведении реально ускоряет клик.
+export async function fetchUserPage(userId) {
+    const cached = readUserPageCache(userId);
+    if (cached) return cached;
+
+    if (userPageInflight.has(userId)) return userPageInflight.get(userId);
+
+    const promise = (async () => {
+        const headers = {};
+        const { data: { session } } = await auth.getSession();
+        if (session) headers['Authorization'] = `Bearer ${session.access_token}`;
+
+        const response = await fetch(`${API_BASE}/api/user-page/${encodeURIComponent(userId)}`, { headers });
+        if (!response.ok) throw new Error('Профиль временно недоступен');
+        const data = await response.json();
+
+        try {
+            sessionStorage.setItem(userPageCacheKey(userId), JSON.stringify({ ts: Date.now(), data }));
+        } catch (e) { /* не влезло — просто без предзагрузки */ }
+        return data;
+    })();
+
+    userPageInflight.set(userId, promise);
+    promise.catch(() => { /* ошибка дойдёт до вызывающего */ }).finally(() => {
+        if (userPageInflight.get(userId) === promise) userPageInflight.delete(userId);
+    });
+    return promise;
+}
+
+// Предзагрузка страницы аккаунта при наведении курсора/пальца на имя автора:
+// к моменту клика данные уже лежат в sessionStorage — профиль открывается
+// мгновенно, без белого экрана.
+document.addEventListener('pointerover', (e) => {
+    const link = e.target && e.target.closest ? e.target.closest('a[href*="user.html?id="]') : null;
+    if (!link) return;
+    try {
+        const url = new URL(link.getAttribute('href'), window.location.origin);
+        const id = url.searchParams.get('id');
+        if (!id) return;
+        const run = window.requestIdleCallback || (fn => setTimeout(fn, 250));
+        run(() => {
+            if (readUserPageCache(id)) return; // уже прогрето
+            fetchUserPage(id).catch(() => { /* тихо: это лишь предзагрузка */ });
+        });
+    } catch (err) { /* кривая ссылка — игнорируем */ }
+}, { capture: true, passive: true });

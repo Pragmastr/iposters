@@ -19,12 +19,17 @@ window.displayedCount = 8;
 // ПРОСТО ВЫЗОВ
 // ЕСЛИ НА СТРАНИЦЕ ЕСТЬ АЙДИ АРТ ТЕКСТ (СТАТЬЯ)
 if (document.getElementById('artText')) {
-
-    await loadFullArticle();
+    // 🚀 УСКОРЕНИЕ: статья и лента грузятся ПАРАЛЛЕЛЬНО (раньше — строго друг
+    // за другом), а полную ленту постов качаем только там, где она реально
+    // нужна: на самой странице статьи нет ни сетки карточек, ни «Популярного».
+    const jobs = [loadFullArticle()];
+    if (document.getElementById('dynamic-cards') || document.getElementById('trending-list')) {
+        jobs.push(loadPosts());
+    }
     // Оберег: функции нет после рефакторинга (импорт закомментирован),
     // без проверки страница статьи падала бы на ReferenceError
     if (typeof calculateReadingTimeStat === 'function') calculateReadingTimeStat();
-    await loadPosts();
+    await Promise.all(jobs);
 
 }
 if (document.getElementById('prof')) {
@@ -36,11 +41,12 @@ if (document.getElementById('dynamic-cards')) {
 // ПРОВЕРКА: Если мы на главной (index.html)
 if (document.getElementById('fact')) {
     console.log("Загружаем ленту постов...");
-    await loadPosts();
-    await loadFullArticle();
+    // 🚀 Параллельно: лента не ждёт статью, статья не ждёт ленту
+    // (loadFullArticle на главной без ?id= просто мгновенно выходит)
+    await Promise.all([loadPosts(), loadFullArticle()]);
 
 
 }
 if (document.getElementById('doc')) {
 why()
-}
+}
