@@ -1,7 +1,7 @@
 import { renderTrending } from './staty.js';
 import { getAutoCategory, calculateReadingTimeForCard } from './utils.js';
 import { loadComments } from './comments.js';
-import { supabase } from './render.js';
+import { supabase, deletePostOnServer } from './api.js';
 import { likePost } from './reaction.js';
 export async function renderFilteredPosts(postsToRender, append = false) {
 
@@ -23,7 +23,11 @@ export async function renderFilteredPosts(postsToRender, append = false) {
     const { data: { session } } = await supabase.auth.getSession();
     const currentUser = session?.user;
 
-    const dataToDraw = append ? postsToRender : postsToRender.slice(0, displayedCount);
+    // ФИКС: раньше здесь был «голый» displayedCount — ссылка на глобальную
+    // переменную из модуля падала с ReferenceError, если её ещё никто не
+    // выставил в window (start-api.js). Теперь читаем явно из window.
+    const displayedNow = (typeof window.displayedCount === 'number') ? window.displayedCount : postsToRender.length;
+    const dataToDraw = append ? postsToRender : postsToRender.slice(0, displayedNow);
 
 
     // ----------------------------------------------------------------------------
@@ -507,13 +511,9 @@ window.deletePost = async function (postId) {
 
     if (result.isConfirmed) {
         try {
-            // 2. Делаем запрос на удаление
-            const { error } = await supabase
-                .from('articles')
-                .delete()
-                .eq('id', postId);
-
-            if (error) throw error;
+            // 2. Удаляем через наш бэкенд (RLS больше не нужна:
+            // сервер сам проверяет, что это ваша статья или вы kapibara)
+            await deletePostOnServer(postId);
 
             await Swal.fire({
                 title: "Удалено!",

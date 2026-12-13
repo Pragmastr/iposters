@@ -1,6 +1,10 @@
 // main.js
 import { loadPosts } from './posts.js';
 import { loadFullArticle } from './posts.js';
+// ФИКС: publishPost раньше НЕ импортировался, из-за чего строка
+// `window.publishPost = publishPost` падала с ReferenceError и глушила
+// ВЕСЬ модуль: лента постов на главной вообще не загружалась.
+import { publishPost } from './posts.js';
 import { loadMore } from './utils.js';
 // import { calculateReadingTimeStat } from './time-read.js';
 import { loginUser } from './signin.js';

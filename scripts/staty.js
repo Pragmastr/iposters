@@ -1,6 +1,6 @@
 
 
-import { supabase } from './render.js'; // или путь к файлу, где лежит конфиг Supabase
+import { supabase, saveArticleChanges, deletePostOnServer, deleteCommentOnServer } from './api.js'; // auth-шим и хелперы бэкенда на Render
 
 // --------------------------------------------------
 
@@ -24,7 +24,9 @@ import { supabase } from './render.js'; // или путь к файлу, где
 window.openCreateModal = async function () {
     const { data: { session } } = await supabase.auth.getSession();
     const user = session?.user;
-   const ak = user.user_metadata?.display_name || user.user_metadata?.name || user.email.split('@')[0] || 'Аноним';
+    // ФИКС: раньше без защиты — у гостя user undefined и обращение
+    // user.user_metadata валило модалку создания поста с TypeError
+    const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
     await Swal.fire({
         title: `Напишите статью, ${ak}!`,
         // Вставляем твою верстку прямо сюда
@@ -170,9 +172,11 @@ window.openEditModal = async function (id) {
 
     // 2. Получаем ник для заголовка
     const { data: { session } } = await supabase.auth.getSession();
-    const user = session?.user; 
+    const user = session?.user;
     // const ak = session?.user?.email.split('@')[0] || 'Автор';
-const ak = user.user_metadata?.display_name || user.user_metadata?.name || user.email.split('@')[0] || 'Аноним';
+    // ФИКС: тот же guard, что и в openCreateModal — без него гость
+    // ловил TypeError при попытке редактирования
+    const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
     // 3. Открываем твой стеклянный интерфейс
     const { value: formValues } = await Swal.fire({
         title: `Отредактируйте статью, ${ak}`,
@@ -312,19 +316,17 @@ const ak = user.user_metadata?.display_name || user.user_metadata?.name || user.
             cardImg.style.display = 'block';
         }
 
-        supabase
-            .from('articles')
-            .update({
-                title: formValues.title,
-                text: formValues.text,
-                image: formValues.image
-            })
-            .eq('id', id)
-            .then(({ error }) => {
-                if (error) {
-                    console.error("Ошибка сохранения в базу данных:", error.message);
-                }
-            });
+        // 🦫 Сохраняем через наш бэкенд: роут /api/publish проверит,
+        // что редактирует только автор
+        saveArticleChanges({
+            id: id,
+            title: formValues.title,
+            text: formValues.text,
+            image: formValues.image
+        }).catch((err) => {
+            console.error("Ошибка сохранения на сервере:", err.message);
+            Swal.fire("Ошибка", err.message, "error");
+        });
     }
 };
 // ФУНКЦИЯ КОТОРАЯ СОЗДАЕТ ТОП 3 САМЫХ ЛУЧШИХ СТАТЬИ НА ГЛАВНОЙ
@@ -848,7 +850,7 @@ window.checkAdminProfile = async function () {
 
                 return `
                 <div style="background: #fafafa; border: 1px solid rgba(0,0,0,0.06); padding: 15px; border-radius: 6px; margin-bottom: 12px; position: relative;">
-                    <b style="color: #333; font-size: 14px;">👤 ${p.generatedName || 'Аноним'}${postDate ? ` · ${postDate}` : ''}</b>
+                    <b style="color: #333; font-size: 14px;">👤 ${p.author_name || p.generatedName || 'Аноним'}${postDate ? ` · ${postDate}` : ''}</b>
                     <h5 style="margin: 0 0 6px 0; font-size: 16px; color: #222; font-weight: bold;">📄 ${p.title}</h5>
 
                     <!-- Микро-превью картинки: клик открывает полноразмерный оригинал -->
@@ -923,9 +925,9 @@ window.executePostAction = async function (action, postId) {
             if (!response.ok) throw new Error("Ошибка сервера при аппруве статьи");
             Swal.fire("Статья выпущена! 📄👍", "Пост официально задеплоен на главную страницу сайта!", "success");
         } else if (action === 'delete') {
-            const { error } = await supabase.from('articles').delete().eq('id', postId);
-            if (error) throw error;
-            Swal.fire("Уничтожено! 🗑️", "Статья навсегда стерта из базы данных Supabase.", "success");
+            // Удаляем через наш бэкенд: сервер знает, что kapibara — админ
+            await deletePostOnServer(postId);
+            Swal.fire("Уничтожено! 🗑️", "Статья навсегда стерта из базы данных.", "success");
         }
 
         window.checkAdminProfile(); // Мгновенный ререндер интерфейса
@@ -1008,10 +1010,9 @@ window.executeAdminAction = async function (action, commentId, postId, postTitle
             if (!response.ok) throw new Error("Ошибка сервера при одобрении");
             
         } else if (action === 'delete') {
-            // Уничтожаем коммент напрямую через клиент Supabase
-            // Ядерный каскад на уровне базы автоматически сотрет все ответы на него!
-            const { error } = await supabase.from('comments').delete().eq('id', commentId);
-            if (error) throw error;
+            // Уничтожаем коммент через наш бэкенд: сервер знает, что kapibara —
+            // админ, и каскад в базе сотрёт все ответы на этот коммент
+            await deleteCommentOnServer(commentId);
         }
 
         // 2. РЕАКТИВНЫЙ АПДЕЙТ ИНТЕРФЕЙСА БЕЗ МОРГАНИЯ ЭКРАНА
@@ -1027,11 +1028,13 @@ window.executeAdminAction = async function (action, commentId, postId, postTitle
 };
 // Вставляй этот бронебойный триггер в самый-самый конец файла staty.js:
 document.addEventListener("DOMContentLoaded", () => {
-    // Проверяем, что глобальный объект supabase уже точно инициализирован в памяти!
-    if (window.supabase && typeof window.checkAdminProfile === "function") {
+    // ФИКС: раньше здесь была проверка window.supabase (глобальный SDK)
+    // — после переноса запросов на бэкенд такого объекта больше нет.
+    // checkAdminProfile — window-функция из этого же файла, её и ждём.
+    if (typeof window.checkAdminProfile === "function") {
         window.checkAdminProfile();
     } else {
-        // Страховка: если render.js еще грузится, даем микро-таймаут в 100 миллисекунд
+        // Страховка: если staty.js грузится последним — микротаймаут
         setTimeout(() => {
             if (typeof window.checkAdminProfile === "function") window.checkAdminProfile();
         }, 100);

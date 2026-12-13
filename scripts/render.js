@@ -1,7 +1,10 @@
-const { createClient } = window.supabase;
+// Клиент Supabase из браузера убран: все запросы (auth, статьи,
+// закладки, подписки) теперь идут к бэкенду pro-info-api на Render.
+// Объект supabase — дроп-ин замена из api.js: интерфейс supabase.auth.*
+// прежний, поэтому остальной код сайта почти не меняется.
+import { supabase, saveArticleChanges } from './api.js';
 
-// 1. НАСТРОЙКА (Вставь свои данные из Settings -> API)
-export const supabase = createClient('https://nwopcdkydnuudovkgvxs.supabase.co', 'sb_publishable_U38NKz2Gg_btgccNGzIDCA_ynTC9x7q')
+export { supabase };
 
 
 
@@ -282,8 +285,9 @@ document.addEventListener('DOMContentLoaded', () => {
 //     </button>`}
 window.deleteMyAccount = async function () {
     // 1. Показываем всплывающее окно с предупреждением
-    const { data: { session }, error } = await supabase.auth.getSession();
+    const { data: { session } } = await supabase.auth.getSession();
     const user = session?.user;
+    if (!user) return Swal.fire("Ошибка", "Сначала войдите в аккаунт", "error");
     const username = user.user_metadata?.display_name || user.user_metadata?.name || user.email.split('@')[0] || 'Аноним';
     const result = await Swal.fire({
         title: `Удалить аккаунт ${username}?`,
@@ -299,12 +303,8 @@ window.deleteMyAccount = async function () {
     // 2. Если пользователь нажал "Да, удалить всё"
     if (result.isConfirmed) {
         try {
-            // Получаем ID текущего авторизованного пользователя
-            const { data: { user } } = await supabase.auth.getUser();
-
-            if (!user) {
-                return Swal.fire("Ошибка", "Пользователь не найден", "error");
-            }
+            // Текущий пользователь уже достанут из сессии выше,
+            // отдельный запрос getUser больше не нужен
 
             // Показываем индикатор загрузки
             Swal.fire({
@@ -317,10 +317,12 @@ window.deleteMyAccount = async function () {
             });
 
             // 3. Отправляем запрос на ваш бэкенд на Render
+            // 🔒 Теперь с Bearer-токеном: сервер удаляет ТОЛЬКО свой аккаунт
             const response = await fetch('https://pro-info-api.onrender.com/api/delete-user', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${session.access_token}`
                 },
                 body: JSON.stringify({ userId: user.id })
             });
@@ -387,19 +389,14 @@ window.saveChanges = async function () {
     }
 
     try {
-        // 2. Добавляем .select(), чтобы проверить, обновилось ли что-то реально
-        const { data, error } = await supabase
-            .from('articles')
-            .update({ title: newTitle, text: newText, image: newImage })
-            .eq('id', window.currentEditId)
-            .select();
-
-        if (error) throw error;
-
-        // 3. Если data пустая — значит RLS заблокировал обновление
-        if (!data || data.length === 0) {
-            return Swal.fire("Доступ запрещен", "У вас нет прав на редактирование этой статьи.", "error");
-        }
+        // 2. Сохраняем через бэкенд: роут /api/publish проверяет,
+        // что редактирует только автор
+        await saveArticleChanges({
+            id: window.currentEditId,
+            title: newTitle,
+            text: newText,
+            image: newImage
+        });
 
         await Swal.fire({
             title: "Обновлено!",

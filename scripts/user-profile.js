@@ -5,11 +5,11 @@
 // (посты / лайки / просмотры / подписчики), кнопку «Подписаться»
 // и ленту его опубликованных постов.
 //
-// Имя берём из таблицы profiles; если её ещё нет (SQL не выполняли)
-// или у пользователя нет строки — подставляем автора из его свежего поста.
+// Имя берём у бэкенда (GET /api/profiles/:userId, таблица profiles);
+// если строки нет — подставляем автора из его свежего поста.
 // ============================================================================
 
-import { supabase } from './render.js';
+import { supabase, fetchProfileRow } from './api.js';
 
 const API_BASE = 'https://pro-info-api.onrender.com';
 
@@ -35,16 +35,10 @@ async function fetchAllApprovedPosts() {
     return window.allApprovedPosts;
 }
 
-// Строка профиля из Supabase (может не быть — тогда null)
-async function fetchProfileRow(userId) {
+// Строка профиля с нашего бэкенда (может не быть — тогда null)
+async function fetchProfileRowFromBackend(userId) {
     try {
-        const { data, error } = await supabase
-            .from('profiles')
-            .select('username, created_at')
-            .eq('id', userId)
-            .maybeSingle();
-        if (error) throw error;
-        return data;
+        return await fetchProfileRow(userId);
     } catch (err) {
         return null;
     }
@@ -118,7 +112,7 @@ async function initUserPage() {
     // Параллельно тянем посты, строку профиля и свою сессию
     const [allPosts, profileRow, sessionData] = await Promise.all([
         fetchAllApprovedPosts(),
-        fetchProfileRow(targetUserId),
+        fetchProfileRowFromBackend(targetUserId),
         supabase.auth.getSession()
     ]);
 

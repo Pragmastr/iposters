@@ -1,0 +1,1187 @@
+diff --git a/article.html b/article.html
+index a2c6104..c140c04 100644
+--- a/article.html
++++ b/article.html
+@@ -187,7 +187,7 @@
+ 
+   <!-- ==================== СКРИПТЫ ==================== -->
+   <script src="/scripts/sweetalert2.all.min.js"></script>
+-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
++  <!-- Supabase SDK убран: запросы к данным идут через бэкенд на Render -->
+   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+   <script type="module" src="/scripts/staty.js"></script>
+   <script type="module" src="/scripts/social.js"></script>
+diff --git a/documentation.html b/documentation.html
+index f78d93e..7c8b93e 100644
+--- a/documentation.html
++++ b/documentation.html
+@@ -158,7 +158,7 @@
+ 
+   <!-- ==================== СКРИПТЫ ==================== -->
+   <script src="/scripts/sweetalert2.all.min.js"></script>
+-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
++  <!-- Supabase SDK убран: запросы к данным идут через бэкенд на Render -->
+   <script src="/scripts/header.js"></script>
+   <script type="module" src="/scripts/documentashion.js"></script>
+   <script src="/scripts/main.js"></script>
+diff --git a/index.html b/index.html
+index ef0c2bc..2584834 100644
+--- a/index.html
++++ b/index.html
+@@ -14,7 +14,6 @@
+     https://cdn.socket.io
+     https://mc.yandex.ru
+     https://www.meteoservice.ru
+-    https://nwopcdkydnuudovkgvxs.supabase.co
+ https://mc.yandex.az
+ https://mc.yandex.by
+ https://mc.yandex.co.il
+@@ -373,7 +372,11 @@ wss://mc.webvisor.org
+   <!-- ==================== СКРИПТЫ ==================== -->
+   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
+   <script src="/scripts/sweetalert2.all.min.js"></script>
+-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
++  <!-- Supabase SDK убран: все запросы к данным теперь идут через
++       наш бэкенд pro-info-api на Render (scripts/api.js) -->
++  <!-- Конфетти для лайков: раньше библиотека была только на article.html,
++       и лайк в главной ленте оставался без праздника -->
++  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+   <script type="module" src="/scripts/staty.js"></script>
+   <!-- social.js — закладки и подписки; грузим до start-api.js,
+        чтобы отрисовка карточек сразу знала состояние закладок -->
+diff --git a/privacy.html b/privacy.html
+index 54337af..cf6f633 100644
+--- a/privacy.html
++++ b/privacy.html
+@@ -472,7 +472,7 @@
+ 
+     <!-- ==================== СКРИПТЫ ==================== -->
+     <script src="/scripts/sweetalert2.all.min.js"></script>
+-    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
++    <!-- Supabase SDK убран: запросы к данным идут через бэкенд на Render -->
+     <script src="/scripts/header.js"></script>
+     <script src="/scripts/main.js"></script>
+     <script type="module" src="/scripts/staty.js"></script>
+diff --git a/profile.html b/profile.html
+index 6b26536..7f2d33f 100644
+--- a/profile.html
++++ b/profile.html
+@@ -242,7 +242,7 @@
+ 
+   <!-- ==================== СКРИПТЫ ==================== -->
+   <script src="/scripts/sweetalert2.all.min.js"></script>
+-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
++  <!-- Supabase SDK убран: запросы к данным идут через бэкенд на Render -->
+   <script type="module" src="scripts/render.js"></script>
+   <script src="/scripts/header.js"></script>
+   <script src="/scripts/main.js"></script>
+diff --git a/scripts/api.js b/scripts/api.js
+new file mode 100644
+index 0000000..fcfcdca
+--- /dev/null
++++ b/scripts/api.js
+@@ -0,0 +1,353 @@
++// ============================================================================
++// iPosters — единый API-клиент (замена прямых запросов к Supabase).
++//
++// Браузер больше НИКОГДА не обращается к Supabase напрямую: ключи,
++// RLS-политики и правила доступа остались на бэкенде pro-info-api (Render).
++// Здесь живут:
++//   1) Хранилище сессии (localStorage) + авторизация через /api/auth/*;
++//   2) Дроп-ин замена supabase-js: объект `supabase` с методами
++//      auth.getSession / getUser / signUp / signInWithPassword /
++//      updateUser / signOut — старый код почти не меняется;
++//   3) Хелперы apiFetch и функции для закладок, подписок, профилей,
++//      удаления постов и комментариев.
++// ============================================================================
++
++export const API_BASE = 'https://pro-info-api.onrender.com';
++
++// Ключ в localStorage, где лежит текущая сессия
++const STORAGE_KEY = 'iposters_session';
++
++// ---------------------------------------------------------------------------
++// ХРАНИЛИЩЕ СЕССИИ
++// ---------------------------------------------------------------------------
++
++function readStoredSession() {
++    try {
++        const raw = localStorage.getItem(STORAGE_KEY);
++        if (!raw) return null;
++        const session = JSON.parse(raw);
++        return session && session.access_token ? session : null;
++    } catch (e) {
++        return null;
++    }
++}
++
++function saveSession(session) {
++    try {
++        if (session) {
++            localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
++        } else {
++            localStorage.removeItem(STORAGE_KEY);
++        }
++    } catch (e) { /* приватный режим браузера — просто работаем без сессии */ }
++}
++
++// Разовая миграция: если человек уже был залогинен через старый supabase-js,
++// переносим его сессию в новый формат, чтобы не логиниться заново
++function migrateOldSupabaseSession() {
++    try {
++        if (readStoredSession()) return;
++        for (let i = 0; i < localStorage.length; i++) {
++            const key = localStorage.key(i);
++            if (!key || !key.startsWith('sb-') || !key.endsWith('-auth-token')) continue;
++
++            const parsed = JSON.parse(localStorage.getItem(key));
++            // supabase-js v2 хранит сессию «плоско»; старые версии — в currentSession
++            const session = parsed && parsed.currentSession ? parsed.currentSession : parsed;
++            if (session && session.access_token && session.user) {
++                saveSession({
++                    access_token: session.access_token,
++                    refresh_token: session.refresh_token,
++                    expires_at: session.expires_at || Math.floor(Date.now() / 1000) + (session.expires_in || 3600),
++                    user: session.user
++                });
++                localStorage.removeItem(key);
++                return;
++            }
++        }
++    } catch (e) { /* ничего страшного — просто попросят войти заново */ }
++}
++migrateOldSupabaseSession();
++
++// ---------------------------------------------------------------------------
++// ОБНОВЛЕНИЕ ПРОСРОЧЕННОГО ТОКЕНА
++// ---------------------------------------------------------------------------
++
++async function refreshSession(session) {
++    try {
++        const response = await fetch(`${API_BASE}/api/auth/refresh`, {
++            method: 'POST',
++            headers: { 'Content-Type': 'application/json' },
++            body: JSON.stringify({
++                access_token: session.access_token,
++                refresh_token: session.refresh_token
++            })
++        });
++        if (response.ok) {
++            const data = await response.json();
++            if (data && data.session) {
++                saveSession(data.session);
++                return data.session;
++            }
++        } else if (response.status === 401) {
++            // refresh-токен отозван — сессии больше нет
++            saveSession(null);
++        }
++    } catch (e) { /* Render спит или нет сети — вернём старую сессию как есть */ }
++    return null;
++}
++
++// ---------------------------------------------------------------------------
++// АВТОРИЗАЦИЯ (интерфейс как у supabase-js, чтобы не переписывать весь сайт)
++// ---------------------------------------------------------------------------
++
++const auth = {
++    // Текущая сессия: { data: { session: {...} } } или { data: { session: null } }
++    async getSession() {
++        let session = readStoredSession();
++        if (!session) return { data: { session: null } };
++
++        // Токен протухает через час — заранее обновляем его по refresh-токену
++        const nowSec = Math.floor(Date.now() / 1000);
++        const expiresAt = session.expires_at || 0;
++        if (session.refresh_token && expiresAt - 60 < nowSec) {
++            const fresh = await refreshSession(session);
++            if (fresh) session = fresh;
++        }
++
++        return { data: { session } };
++    },
++
++    // Текущий пользователь: { data: { user } }
++    async getUser() {
++        const { data: { session } } = await this.getSession();
++        return { data: { user: session ? session.user : null } };
++    },
++
++    // РЕГИСТРАЦИЯ (аналог supabase.auth.signUp)
++    async signUp({ email, password, options }) {
++        try {
++            const response = await fetch(`${API_BASE}/api/auth/signup`, {
++                method: 'POST',
++                headers: { 'Content-Type': 'application/json' },
++                body: JSON.stringify({
++                    email,
++                    password,
++                    username: options?.data?.display_name || options?.data?.name || '',
++                    emailRedirectTo: options?.emailRedirectTo || window.location.origin
++                })
++            });
++            const result = await response.json().catch(() => ({}));
++
++            if (!response.ok) {
++                return { data: { user: null, session: null }, error: { message: result.error || 'Ошибка регистрации' } };
++            }
++            // Сессия вернётся, только если в Supabase выключено подтверждение почты
++            if (result.session) saveSession(result.session);
++            return { data: { user: result.user || null, session: result.session || null }, error: null };
++        } catch (e) {
++            return { data: { user: null, session: null }, error: { message: 'Не удалось связаться с сервером' } };
++        }
++    },
++
++    // ВХОД (аналог supabase.auth.signInWithPassword)
++    async signInWithPassword({ email, password }) {
++        try {
++            const response = await fetch(`${API_BASE}/api/auth/login`, {
++                method: 'POST',
++                headers: { 'Content-Type': 'application/json' },
++                body: JSON.stringify({ email, password })
++            });
++            const result = await response.json().catch(() => ({}));
++
++            if (!response.ok) {
++                return { data: { user: null, session: null }, error: { message: result.error || 'Неверный логин или пароль' } };
++            }
++            if (result.session) saveSession(result.session);
++            return { data: { user: result.user || null, session: result.session || null }, error: null };
++        } catch (e) {
++            return { data: { user: null, session: null }, error: { message: 'Не удалось связаться с сервером' } };
++        }
++    },
++
++    // СМЕНА ИМЕНИ / ПАРОЛЯ (аналог supabase.auth.updateUser)
++    // Поддерживает и { data: {...} }, и { password: '...' }
++    async updateUser(attrs) {
++        const { data: { session } } = await this.getSession();
++        if (!session) {
++            return { data: { user: null }, error: { message: 'Вы не авторизованы' } };
++        }
++
++        try {
++            const response = await fetch(`${API_BASE}/api/auth/update-user`, {
++                method: 'POST',
++                headers: {
++                    'Content-Type': 'application/json',
++                    'Authorization': `Bearer ${session.access_token}`
++                },
++                body: JSON.stringify({
++                    data: attrs.data || null,
++                    password: attrs.password || null
++                })
++            });
++            const result = await response.json().catch(() => ({}));
++
++            if (!response.ok) {
++                return { data: { user: null }, error: { message: result.error || 'Ошибка обновления профиля' } };
++            }
++
++            // Обновляем пользователя внутри сохранённой сессии
++            session.user = result.user || session.user;
++            saveSession(session);
++            return { data: { user: session.user }, error: null };
++        } catch (e) {
++            return { data: { user: null }, error: { message: 'Не удалось связаться с сервером' } };
++        }
++    },
++
++    // ВЫХОД: отзываем токен на сервере и чистим локальное хранилище
++    async signOut() {
++        const { data: { session } } = await this.getSession();
++        if (session) {
++            try {
++                await fetch(`${API_BASE}/api/auth/logout`, {
++                    method: 'POST',
++                    headers: { 'Authorization': `Bearer ${session.access_token}` }
++                });
++            } catch (e) { /* даже если сервер не ответил — локально выходим всё равно */ }
++        }
++        saveSession(null);
++        return { error: null };
++    }
++};
++
++// Дроп-ин замена прежнего клиента Supabase: код, который раньше писал
++// `supabase.auth.getSession()`, продолжает работать без правок.
++export const supabase = { auth };
++
++// ---------------------------------------------------------------------------
++// УНИВЕРСАЛЬНЫЙ FETCH-ХЕЛПЕР
++// ---------------------------------------------------------------------------
++
++// Пример: await apiFetch('/api/bookmarks', { auth: true })
++// Возвращает { ok, status, data } — data уже распарсен из JSON (или null)
++export async function apiFetch(path, { method = 'GET', body = null, auth: withAuth = false } = {}) {
++    const headers = {};
++    if (body !== null) headers['Content-Type'] = 'application/json';
++
++    if (withAuth) {
++        const { data: { session } } = await auth.getSession();
++        if (session) headers['Authorization'] = `Bearer ${session.access_token}`;
++    }
++
++    const response = await fetch(`${API_BASE}${path}`, {
++        method,
++        headers,
++        body: body !== null ? JSON.stringify(body) : undefined
++    });
++
++    let data = null;
++    try { data = await response.json(); } catch (e) { data = null; }
++
++    return { ok: response.ok, status: response.status, data };
++}
++
++// ---------------------------------------------------------------------------
++// ХЕЛПЕРЫ: ЗАКЛАДКИ
++// ---------------------------------------------------------------------------
++
++// Закладки текущего пользователя: [{ post_id, created_at }, ...] или null при ошибке
++export async function fetchMyBookmarkRows() {
++    const r = await apiFetch('/api/bookmarks', { auth: true });
++    return r.ok && Array.isArray(r.data) ? r.data : null;
++}
++
++// Добавить/убрать закладку. Возвращает { bookmarked: true/false }
++export async function toggleBookmarkOnServer(postId) {
++    const r = await apiFetch('/api/bookmarks/toggle', { method: 'POST', body: { postId }, auth: true });
++    if (!r.ok) throw new Error(r.data?.error || 'Ошибка закладок');
++    return r.data;
++}
++
++// ---------------------------------------------------------------------------
++// ХЕЛПЕРЫ: ПОДПИСКИ
++// ---------------------------------------------------------------------------
++
++// Мои подписки: [{ following_id, created_at }, ...] или null при ошибке
++export async function fetchMyFollowRows() {
++    const r = await apiFetch('/api/follows/list', { auth: true });
++    return r.ok && Array.isArray(r.data) ? r.data : null;
++}
++
++// Подписан ли я на targetUserId? (гостю — false)
++export async function isFollowingOnServer(targetUserId) {
++    const r = await apiFetch(`/api/follows/check?targetUserId=${encodeURIComponent(targetUserId)}`, { auth: true });
++    return !!(r.ok && r.data && r.data.following);
++}
++
++// Подписаться/отписаться. Возвращает { following: true/false }
++export async function toggleFollowOnServer(targetUserId) {
++    const r = await apiFetch('/api/follows/toggle', { method: 'POST', body: { targetUserId }, auth: true });
++    if (!r.ok) throw new Error(r.data?.error || 'Ошибка подписок');
++    return r.data;
++}
++
++// Счётчики подписчиков/подписок любого пользователя (публично)
++export async function fetchFollowCounts(userId) {
++    const r = await apiFetch(`/api/follows/count/${encodeURIComponent(userId)}`);
++    if (r.ok && r.data && typeof r.data.followers === 'number') return r.data;
++    return { followers: 0, following: 0 };
++}
++
++// ---------------------------------------------------------------------------
++// ХЕЛПЕРЫ: ПРОФИЛИ
++// ---------------------------------------------------------------------------
++
++// Профиль пользователя: { username, created_at } или null, если строки нет
++export async function fetchProfileRow(userId) {
++    const r = await apiFetch(`/api/profiles/${encodeURIComponent(userId)}`);
++    if (!r.ok || !r.data || r.data.profile === null) return null;
++    return r.data;
++}
++
++// Имена по списку id: { id: username }
++export async function fetchProfileNames(userIds) {
++    if (!userIds || !userIds.length) return {};
++    const r = await apiFetch('/api/profiles/names', { method: 'POST', body: { ids: userIds } });
++    return r.ok && r.data ? r.data : {};
++}
++
++// Моя статистика для шапки профиля: { followers, bookmarks } или null
++export async function fetchMyStats() {
++    const r = await apiFetch('/api/me/stats', { auth: true });
++    return r.ok && r.data ? r.data : null;
++}
++
++// ---------------------------------------------------------------------------
++// ХЕЛПЕРЫ: УДАЛЕНИЕ И СОХРАНЕНИЕ
++// ---------------------------------------------------------------------------
++
++// Удалить статью (свою; админ kapibara — любую)
++export async function deletePostOnServer(postId) {
++    const r = await apiFetch('/api/posts/delete', { method: 'POST', body: { postId }, auth: true });
++    if (!r.ok) throw new Error(r.data?.error || 'Не удалось удалить статью');
++    return true;
++}
++
++// Удалить комментарий (свой; админ kapibara — любой)
++export async function deleteCommentOnServer(commentId) {
++    const r = await apiFetch('/api/comments/delete', { method: 'POST', body: { commentId }, auth: true });
++    if (!r.ok) throw new Error(r.data?.error || 'Не удалось удалить комментарий');
++    return true;
++}
++
++// Сохранить/обновить статью через /api/publish (id передаётся при редактировании)
++export async function saveArticleChanges({ id = null, title, text, image }) {
++    const r = await apiFetch('/api/publish', {
++        method: 'POST',
++        body: { id, title, text, image },
++        auth: true
++    });
++    if (!r.ok) throw new Error(r.data?.error || 'Не удалось сохранить статью');
++    return true;
++}
+diff --git a/scripts/comments.js b/scripts/comments.js
+index 258d539..5b4fca0 100644
+--- a/scripts/comments.js
++++ b/scripts/comments.js
+@@ -1,4 +1,4 @@
+-import { supabase } from './render.js';
++import { supabase, deleteCommentOnServer } from './api.js';
+ 
+ if (!window.commentsLimit) {
+     window.commentsLimit = {};
+@@ -206,8 +206,9 @@ window.deleteComment = async function (commentId, postId) {
+ 
+     if (result.isConfirmed) {
+         try {
+-            const { error } = await supabase.from('comments').delete().eq('id', commentId);
+-            if (error) throw error;
++            // Удаляем через наш бэкенд: сервер проверит, что это ваш
++            // комментарий (или вы админ kapibara), и сотрёт ветку ответов
++            await deleteCommentOnServer(commentId);
+ 
+             Swal.fire('Удалено!', 'Комментарий и вся его ветка успешно стерты.', 'success');
+             if (window.loadComments) window.loadComments(postId);
+diff --git a/scripts/posts.js b/scripts/posts.js
+index b7cc95a..c93b0f5 100644
+--- a/scripts/posts.js
++++ b/scripts/posts.js
+@@ -1,7 +1,7 @@
+ import { renderTrending } from './staty.js';
+ import { getAutoCategory, calculateReadingTimeForCard } from './utils.js';
+ import { loadComments } from './comments.js';
+-import { supabase } from './render.js';
++import { supabase, deletePostOnServer } from './api.js';
+ import { likePost } from './reaction.js';
+ export async function renderFilteredPosts(postsToRender, append = false) {
+ 
+@@ -23,7 +23,11 @@ export async function renderFilteredPosts(postsToRender, append = false) {
+     const { data: { session } } = await supabase.auth.getSession();
+     const currentUser = session?.user;
+ 
+-    const dataToDraw = append ? postsToRender : postsToRender.slice(0, displayedCount);
++    // ФИКС: раньше здесь был «голый» displayedCount — ссылка на глобальную
++    // переменную из модуля падала с ReferenceError, если её ещё никто не
++    // выставил в window (start-api.js). Теперь читаем явно из window.
++    const displayedNow = (typeof window.displayedCount === 'number') ? window.displayedCount : postsToRender.length;
++    const dataToDraw = append ? postsToRender : postsToRender.slice(0, displayedNow);
+ 
+ 
+     // ----------------------------------------------------------------------------
+@@ -507,13 +511,9 @@ window.deletePost = async function (postId) {
+ 
+     if (result.isConfirmed) {
+         try {
+-            // 2. Делаем запрос на удаление
+-            const { error } = await supabase
+-                .from('articles')
+-                .delete()
+-                .eq('id', postId);
+-
+-            if (error) throw error;
++            // 2. Удаляем через наш бэкенд (RLS больше не нужна:
++            // сервер сам проверяет, что это ваша статья или вы kapibara)
++            await deletePostOnServer(postId);
+ 
+             await Swal.fire({
+                 title: "Удалено!",
+diff --git a/scripts/profile-social.js b/scripts/profile-social.js
+index c90ccf2..8f5c19c 100644
+--- a/scripts/profile-social.js
++++ b/scripts/profile-social.js
+@@ -5,9 +5,10 @@
+ // (toggleBookmark / toggleFollow) и штатную отрисовку карточек
+ // renderFilteredPosts, поэтому лайки, комменты и разворачивание постов
+ // работают во всех трёх разделах как в обычной ленте.
++// Все запросы к данным идут через бэкенд на Render (api.js).
+ // ============================================================================
+ 
+-import { supabase } from './render.js';
++import { supabase, fetchMyBookmarkRows, fetchMyFollowRows, fetchProfileNames, fetchMyStats } from './api.js';
+ 
+ const API_BASE = 'https://pro-info-api.onrender.com';
+ 
+@@ -28,20 +29,18 @@ async function fetchAllApprovedPosts() {
+     return window.allApprovedPosts;
+ }
+ 
+-// Имена пользователей по id: сначала таблица profiles,
++// Имена пользователей по id: сначала бэкенд (таблица profiles),
+ // потом подстраховка — имя автора из его постов
+ async function fetchUserNames(userIds) {
+     const names = {};
+     if (!userIds.length) return names;
+ 
+     try {
+-        const { data } = await supabase
+-            .from('profiles')
+-            .select('id, username')
+-            .in('id', userIds);
+-        (data || []).forEach(row => { names[row.id] = row.username; });
++        // Имена берём у нашего бэкенда: POST /api/profiles/names
++        const backendNames = await fetchProfileNames(userIds);
++        Object.assign(names, backendNames);
+     } catch (err) {
+-        // Таблицы может не быть — ниже подстрахуемся постами
++        // Бэкенд спит — ниже подстрахуемся постами
+     }
+ 
+     const allPosts = await fetchAllApprovedPosts();
+@@ -61,14 +60,14 @@ function fullWidthNotice(html) {
+     </div>`;
+ }
+ 
+-// Сообщение об ошибке, если таблицы ещё не созданы (SQL не выполняли)
++// Сообщение об ошибке, если бэкенд/таблицы недоступны
+ function tablesMissingCard(err) {
+-    const msg = window.escapeHtmlSocial(err?.message || 'ошибка базы данных');
++    const msg = window.escapeHtmlSocial(err?.message || 'ошибка сервера');
+     return fullWidthNotice(`
+         <span style="font-size: 42px;">🦫</span>
+         <h3 style="margin-top: 14px; color: var(--text);">Раздел пока недоступен</h3>
+         <p style="opacity: 0.7; margin: 8px 0 0 0;">${msg}</p>
+-        <p style="opacity: 0.7; margin: 8px 0 0 0;">Выполните скрипт <b>supabase-setup.sql</b> в Supabase SQL Editor — он создаёт таблицы закладок, подписок и профилей.</p>
++        <p style="opacity: 0.7; margin: 8px 0 0 0;">Проверьте, что бэкенд pro-info-api на Render проснулся, и что в Supabase выполнен скрипт <b>supabase-setup.sql</b>.</p>
+     `);
+ }
+ 
+@@ -121,13 +120,10 @@ async function renderBookmarksTab(me) {
+     let dbError = null;
+ 
+     try {
+-        const { data, error } = await supabase
+-            .from('bookmarks')
+-            .select('post_id, created_at')
+-            .eq('user_id', me.id)
+-            .order('created_at', { ascending: false });
+-        if (error) throw error;
+-        rows = data || [];
++        // Закладки теперь берём у нашего бэкенда: GET /api/bookmarks
++        const data = await fetchMyBookmarkRows();
++        if (data === null) throw new Error('Бэкенд не ответил');
++        rows = data;
+     } catch (err) {
+         dbError = err;
+     }
+@@ -191,13 +187,10 @@ async function renderFollowsTab(me) {
+     let dbError = null;
+ 
+     try {
+-        const { data, error } = await supabase
+-            .from('follows')
+-            .select('following_id, created_at')
+-            .eq('follower_id', me.id)
+-            .order('created_at', { ascending: false });
+-        if (error) throw error;
+-        rows = data || [];
++        // Подписки теперь берём у нашего бэкенда: GET /api/follows/list
++        const data = await fetchMyFollowRows();
++        if (data === null) throw new Error('Бэкенд не ответил');
++        rows = data;
+     } catch (err) {
+         dbError = err;
+     }
+@@ -268,13 +261,13 @@ async function updateMyProfileStats(me) {
+     const el = document.getElementById('my-follow-stats');
+     if (!el) return;
+     try {
+-        const [resFollowers, resBookmarks] = await Promise.all([
+-            supabase.from('follows').select('id', { count: 'exact', head: true }).eq('following_id', me.id),
+-            supabase.from('bookmarks').select('id', { count: 'exact', head: true }).eq('user_id', me.id)
+-        ]);
+-        el.innerText = `Подписчиков: ${resFollowers.count || 0} · В закладках: ${resBookmarks.count || 0}`;
++        // Оба счётчика теперь приходит одним запросом: GET /api/me/stats
++        const stats = await fetchMyStats();
++        if (stats) {
++            el.innerText = `Подписчиков: ${stats.followers} · В закладках: ${stats.bookmarks}`;
++        }
+     } catch (err) {
+-        // Таблиц нет — строка остаётся пустой, ничего не ломаем
++        // Бэкенд спит — строка остаётся пустой, ничего не ломаем
+     }
+ }
+ 
+diff --git a/scripts/render.js b/scripts/render.js
+index a2bd18b..010b7b7 100644
+--- a/scripts/render.js
++++ b/scripts/render.js
+@@ -1,7 +1,10 @@
+-const { createClient } = window.supabase;
++// Клиент Supabase из браузера убран: все запросы (auth, статьи,
++// закладки, подписки) теперь идут к бэкенду pro-info-api на Render.
++// Объект supabase — дроп-ин замена из api.js: интерфейс supabase.auth.*
++// прежний, поэтому остальной код сайта почти не меняется.
++import { supabase, saveArticleChanges } from './api.js';
+ 
+-// 1. НАСТРОЙКА (Вставь свои данные из Settings -> API)
+-export const supabase = createClient('https://nwopcdkydnuudovkgvxs.supabase.co', 'sb_publishable_U38NKz2Gg_btgccNGzIDCA_ynTC9x7q')
++export { supabase };
+ 
+ 
+ 
+@@ -282,8 +285,9 @@ document.addEventListener('DOMContentLoaded', () => {
+ //     </button>`}
+ window.deleteMyAccount = async function () {
+     // 1. Показываем всплывающее окно с предупреждением
+-    const { data: { session }, error } = await supabase.auth.getSession();
++    const { data: { session } } = await supabase.auth.getSession();
+     const user = session?.user;
++    if (!user) return Swal.fire("Ошибка", "Сначала войдите в аккаунт", "error");
+     const username = user.user_metadata?.display_name || user.user_metadata?.name || user.email.split('@')[0] || 'Аноним';
+     const result = await Swal.fire({
+         title: `Удалить аккаунт ${username}?`,
+@@ -299,12 +303,8 @@ window.deleteMyAccount = async function () {
+     // 2. Если пользователь нажал "Да, удалить всё"
+     if (result.isConfirmed) {
+         try {
+-            // Получаем ID текущего авторизованного пользователя
+-            const { data: { user } } = await supabase.auth.getUser();
+-
+-            if (!user) {
+-                return Swal.fire("Ошибка", "Пользователь не найден", "error");
+-            }
++            // Текущий пользователь уже достанут из сессии выше,
++            // отдельный запрос getUser больше не нужен
+ 
+             // Показываем индикатор загрузки
+             Swal.fire({
+@@ -317,10 +317,12 @@ window.deleteMyAccount = async function () {
+             });
+ 
+             // 3. Отправляем запрос на ваш бэкенд на Render
++            // 🔒 Теперь с Bearer-токеном: сервер удаляет ТОЛЬКО свой аккаунт
+             const response = await fetch('https://pro-info-api.onrender.com/api/delete-user', {
+                 method: 'POST',
+                 headers: {
+-                    'Content-Type': 'application/json'
++                    'Content-Type': 'application/json',
++                    'Authorization': `Bearer ${session.access_token}`
+                 },
+                 body: JSON.stringify({ userId: user.id })
+             });
+@@ -387,19 +389,14 @@ window.saveChanges = async function () {
+     }
+ 
+     try {
+-        // 2. Добавляем .select(), чтобы проверить, обновилось ли что-то реально
+-        const { data, error } = await supabase
+-            .from('articles')
+-            .update({ title: newTitle, text: newText, image: newImage })
+-            .eq('id', window.currentEditId)
+-            .select();
+-
+-        if (error) throw error;
+-
+-        // 3. Если data пустая — значит RLS заблокировал обновление
+-        if (!data || data.length === 0) {
+-            return Swal.fire("Доступ запрещен", "У вас нет прав на редактирование этой статьи.", "error");
+-        }
++        // 2. Сохраняем через бэкенд: роут /api/publish проверяет,
++        // что редактирует только автор
++        await saveArticleChanges({
++            id: window.currentEditId,
++            title: newTitle,
++            text: newText,
++            image: newImage
++        });
+ 
+         await Swal.fire({
+             title: "Обновлено!",
+diff --git a/scripts/signin.js b/scripts/signin.js
+index 942aad6..0d068c7 100644
+--- a/scripts/signin.js
++++ b/scripts/signin.js
+@@ -1,5 +1,5 @@
+ 
+-import { supabase } from './render.js';
++import { supabase } from './api.js';
+ 
+ // --- АВТОРИЗАЦИЯ (НИК + ПАРОЛЬ) ---
+ window.openAuthModal = function () {
+@@ -56,13 +56,14 @@ export async function registerUser(username, email, password) {
+         }
+         // 🔥 КОНЕЦ ПРОВЕРКИ EMAIL
+ 
++        // 🔥 Запрос уходит на наш бэкенд на Render (/api/auth/signup):
++        // сервер сам регистрирует в Supabase и кладёт метаданные,
++        // письмо подтверждения приходит как раньше
+         const { data, error } = await supabase.auth.signUp({
+             email: email.trim(),
+             password: password,
+             options: {
+                 emailRedirectTo: window.location.origin,
+-                // 🔥 ВОТ ОН — ЗАПРЕТ АВТО-ВХОДА:
+-                shouldCreateUserSession: false, 
+                 data: {
+                     display_name: username.trim(),
+                     name: username.trim()
+diff --git a/scripts/social.js b/scripts/social.js
+index 107c8b2..561f1d9 100644
+--- a/scripts/social.js
++++ b/scripts/social.js
+@@ -2,16 +2,16 @@
+ // iPosters — закладки и подписки (общий модуль для всех страниц).
+ //
+ // Подключается на index.html, profile.html, article.html и user.html.
+-// Работает напрямую с таблицами Supabase:
+-//   bookmarks (user_id, post_id) — закладки постов;
+-//   follows   (follower_id, following_id) — подписки на пользователей;
+-//   profiles  (id, username) — публичные имена (обновляется при входе).
+-//
+-// Таблицы создаёт supabase-setup.sql. Пока его не выполнили,
+-// все функции честно показывают ошибку и не ломают страницу.
++// С версии «переноса Supabase на бэкенд» работает ТОЛЬКО через API
++// нашего сервера на Render:
++//   /api/bookmarks, /api/bookmarks/toggle          — закладки постов;
++//   /api/follows/check, /api/follows/toggle,
++//   /api/follows/count/:userId                    — подписки на пользователей;
++//   /api/profiles/...                             — публичные имена.
++// Сессию держит api.js (drop-in замена supabase-js).
+ // ============================================================================
+ 
+-import { supabase } from './render.js';
++import { supabase, toggleBookmarkOnServer, toggleFollowOnServer, isFollowingOnServer, fetchFollowCounts, fetchMyBookmarkRows } from './api.js';
+ 
+ // Кэш id постов, которые текущий пользователь добавил в закладки
+ window.myBookmarkIds = [];
+@@ -40,32 +40,10 @@ window.escapeHtmlSocial = function (text) {
+         .replaceAll("'", '&#39;');
+ };
+ 
+-// Человекопонятная ошибка, если таблицы ещё не созданы
++// Человекопонятная ошибка, если бэкенд или таблицы недоступны
+ function tableMissingHint(err) {
+     const msg = err?.message || 'неизвестная ошибка';
+-    return `Раздел пока недоступен (${msg}).\nВыполните скрипт supabase-setup.sql в Supabase SQL Editor — он создаёт таблицы закладок, подписок и профилей.`;
+-}
+-
+-// ---------------------------------------------------------------------------
+-// ПРОФИЛИ: при входе обновляем СВОЮ строку в public.profiles,
+-// чтобы на страницах user.html?id=... всегда было свежее имя.
+-// Ошибки молча игнорируем — сайт обязан работать и без этой таблицы.
+-// ---------------------------------------------------------------------------
+-async function syncMyProfileRow(user) {
+-    if (!user) return;
+-    const username =
+-        user.user_metadata?.display_name ||
+-        user.user_metadata?.name ||
+-        (user.email || '').split('@')[0] ||
+-        'Аноним';
+-
+-    try {
+-        await supabase
+-            .from('profiles')
+-            .upsert({ id: user.id, username: username }, { onConflict: 'id' });
+-    } catch (err) {
+-        // Таблицы может не быть (SQL-скрипт ещё не выполнен) — не страшно
+-    }
++    return `Раздел пока недоступен (${msg}). Проверьте, что бэкенд pro-info-api на Render проснулся, и что в Supabase выполнен скрипт supabase-setup.sql.`;
+ }
+ 
+ // ---------------------------------------------------------------------------
+@@ -75,15 +53,10 @@ async function syncMyProfileRow(user) {
+ // Загружаем закладки текущего пользователя в кэш (один раз за страницу)
+ async function loadMyBookmarks(user) {
+     if (!user) return;
+-    try {
+-        const { data, error } = await supabase
+-            .from('bookmarks')
+-            .select('post_id')
+-            .eq('user_id', user.id);
+-
+-        if (error) throw error;
+-        window.myBookmarkIds = (data || []).map(row => row.post_id);
+-    } catch (err) {
++    const rows = await fetchMyBookmarkRows();
++    if (rows) {
++        window.myBookmarkIds = rows.map(row => row.post_id);
++    } else {
+         window.myBookmarkIds = [];
+     }
+     window.bookmarksLoaded = true;
+@@ -124,26 +97,14 @@ window.toggleBookmark = async function (postId) {
+     if (!session) return window.openAuthModal();
+ 
+     try {
+-        if (window.myBookmarkIds.includes(postId)) {
+-            // --- УБРАТЬ ИЗ ЗАКЛАДОК ---
+-            const { error } = await supabase
+-                .from('bookmarks')
+-                .delete()
+-                .eq('user_id', session.user.id)
+-                .eq('post_id', postId);
+-            if (error) throw error;
+-
+-            window.myBookmarkIds = window.myBookmarkIds.filter(id => id !== postId);
+-            socialToast('Убрано из закладок', 'info');
+-        } else {
+-            // --- ДОБАВИТЬ В ЗАКЛАДКИ ---
+-            const { error } = await supabase
+-                .from('bookmarks')
+-                .insert({ user_id: session.user.id, post_id: postId });
+-            if (error) throw error;
++        const result = await toggleBookmarkOnServer(postId);
+ 
++        if (result.bookmarked) {
+             window.myBookmarkIds.push(postId);
+             socialToast('Сохранено в закладки 🔖');
++        } else {
++            window.myBookmarkIds = window.myBookmarkIds.filter(id => id !== postId);
++            socialToast('Убрано из закладок', 'info');
+         }
+ 
+         window.hydrateBookmarkButtons();
+@@ -171,15 +132,7 @@ window.isFollowing = async function (targetUserId) {
+     try {
+         const { data: { session } } = await supabase.auth.getSession();
+         if (!session) return false;
+-
+-        const { data, error } = await supabase
+-            .from('follows')
+-            .select('id')
+-            .eq('follower_id', session.user.id)
+-            .eq('following_id', targetUserId)
+-            .limit(1);
+-        if (error) throw error;
+-        return !!(data && data.length > 0);
++        return await isFollowingOnServer(targetUserId);
+     } catch (err) {
+         return false;
+     }
+@@ -200,34 +153,14 @@ window.toggleFollow = async function (targetUserId) {
+     if (session.user.id === targetUserId) return null;
+ 
+     try {
+-        const { data: existing } = await supabase
+-            .from('follows')
+-            .select('id')
+-            .eq('follower_id', session.user.id)
+-            .eq('following_id', targetUserId)
+-            .limit(1);
+-
+-        if (existing && existing.length > 0) {
+-            // --- ОТПИСАТЬСЯ ---
+-            const { error } = await supabase
+-                .from('follows')
+-                .delete()
+-                .eq('follower_id', session.user.id)
+-                .eq('following_id', targetUserId);
+-            if (error) throw error;
+-
+-            socialToast('Вы отписались', 'info');
+-            return { following: false };
+-        } else {
+-            // --- ПОДПИСАТЬСЯ ---
+-            const { error } = await supabase
+-                .from('follows')
+-                .insert({ follower_id: session.user.id, following_id: targetUserId });
+-            if (error) throw error;
++        const result = await toggleFollowOnServer(targetUserId);
+ 
++        if (result.following) {
+             socialToast('Вы подписались ✅');
+-            return { following: true };
++        } else {
++            socialToast('Вы отписались', 'info');
+         }
++        return { following: !!result.following };
+     } catch (err) {
+         Swal.fire({
+             title: 'Подписки недоступны',
+@@ -242,23 +175,17 @@ window.toggleFollow = async function (targetUserId) {
+ // Счётчики подписчиков и подписок любого пользователя
+ // (для публичной страницы аккаунта)
+ window.countFollows = async function (userId) {
+-    const empty = { followers: 0, following: 0 };
+     try {
+-        const [resFollowers, resFollowing] = await Promise.all([
+-            supabase.from('follows').select('id', { count: 'exact', head: true }).eq('following_id', userId),
+-            supabase.from('follows').select('id', { count: 'exact', head: true }).eq('follower_id', userId)
+-        ]);
+-        return {
+-            followers: resFollowers.count || 0,
+-            following: resFollowing.count || 0
+-        };
++        return await fetchFollowCounts(userId);
+     } catch (err) {
+-        return empty;
++        return { followers: 0, following: 0 };
+     }
+ };
+ 
+ // ---------------------------------------------------------------------------
+-// СТАРТ: синхронизируем свой профиль и подтягиваем закладки.
++// СТАРТ: подтягиваем закладки залогиненного пользователя.
++// (Свою строку в таблице profiles сервер обновляет сам при входе —
++// отдельный запрос из браузера больше не нужен.)
+ // Запускаем сразу, если страница уже отрисовалась, иначе на DOMContentLoaded.
+ // ---------------------------------------------------------------------------
+ async function initSocial() {
+@@ -270,7 +197,6 @@ async function initSocial() {
+         return;
+     }
+ 
+-    await syncMyProfileRow(user);
+     await loadMyBookmarks(user);
+     window.hydrateBookmarkButtons();
+ }
+diff --git a/scripts/start-api.js b/scripts/start-api.js
+index 6746b96..921052c 100644
+--- a/scripts/start-api.js
++++ b/scripts/start-api.js
+@@ -1,6 +1,10 @@
+ // main.js
+ import { loadPosts } from './posts.js';
+ import { loadFullArticle } from './posts.js';
++// ФИКС: publishPost раньше НЕ импортировался, из-за чего строка
++// `window.publishPost = publishPost` падала с ReferenceError и глушила
++// ВЕСЬ модуль: лента постов на главной вообще не загружалась.
++import { publishPost } from './posts.js';
+ import { loadMore } from './utils.js';
+ // import { calculateReadingTimeStat } from './time-read.js';
+ import { loginUser } from './signin.js';
+diff --git a/scripts/staty.js b/scripts/staty.js
+index 6ab95a7..fa889a2 100644
+--- a/scripts/staty.js
++++ b/scripts/staty.js
+@@ -1,6 +1,6 @@
+ 
+ 
+-import { supabase } from './render.js'; // или путь к файлу, где лежит конфиг Supabase
++import { supabase, saveArticleChanges, deletePostOnServer, deleteCommentOnServer } from './api.js'; // auth-шим и хелперы бэкенда на Render
+ 
+ // --------------------------------------------------
+ 
+@@ -24,7 +24,9 @@ import { supabase } from './render.js'; // или путь к файлу, где
+ window.openCreateModal = async function () {
+     const { data: { session } } = await supabase.auth.getSession();
+     const user = session?.user;
+-   const ak = user.user_metadata?.display_name || user.user_metadata?.name || user.email.split('@')[0] || 'Аноним';
++    // ФИКС: раньше без защиты — у гостя user undefined и обращение
++    // user.user_metadata валило модалку создания поста с TypeError
++    const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
+     await Swal.fire({
+         title: `Напишите статью, ${ak}!`,
+         // Вставляем твою верстку прямо сюда
+@@ -170,9 +172,11 @@ window.openEditModal = async function (id) {
+ 
+     // 2. Получаем ник для заголовка
+     const { data: { session } } = await supabase.auth.getSession();
+-    const user = session?.user; 
++    const user = session?.user;
+     // const ak = session?.user?.email.split('@')[0] || 'Автор';
+-const ak = user.user_metadata?.display_name || user.user_metadata?.name || user.email.split('@')[0] || 'Аноним';
++    // ФИКС: тот же guard, что и в openCreateModal — без него гость
++    // ловил TypeError при попытке редактирования
++    const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
+     // 3. Открываем твой стеклянный интерфейс
+     const { value: formValues } = await Swal.fire({
+         title: `Отредактируйте статью, ${ak}`,
+@@ -312,19 +316,17 @@ const ak = user.user_metadata?.display_name || user.user_metadata?.name || user.
+             cardImg.style.display = 'block';
+         }
+ 
+-        supabase
+-            .from('articles')
+-            .update({
+-                title: formValues.title,
+-                text: formValues.text,
+-                image: formValues.image
+-            })
+-            .eq('id', id)
+-            .then(({ error }) => {
+-                if (error) {
+-                    console.error("Ошибка сохранения в базу данных:", error.message);
+-                }
+-            });
++        // 🦫 Сохраняем через наш бэкенд: роут /api/publish проверит,
++        // что редактирует только автор
++        saveArticleChanges({
++            id: id,
++            title: formValues.title,
++            text: formValues.text,
++            image: formValues.image
++        }).catch((err) => {
++            console.error("Ошибка сохранения на сервере:", err.message);
++            Swal.fire("Ошибка", err.message, "error");
++        });
+     }
+ };
+ // ФУНКЦИЯ КОТОРАЯ СОЗДАЕТ ТОП 3 САМЫХ ЛУЧШИХ СТАТЬИ НА ГЛАВНОЙ
+@@ -848,7 +850,7 @@ window.checkAdminProfile = async function () {
+ 
+                 return `
+                 <div style="background: #fafafa; border: 1px solid rgba(0,0,0,0.06); padding: 15px; border-radius: 6px; margin-bottom: 12px; position: relative;">
+-                    <b style="color: #333; font-size: 14px;">👤 ${p.generatedName || 'Аноним'}${postDate ? ` · ${postDate}` : ''}</b>
++                    <b style="color: #333; font-size: 14px;">👤 ${p.author_name || p.generatedName || 'Аноним'}${postDate ? ` · ${postDate}` : ''}</b>
+                     <h5 style="margin: 0 0 6px 0; font-size: 16px; color: #222; font-weight: bold;">📄 ${p.title}</h5>
+ 
+                     <!-- Микро-превью картинки: клик открывает полноразмерный оригинал -->
+@@ -923,9 +925,9 @@ window.executePostAction = async function (action, postId) {
+             if (!response.ok) throw new Error("Ошибка сервера при аппруве статьи");
+             Swal.fire("Статья выпущена! 📄👍", "Пост официально задеплоен на главную страницу сайта!", "success");
+         } else if (action === 'delete') {
+-            const { error } = await supabase.from('articles').delete().eq('id', postId);
+-            if (error) throw error;
+-            Swal.fire("Уничтожено! 🗑️", "Статья навсегда стерта из базы данных Supabase.", "success");
++            // Удаляем через наш бэкенд: сервер знает, что kapibara — админ
++            await deletePostOnServer(postId);
++            Swal.fire("Уничтожено! 🗑️", "Статья навсегда стерта из базы данных.", "success");
+         }
+ 
+         window.checkAdminProfile(); // Мгновенный ререндер интерфейса
+@@ -1008,10 +1010,9 @@ window.executeAdminAction = async function (action, commentId, postId, postTitle
+             if (!response.ok) throw new Error("Ошибка сервера при одобрении");
+             
+         } else if (action === 'delete') {
+-            // Уничтожаем коммент напрямую через клиент Supabase
+-            // Ядерный каскад на уровне базы автоматически сотрет все ответы на него!
+-            const { error } = await supabase.from('comments').delete().eq('id', commentId);
+-            if (error) throw error;
++            // Уничтожаем коммент через наш бэкенд: сервер знает, что kapibara —
++            // админ, и каскад в базе сотрёт все ответы на этот коммент
++            await deleteCommentOnServer(commentId);
+         }
+ 
+         // 2. РЕАКТИВНЫЙ АПДЕЙТ ИНТЕРФЕЙСА БЕЗ МОРГАНИЯ ЭКРАНА
+@@ -1027,11 +1028,13 @@ window.executeAdminAction = async function (action, commentId, postId, postTitle
+ };
+ // Вставляй этот бронебойный триггер в самый-самый конец файла staty.js:
+ document.addEventListener("DOMContentLoaded", () => {
+-    // Проверяем, что глобальный объект supabase уже точно инициализирован в памяти!
+-    if (window.supabase && typeof window.checkAdminProfile === "function") {
++    // ФИКС: раньше здесь была проверка window.supabase (глобальный SDK)
++    // — после переноса запросов на бэкенд такого объекта больше нет.
++    // checkAdminProfile — window-функция из этого же файла, её и ждём.
++    if (typeof window.checkAdminProfile === "function") {
+         window.checkAdminProfile();
+     } else {
+-        // Страховка: если render.js еще грузится, даем микро-таймаут в 100 миллисекунд
++        // Страховка: если staty.js грузится последним — микротаймаут
+         setTimeout(() => {
+             if (typeof window.checkAdminProfile === "function") window.checkAdminProfile();
+         }, 100);
+diff --git a/scripts/user-profile.js b/scripts/user-profile.js
+index 6109519..73e40a8 100644
+--- a/scripts/user-profile.js
++++ b/scripts/user-profile.js
+@@ -5,11 +5,11 @@
+ // (посты / лайки / просмотры / подписчики), кнопку «Подписаться»
+ // и ленту его опубликованных постов.
+ //
+-// Имя берём из таблицы profiles; если её ещё нет (SQL не выполняли)
+-// или у пользователя нет строки — подставляем автора из его свежего поста.
++// Имя берём у бэкенда (GET /api/profiles/:userId, таблица profiles);
++// если строки нет — подставляем автора из его свежего поста.
+ // ============================================================================
+ 
+-import { supabase } from './render.js';
++import { supabase, fetchProfileRow } from './api.js';
+ 
+ const API_BASE = 'https://pro-info-api.onrender.com';
+ 
+@@ -35,16 +35,10 @@ async function fetchAllApprovedPosts() {
+     return window.allApprovedPosts;
+ }
+ 
+-// Строка профиля из Supabase (может не быть — тогда null)
+-async function fetchProfileRow(userId) {
++// Строка профиля с нашего бэкенда (может не быть — тогда null)
++async function fetchProfileRowFromBackend(userId) {
+     try {
+-        const { data, error } = await supabase
+-            .from('profiles')
+-            .select('username, created_at')
+-            .eq('id', userId)
+-            .maybeSingle();
+-        if (error) throw error;
+-        return data;
++        return await fetchProfileRow(userId);
+     } catch (err) {
+         return null;
+     }
+@@ -118,7 +112,7 @@ async function initUserPage() {
+     // Параллельно тянем посты, строку профиля и свою сессию
+     const [allPosts, profileRow, sessionData] = await Promise.all([
+         fetchAllApprovedPosts(),
+-        fetchProfileRow(targetUserId),
++        fetchProfileRowFromBackend(targetUserId),
+         supabase.auth.getSession()
+     ]);
+ 
+diff --git a/scripts/utils.js b/scripts/utils.js
+index a3a06af..f8b0ecf 100644
+--- a/scripts/utils.js
++++ b/scripts/utils.js
+@@ -65,10 +65,14 @@ export function loadMore() {
+     const activeBtn = document.querySelector('.filter-btn.active');
+     const currentTag = activeBtn ? activeBtn.innerText.replace('#', '') : 'Все';
+ 
++    // ФИКС: раньше был «голый» allPostsData — из модуля он разрешается только
++    // через window, явно пишем window.allPostsData, чтобы не ловить ReferenceError
++    const allData = window.allPostsData || [];
++
+     // Фильтруем данные заново и рисуем новую порцию
+     const filtered = (currentTag === 'Все')
+-        ? allPostsData
+-        : allPostsData.filter(post => getAutoCategory(post.title) === currentTag);
++        ? allData
++        : allData.filter(post => getAutoCategory(post.title) === currentTag);
+     window.currentFilteredCount = filtered.length;
+     const nextChunk = filtered.slice(start, end);
+     renderFilteredPosts(nextChunk, true);
+@@ -85,7 +89,10 @@ function filterByTag(tag, button) {
+         behavior: 'smooth' // Сделает прокрутку плавной и кайфовой
+     });
+     // 1. Сбрасываем счетчик, чтобы снова видеть первые 8 постов
+-    displayedCount = 8;
++    // ФИКС: раньше было «голое» присваивание displayedCount = 8 —
++    // в строгом режиме модуля это падает с ReferenceError,
++    // если глобальную переменную ещё никто не создал
++    window.displayedCount = 8;
+ 
+ 
+     document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+@@ -99,10 +106,13 @@ function filterByTag(tag, button) {
+     // Очищаем пришедший тег от решетки (на всякий случай)
+     const target = tag.replace('#', '').trim();
+ 
++    // ФИКС: читаем посты явно из window (см. комментарий в loadMore)
++    const allData = window.allPostsData || [];
++
+     // 3. Логика выбора: передаем И заголовок, И текст
+     const filtered = (target === 'Все')
+-        ? allPostsData
+-        : allPostsData.filter(post => {
++        ? allData
++        : allData.filter(post => {
+             // ВАЖНО: передаем два аргумента в getAutoCategory
+             const category = getAutoCategory(post.title, post.text).trim();
+             return category === target;
+diff --git a/user.html b/user.html
+index fb674ed..4d98e93 100644
+--- a/user.html
++++ b/user.html
+@@ -179,7 +179,7 @@
+ 
+   <!-- ==================== СКРИПТЫ ==================== -->
+   <script src="/scripts/sweetalert2.all.min.js"></script>
+-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
++  <!-- Supabase SDK убран: запросы к данным идут через бэкенд на Render -->
+   <script type="module" src="scripts/render.js"></script>
+   <!-- social.js держит закладки/подписки и ДОЛЖЕН загрузиться до posts.js:
+        renderFilteredPosts вызывает window.hydrateBookmarkButtons -->

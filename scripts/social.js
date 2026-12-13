@@ -2,16 +2,16 @@
 // iPosters — закладки и подписки (общий модуль для всех страниц).
 //
 // Подключается на index.html, profile.html, article.html и user.html.
-// Работает напрямую с таблицами Supabase:
-//   bookmarks (user_id, post_id) — закладки постов;
-//   follows   (follower_id, following_id) — подписки на пользователей;
-//   profiles  (id, username) — публичные имена (обновляется при входе).
-//
-// Таблицы создаёт supabase-setup.sql. Пока его не выполнили,
-// все функции честно показывают ошибку и не ломают страницу.
+// С версии «переноса Supabase на бэкенд» работает ТОЛЬКО через API
+// нашего сервера на Render:
+//   /api/bookmarks, /api/bookmarks/toggle          — закладки постов;
+//   /api/follows/check, /api/follows/toggle,
+//   /api/follows/count/:userId                    — подписки на пользователей;
+//   /api/profiles/...                             — публичные имена.
+// Сессию держит api.js (drop-in замена supabase-js).
 // ============================================================================
 
-import { supabase } from './render.js';
+import { supabase, toggleBookmarkOnServer, toggleFollowOnServer, isFollowingOnServer, fetchFollowCounts, fetchMyBookmarkRows } from './api.js';
 
 // Кэш id постов, которые текущий пользователь добавил в закладки
 window.myBookmarkIds = [];
@@ -40,32 +40,10 @@ window.escapeHtmlSocial = function (text) {
         .replaceAll("'", '&#39;');
 };
 
-// Человекопонятная ошибка, если таблицы ещё не созданы
+// Человекопонятная ошибка, если бэкенд или таблицы недоступны
 function tableMissingHint(err) {
     const msg = err?.message || 'неизвестная ошибка';
-    return `Раздел пока недоступен (${msg}).\nВыполните скрипт supabase-setup.sql в Supabase SQL Editor — он создаёт таблицы закладок, подписок и профилей.`;
-}
-
-// ---------------------------------------------------------------------------
-// ПРОФИЛИ: при входе обновляем СВОЮ строку в public.profiles,
-// чтобы на страницах user.html?id=... всегда было свежее имя.
-// Ошибки молча игнорируем — сайт обязан работать и без этой таблицы.
-// ---------------------------------------------------------------------------
-async function syncMyProfileRow(user) {
-    if (!user) return;
-    const username =
-        user.user_metadata?.display_name ||
-        user.user_metadata?.name ||
-        (user.email || '').split('@')[0] ||
-        'Аноним';
-
-    try {
-        await supabase
-            .from('profiles')
-            .upsert({ id: user.id, username: username }, { onConflict: 'id' });
-    } catch (err) {
-        // Таблицы может не быть (SQL-скрипт ещё не выполнен) — не страшно
-    }
+    return `Раздел пока недоступен (${msg}). Проверьте, что бэкенд pro-info-api на Render проснулся, и что в Supabase выполнен скрипт supabase-setup.sql.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -75,15 +53,10 @@ async function syncMyProfileRow(user) {
 // Загружаем закладки текущего пользователя в кэш (один раз за страницу)
 async function loadMyBookmarks(user) {
     if (!user) return;
-    try {
-        const { data, error } = await supabase
-            .from('bookmarks')
-            .select('post_id')
-            .eq('user_id', user.id);
-
-        if (error) throw error;
-        window.myBookmarkIds = (data || []).map(row => row.post_id);
-    } catch (err) {
+    const rows = await fetchMyBookmarkRows();
+    if (rows) {
+        window.myBookmarkIds = rows.map(row => row.post_id);
+    } else {
         window.myBookmarkIds = [];
     }
     window.bookmarksLoaded = true;
@@ -124,26 +97,14 @@ window.toggleBookmark = async function (postId) {
     if (!session) return window.openAuthModal();
 
     try {
-        if (window.myBookmarkIds.includes(postId)) {
-            // --- УБРАТЬ ИЗ ЗАКЛАДОК ---
-            const { error } = await supabase
-                .from('bookmarks')
-                .delete()
-                .eq('user_id', session.user.id)
-                .eq('post_id', postId);
-            if (error) throw error;
+        const result = await toggleBookmarkOnServer(postId);
 
-            window.myBookmarkIds = window.myBookmarkIds.filter(id => id !== postId);
-            socialToast('Убрано из закладок', 'info');
-        } else {
-            // --- ДОБАВИТЬ В ЗАКЛАДКИ ---
-            const { error } = await supabase
-                .from('bookmarks')
-                .insert({ user_id: session.user.id, post_id: postId });
-            if (error) throw error;
-
+        if (result.bookmarked) {
             window.myBookmarkIds.push(postId);
             socialToast('Сохранено в закладки 🔖');
+        } else {
+            window.myBookmarkIds = window.myBookmarkIds.filter(id => id !== postId);
+            socialToast('Убрано из закладок', 'info');
         }
 
         window.hydrateBookmarkButtons();
@@ -171,15 +132,7 @@ window.isFollowing = async function (targetUserId) {
     try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) return false;
-
-        const { data, error } = await supabase
-            .from('follows')
-            .select('id')
-            .eq('follower_id', session.user.id)
-            .eq('following_id', targetUserId)
-            .limit(1);
-        if (error) throw error;
-        return !!(data && data.length > 0);
+        return await isFollowingOnServer(targetUserId);
     } catch (err) {
         return false;
     }
@@ -200,34 +153,14 @@ window.toggleFollow = async function (targetUserId) {
     if (session.user.id === targetUserId) return null;
 
     try {
-        const { data: existing } = await supabase
-            .from('follows')
-            .select('id')
-            .eq('follower_id', session.user.id)
-            .eq('following_id', targetUserId)
-            .limit(1);
+        const result = await toggleFollowOnServer(targetUserId);
 
-        if (existing && existing.length > 0) {
-            // --- ОТПИСАТЬСЯ ---
-            const { error } = await supabase
-                .from('follows')
-                .delete()
-                .eq('follower_id', session.user.id)
-                .eq('following_id', targetUserId);
-            if (error) throw error;
-
-            socialToast('Вы отписались', 'info');
-            return { following: false };
-        } else {
-            // --- ПОДПИСАТЬСЯ ---
-            const { error } = await supabase
-                .from('follows')
-                .insert({ follower_id: session.user.id, following_id: targetUserId });
-            if (error) throw error;
-
+        if (result.following) {
             socialToast('Вы подписались ✅');
-            return { following: true };
+        } else {
+            socialToast('Вы отписались', 'info');
         }
+        return { following: !!result.following };
     } catch (err) {
         Swal.fire({
             title: 'Подписки недоступны',
@@ -242,23 +175,17 @@ window.toggleFollow = async function (targetUserId) {
 // Счётчики подписчиков и подписок любого пользователя
 // (для публичной страницы аккаунта)
 window.countFollows = async function (userId) {
-    const empty = { followers: 0, following: 0 };
     try {
-        const [resFollowers, resFollowing] = await Promise.all([
-            supabase.from('follows').select('id', { count: 'exact', head: true }).eq('following_id', userId),
-            supabase.from('follows').select('id', { count: 'exact', head: true }).eq('follower_id', userId)
-        ]);
-        return {
-            followers: resFollowers.count || 0,
-            following: resFollowing.count || 0
-        };
+        return await fetchFollowCounts(userId);
     } catch (err) {
-        return empty;
+        return { followers: 0, following: 0 };
     }
 };
 
 // ---------------------------------------------------------------------------
-// СТАРТ: синхронизируем свой профиль и подтягиваем закладки.
+// СТАРТ: подтягиваем закладки залогиненного пользователя.
+// (Свою строку в таблице profiles сервер обновляет сам при входе —
+// отдельный запрос из браузера больше не нужен.)
 // Запускаем сразу, если страница уже отрисовалась, иначе на DOMContentLoaded.
 // ---------------------------------------------------------------------------
 async function initSocial() {
@@ -270,7 +197,6 @@ async function initSocial() {
         return;
     }
 
-    await syncMyProfileRow(user);
     await loadMyBookmarks(user);
     window.hydrateBookmarkButtons();
 }

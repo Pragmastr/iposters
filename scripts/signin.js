@@ -1,5 +1,5 @@
 
-import { supabase } from './render.js';
+import { supabase } from './api.js';
 
 // --- АВТОРИЗАЦИЯ (НИК + ПАРОЛЬ) ---
 window.openAuthModal = function () {
@@ -56,13 +56,14 @@ export async function registerUser(username, email, password) {
         }
         // 🔥 КОНЕЦ ПРОВЕРКИ EMAIL
 
+        // 🔥 Запрос уходит на наш бэкенд на Render (/api/auth/signup):
+        // сервер сам регистрирует в Supabase и кладёт метаданные,
+        // письмо подтверждения приходит как раньше
         const { data, error } = await supabase.auth.signUp({
             email: email.trim(),
             password: password,
             options: {
                 emailRedirectTo: window.location.origin,
-                // 🔥 ВОТ ОН — ЗАПРЕТ АВТО-ВХОДА:
-                shouldCreateUserSession: false, 
                 data: {
                     display_name: username.trim(),
                     name: username.trim()

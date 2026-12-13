@@ -1,4 +1,4 @@
-import { supabase } from './render.js';
+import { supabase, deleteCommentOnServer } from './api.js';
 
 if (!window.commentsLimit) {
     window.commentsLimit = {};
@@ -206,8 +206,9 @@ window.deleteComment = async function (commentId, postId) {
 
     if (result.isConfirmed) {
         try {
-            const { error } = await supabase.from('comments').delete().eq('id', commentId);
-            if (error) throw error;
+            // Удаляем через наш бэкенд: сервер проверит, что это ваш
+            // комментарий (или вы админ kapibara), и сотрёт ветку ответов
+            await deleteCommentOnServer(commentId);
 
             Swal.fire('Удалено!', 'Комментарий и вся его ветка успешно стерты.', 'success');
             if (window.loadComments) window.loadComments(postId);

@@ -65,10 +65,14 @@ export function loadMore() {
     const activeBtn = document.querySelector('.filter-btn.active');
     const currentTag = activeBtn ? activeBtn.innerText.replace('#', '') : 'Все';
 
+    // ФИКС: раньше был «голый» allPostsData — из модуля он разрешается только
+    // через window, явно пишем window.allPostsData, чтобы не ловить ReferenceError
+    const allData = window.allPostsData || [];
+
     // Фильтруем данные заново и рисуем новую порцию
     const filtered = (currentTag === 'Все')
-        ? allPostsData
-        : allPostsData.filter(post => getAutoCategory(post.title) === currentTag);
+        ? allData
+        : allData.filter(post => getAutoCategory(post.title) === currentTag);
     window.currentFilteredCount = filtered.length;
     const nextChunk = filtered.slice(start, end);
     renderFilteredPosts(nextChunk, true);
@@ -85,7 +89,10 @@ function filterByTag(tag, button) {
         behavior: 'smooth' // Сделает прокрутку плавной и кайфовой
     });
     // 1. Сбрасываем счетчик, чтобы снова видеть первые 8 постов
-    displayedCount = 8;
+    // ФИКС: раньше было «голое» присваивание displayedCount = 8 —
+    // в строгом режиме модуля это падает с ReferenceError,
+    // если глобальную переменную ещё никто не создал
+    window.displayedCount = 8;
 
 
     document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
@@ -99,10 +106,13 @@ function filterByTag(tag, button) {
     // Очищаем пришедший тег от решетки (на всякий случай)
     const target = tag.replace('#', '').trim();
 
+    // ФИКС: читаем посты явно из window (см. комментарий в loadMore)
+    const allData = window.allPostsData || [];
+
     // 3. Логика выбора: передаем И заголовок, И текст
     const filtered = (target === 'Все')
-        ? allPostsData
-        : allPostsData.filter(post => {
+        ? allData
+        : allData.filter(post => {
             // ВАЖНО: передаем два аргумента в getAutoCategory
             const category = getAutoCategory(post.title, post.text).trim();
             return category === target;

@@ -5,9 +5,10 @@
 // (toggleBookmark / toggleFollow) и штатную отрисовку карточек
 // renderFilteredPosts, поэтому лайки, комменты и разворачивание постов
 // работают во всех трёх разделах как в обычной ленте.
+// Все запросы к данным идут через бэкенд на Render (api.js).
 // ============================================================================
 
-import { supabase } from './render.js';
+import { supabase, fetchMyBookmarkRows, fetchMyFollowRows, fetchProfileNames, fetchMyStats } from './api.js';
 
 const API_BASE = 'https://pro-info-api.onrender.com';
 
@@ -28,20 +29,18 @@ async function fetchAllApprovedPosts() {
     return window.allApprovedPosts;
 }
 
-// Имена пользователей по id: сначала таблица profiles,
+// Имена пользователей по id: сначала бэкенд (таблица profiles),
 // потом подстраховка — имя автора из его постов
 async function fetchUserNames(userIds) {
     const names = {};
     if (!userIds.length) return names;
 
     try {
-        const { data } = await supabase
-            .from('profiles')
-            .select('id, username')
-            .in('id', userIds);
-        (data || []).forEach(row => { names[row.id] = row.username; });
+        // Имена берём у нашего бэкенда: POST /api/profiles/names
+        const backendNames = await fetchProfileNames(userIds);
+        Object.assign(names, backendNames);
     } catch (err) {
-        // Таблицы может не быть — ниже подстрахуемся постами
+        // Бэкенд спит — ниже подстрахуемся постами
     }
 
     const allPosts = await fetchAllApprovedPosts();
@@ -61,14 +60,14 @@ function fullWidthNotice(html) {
     </div>`;
 }
 
-// Сообщение об ошибке, если таблицы ещё не созданы (SQL не выполняли)
+// Сообщение об ошибке, если бэкенд/таблицы недоступны
 function tablesMissingCard(err) {
-    const msg = window.escapeHtmlSocial(err?.message || 'ошибка базы данных');
+    const msg = window.escapeHtmlSocial(err?.message || 'ошибка сервера');
     return fullWidthNotice(`
         <span style="font-size: 42px;">🦫</span>
         <h3 style="margin-top: 14px; color: var(--text);">Раздел пока недоступен</h3>
         <p style="opacity: 0.7; margin: 8px 0 0 0;">${msg}</p>
-        <p style="opacity: 0.7; margin: 8px 0 0 0;">Выполните скрипт <b>supabase-setup.sql</b> в Supabase SQL Editor — он создаёт таблицы закладок, подписок и профилей.</p>
+        <p style="opacity: 0.7; margin: 8px 0 0 0;">Проверьте, что бэкенд pro-info-api на Render проснулся, и что в Supabase выполнен скрипт <b>supabase-setup.sql</b>.</p>
     `);
 }
 
@@ -121,13 +120,10 @@ async function renderBookmarksTab(me) {
     let dbError = null;
 
     try {
-        const { data, error } = await supabase
-            .from('bookmarks')
-            .select('post_id, created_at')
-            .eq('user_id', me.id)
-            .order('created_at', { ascending: false });
-        if (error) throw error;
-        rows = data || [];
+        // Закладки теперь берём у нашего бэкенда: GET /api/bookmarks
+        const data = await fetchMyBookmarkRows();
+        if (data === null) throw new Error('Бэкенд не ответил');
+        rows = data;
     } catch (err) {
         dbError = err;
     }
@@ -191,13 +187,10 @@ async function renderFollowsTab(me) {
     let dbError = null;
 
     try {
-        const { data, error } = await supabase
-            .from('follows')
-            .select('following_id, created_at')
-            .eq('follower_id', me.id)
-            .order('created_at', { ascending: false });
-        if (error) throw error;
-        rows = data || [];
+        // Подписки теперь берём у нашего бэкенда: GET /api/follows/list
+        const data = await fetchMyFollowRows();
+        if (data === null) throw new Error('Бэкенд не ответил');
+        rows = data;
     } catch (err) {
         dbError = err;
     }
@@ -268,13 +261,13 @@ async function updateMyProfileStats(me) {
     const el = document.getElementById('my-follow-stats');
     if (!el) return;
     try {
-        const [resFollowers, resBookmarks] = await Promise.all([
-            supabase.from('follows').select('id', { count: 'exact', head: true }).eq('following_id', me.id),
-            supabase.from('bookmarks').select('id', { count: 'exact', head: true }).eq('user_id', me.id)
-        ]);
-        el.innerText = `Подписчиков: ${resFollowers.count || 0} · В закладках: ${resBookmarks.count || 0}`;
+        // Оба счётчика теперь приходит одним запросом: GET /api/me/stats
+        const stats = await fetchMyStats();
+        if (stats) {
+            el.innerText = `Подписчиков: ${stats.followers} · В закладках: ${stats.bookmarks}`;
+        }
     } catch (err) {
-        // Таблиц нет — строка остаётся пустой, ничего не ломаем
+        // Бэкенд спит — строка остаётся пустой, ничего не ломаем
     }
 }
 

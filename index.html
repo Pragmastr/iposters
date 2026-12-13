@@ -14,7 +14,6 @@
     https://cdn.socket.io
     https://mc.yandex.ru
     https://www.meteoservice.ru
-    https://nwopcdkydnuudovkgvxs.supabase.co
 https://mc.yandex.az
 https://mc.yandex.by
 https://mc.yandex.co.il
@@ -31,6 +30,7 @@ https://mc.yandex.lv
 https://mc.yandex.md
 https://mc.yandex.tj
 https://mc.yandex.tm
+https://cdn.jsdelivr.net
 https://mc.yandex.uz
 https://mc.webvisor.com
 https://mc.webvisor.org
@@ -373,7 +373,11 @@ wss://mc.webvisor.org
   <!-- ==================== СКРИПТЫ ==================== -->
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
   <script src="/scripts/sweetalert2.all.min.js"></script>
-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <!-- Supabase SDK убран: все запросы к данным теперь идут через
+       наш бэкенд pro-info-api на Render (scripts/api.js) -->
+  <!-- Конфетти для лайков: раньше библиотека была только на article.html,
+       и лайк в главной ленте оставался без праздника -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script type="module" src="/scripts/staty.js"></script>
   <!-- social.js — закладки и подписки; грузим до start-api.js,
        чтобы отрисовка карточек сразу знала состояние закладок -->
