@@ -59,6 +59,13 @@ window.openSwalSettings = async function () {
                     const newName = input.value.trim();
                     if (!newName) return Swal.showValidationMessage("Имя не может быть пустым! 📝");
 
+                    // Своё текущее имя (символ в символ) менять незачем: предпроверка
+                    // всё равно посчитала бы его «занятым» — это ты сам. Сервер такую
+                    // no-op смену разрешает, но и записывать нечего.
+                    if (newName === currentName) {
+                        return Swal.showValidationMessage("Это уже твоё текущее имя — символ в символ 🤷");
+                    }
+
                     try {
                         // 🚨 ШАГ 1. СТРОГИЙ СЕРВЕРНЫЙ ИНТЕРЦЕПТ: Проверяем уникальность имени перед обновлением!
                         // Запрос летит на твой Express бэкенд на Рендере и сверяет ники символ в символ (kapi !== Kapi)

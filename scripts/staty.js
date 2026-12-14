@@ -1,6 +1,6 @@
 
 
-import { supabase, saveArticleChanges, deletePostOnServer, deleteCommentOnServer, escapeHtml, sanitizeArticleHtml, isSafeImageUrl } from './api.js'; // auth-шим и хелперы бэкенда на Render
+import { supabase, saveArticleChanges, deletePostOnServer, deleteCommentOnServer, escapeHtml, sanitizeArticleHtml, isSafeImageUrl, API_BASE } from './api.js'; // auth-шим и хелперы бэкенда на Render
 
 // --------------------------------------------------
 
@@ -788,6 +788,7 @@ window.checkAdminProfile = async function () {
     const globalBadge = document.getElementById('global-mod-badge');
     const artBadge = document.getElementById('articles-badge-count');
     const commBadge = document.getElementById('comments-badge-count');
+    const managersBlock = document.getElementById('admin-managers-block');
 
     if (!panel || !articlesList || !commentsList) return;
 
@@ -795,18 +796,41 @@ window.checkAdminProfile = async function () {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return;
 
-        // 🔥 СУВЕРЕННЫЙ ЖЕСТКИЙ ФАЙРВОЛ: Считываем имя из метаданных базы данных
-    const currentAdminName = session.user.user_metadata?.display_name || session.user.user_metadata?.name || session.user.email.split('@')[0] || 'Аноним';
+    // 🔥 СТРОГАЯ ПОСИМВОЛЬНАЯ ПРОВЕРКА ЧЕРЕЗ БЭКЕНД.
+    // Сервер сверяет имя аккаунта с админ-списками символ в символ:
+    // «kapibara», «Kapibara» и «KAPIBARA» — три разных аккаунта, и админом
+    // будет только тот, чьё имя совпало со списком ТОЧНО посимвольно.
+    // Единственный супер-админ — аккаунт «SYSTEM»: только он видит блок
+    // управления админами и может назначать/снимать админов.
+    let adminStatus = null;
+    try {
+        const checkResponse = await fetch(`${API_BASE}/api/admin/check`, {
+            headers: { 'Authorization': `Bearer ${session.access_token}` },
+            cache: 'no-store'
+        });
+        if (!checkResponse.ok) throw new Error('Сервер не подтвердил права');
+        adminStatus = await checkResponse.json();
+    } catch (err) {
+        console.warn('Проверка прав не удалась:', err.message);
+    }
 
-    // 🔥 ФИКС СИНИОРА: Убрали .toLowerCase()! Врубили точное регистрозависимое совпадение!
-    // Теперь пустит ТОЛЬКО маленькую "kapibara". Любые большие буквы вызовут блок панели!
-    if (currentAdminName !== 'kapibara') {
+    if (!adminStatus || !adminStatus.admin) {
+        // Не админ (или имя не совпало посимвольно) — панель закрыта
         panel.style.display = 'none';
+        if (managersBlock) managersBlock.style.display = 'none';
         return;
     }
 
-    // Открываем пульт админа! Проверка пройдена символ в символ!
+    // Открываем пульт модерации! Имя совпало символ в символ.
     panel.style.display = 'block';
+
+    // Блок управления админами — только для супер-админа SYSTEM (посимвольно)
+    if (managersBlock) {
+        managersBlock.style.display = adminStatus.system ? 'block' : 'none';
+        if (adminStatus.system && typeof window.renderAdminManagers === 'function') {
+            window.renderAdminManagers();
+        }
+    }
 
 
     try {
@@ -1037,6 +1061,115 @@ window.executeAdminAction = async function (action, commentId, postId, postTitle
         Swal.fire("Ошибка действия над комментарием", err.message, "error");
     }
 };
+// =========================================================================
+// 🛡 ПАНЕЛЬ УПРАВЛЕНИЯ АДМИНАМИ — доступна ТОЛЬКО аккаунту SYSTEM.
+// Сервер проверяет имя «SYSTEM» строго посимвольно и не отдаст данные
+// ни обычным пользователям, ни даже назначенным админам.
+// =========================================================================
+window.renderAdminManagers = async function () {
+    const list = document.getElementById('admin-managers-list');
+    const foundersEl = document.getElementById('admin-founders-list');
+    if (!list) return;
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return;
+
+    try {
+        const response = await fetch(`${API_BASE}/api/admin/managers`, {
+            headers: { 'Authorization': `Bearer ${session.access_token}` },
+            cache: 'no-store'
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Сервер не отдал список админов');
+
+        // Фаундеры заданы на сервере (env) — показать как текст
+        if (foundersEl) foundersEl.innerText = (result.founders || []).join(', ') || '—';
+
+        const admins = result.admins || [];
+        if (admins.length === 0) {
+            list.innerHTML = '<p style="margin: 0; color: #666; font-size: 13px;">Пока никого — назначь первого админа выше.</p>';
+            return;
+        }
+
+        // 🛡 Имена экранируем: список рисуется через innerHTML
+        list.innerHTML = admins.map(row => `
+            <div data-name="${escapeHtml(row.username)}" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; border: 1px solid #d8eefe; padding: 8px 12px; border-radius: 6px; margin-bottom: 6px;">
+                <b style="font-size: 14px; color: #222;">👤 ${escapeHtml(row.username)}</b>
+                <button type="button" onclick="window.removeAdminManager(this.parentElement.dataset.name)" style="background: #ff4d4d; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px;">Снять 🚫</button>
+            </div>
+        `).join('');
+    } catch (err) {
+        list.innerHTML = `<p style="margin: 0; color: #c92a2a; font-size: 13px;">⚠️ ${escapeHtml(err.message)}</p>`;
+    }
+};
+
+// Назначить админа: ник отправляется как есть, регистр каждой буквы важен
+window.addAdminManager = async function () {
+    const input = document.getElementById('admin-new-name');
+    if (!input) return;
+    const name = input.value.trim();
+    if (!name) return Swal.fire("Пусто!", "Введи ник аккаунта — регистр каждой буквы важен.", "warning");
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return;
+
+    try {
+        const response = await fetch(`${API_BASE}/api/admin/managers/add`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${session.access_token}`
+            },
+            body: JSON.stringify({ username: name })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Ошибка назначения');
+
+        input.value = '';
+        Swal.fire("Готово! ✅", result.message || `Аккаунт «${name}» назначен админом.`, "success");
+        window.renderAdminManagers(); // мгновенно обновляем список
+    } catch (err) {
+        Swal.fire("Не вышло", err.message, "error");
+    }
+};
+
+// Снять админа: сервер удалит запись только при точном посимвольном совпадении
+window.removeAdminManager = async function (name) {
+    if (!name) return;
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return;
+
+    const confirmed = await Swal.fire({
+        title: `Снять админа «${name}»?`,
+        text: "Регистр букв важен: снимется только имя, совпавшее символ в символ.",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ff4d4d',
+        cancelButtonColor: '#aaa',
+        confirmButtonText: 'Да, снять',
+        cancelButtonText: 'Отмена'
+    });
+    if (!confirmed.isConfirmed) return;
+
+    try {
+        const response = await fetch(`${API_BASE}/api/admin/managers/remove`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${session.access_token}`
+            },
+            body: JSON.stringify({ username: name })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Ошибка снятия');
+
+        Swal.fire("Снято ✅", result.message || `Аккаунт «${name}» больше не админ.`, "success");
+        window.renderAdminManagers();
+    } catch (err) {
+        Swal.fire("Не вышло", err.message, "error");
+    }
+};
+
 // Вставляй этот бронебойный триггер в самый-самый конец файла staty.js:
 document.addEventListener("DOMContentLoaded", () => {
     // ФИКС: раньше здесь была проверка window.supabase (глобальный SDK)
