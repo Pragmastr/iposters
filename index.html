@@ -70,6 +70,7 @@ wss://mc.webvisor.org
   <link rel="stylesheet" href="/styles/logo.css">
   <link rel="stylesheet" href="/styles/text.css">
   <link rel="stylesheet" href="/styles/post.css">
+  <link rel="stylesheet" href="/styles/ui-modern.css">
 
   <link rel="icon" type="image/svg+xml" href="/img/icon-512.png">
 
@@ -221,6 +222,18 @@ wss://mc.webvisor.org
 
     <!-- ЦЕНТР (ЛЕНТА) -->
     <main class="articles-feed">
+      <!-- Плашка «Создать пост»: видна авторизованным (управляет render.js) -->
+      <div class="glass-card create-bar" id="create-bar" style="display: none;">
+        <span class="create-bar__avatar" id="create-bar-avatar">+</span>
+        <button type="button" class="create-bar__field" onclick="if (window.openCreateModal) openCreateModal()">
+          Поделитесь статьёй, новостью или идеей…
+        </button>
+        <button type="button" class="create-bar__btn" onclick="if (window.openCreateModal) openCreateModal()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          Создать
+        </button>
+      </div>
+
       <h1 id="stats"></h1>
 
       <div id="dynamic-cards">
@@ -284,6 +297,7 @@ wss://mc.webvisor.org
       <button class="modal-close" onclick="closeAuthModal()" aria-label="Закрыть">✕</button>
 
       <h2 id="modal-title">Вход в аккаунт</h2>
+      <p class="auth-subtitle">Посты, комментарии и закладки — для авторизованных</p>
 
       <input type="text" id="user" placeholder="Ваш никнейм" autocomplete="username">
       <input type="email" id="email" placeholder="Ваш Email" autocomplete="email" style="display: none;">

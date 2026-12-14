@@ -275,6 +275,12 @@ async function updateMyProfileStats(me) {
         const stats = await fetchMyStats();
         if (stats) {
             el.innerText = `Подписчиков: ${stats.followers} · В закладках: ${stats.bookmarks}`;
+
+            // Плитки в шапке кабинета
+            const followersEl = document.getElementById('pf-followers');
+            const bookmarksEl = document.getElementById('pf-bookmarks');
+            if (followersEl) followersEl.innerText = stats.followers;
+            if (bookmarksEl) bookmarksEl.innerText = stats.bookmarks;
         }
     } catch (err) {
         // Бэкенд спит — строка остаётся пустой, ничего не ломаем

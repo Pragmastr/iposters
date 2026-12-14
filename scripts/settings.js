@@ -1,5 +1,5 @@
 
-import { supabase } from './render.js'; // или путь к файлу, где лежит конфиг Supabase
+import { supabase, escapeHtml } from './api.js';
 
 // =========================================================================
 // 🦫 ОМНИ-МОДУЛЬ НАСТРОЕК ПРОФИЛЯ С ПОЛНЫМ РЕНДЕРОМ ВНУТРИ SWEETALERT2
@@ -9,39 +9,35 @@ window.openSwalSettings = async function () {
     // 1. Проверяем, жива ли сессия Supabase перед открытием
     const { data: { session } } = await supabase.auth.getSession();
 
-    if (!session) return Swal.fire("Ошибка доступа", "Вы не авторизованы!", "error");
+    if (!session) return Swal.fire("Нет доступа", "Сначала войдите в аккаунт.", "error");
    const user = session.user;
     // Ищем имя в метаданных, а если его нет - лениво берем имя почты до собаки
     const currentName = user.user_metadata?.display_name || user.user_metadata?.name || user.email.split('@')[0] || 'Аноним';
     // 2. Вызываем ультимативное омни-окно Swal.fire
     Swal.fire({
-        title: '⚙️ Настройки профиля',
-        // Вставляем кастомный плоский HTML-шаблон инпутов и кнопок прямо внутрь алерта!
+        title: 'Настройки профиля',
         html: `
-            <div style="text-align: left; font-family: sans-serif; margin-top: 10px;">
-                <!-- Контур А: Смена Имени -->
-                <div style="margin-bottom: 18px; padding-bottom: 15px; border-bottom: 1px dashed #eee;">
-                    <label style="display: block; font-size: 13px; font-weight: bold; color: #555; margin-bottom: 6px;">Новое имя пользователя:</label>
-                    <input type="text" id="swal-update-name" value="${currentName}" placeholder="Введите никнейм" style="width: 100%; padding: 10px; border: 1px solid #ececec; border-radius: 6px; font-size: 14px; box-sizing: border-box; margin-bottom: 8px; outline: none;">
-                    <button id="swal-btn-name-update" style="width: 100%; background: #41cfff; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; transition: 0.2s;">Обновить имя аккаунта</button>
+            <div class="swal-settings">
+                <div class="swal-settings__section">
+                    <label class="swal-settings__label" for="swal-update-name">Имя пользователя</label>
+                    <input type="text" id="swal-update-name" class="swal-settings__input" value="${escapeHtml(currentName)}" placeholder="Введите никнейм">
+                    <button type="button" id="swal-btn-name-update" class="swal-settings__btn swal-settings__btn--primary">Сохранить имя</button>
                 </div>
 
-               <div>
-                    <label style="display: block; font-size: 13px; font-weight: bold; color: #555; margin-bottom: 6px;">Новый пароль безопасности:</label>
-                    <input type="password" id="swal-update-password" placeholder="Минимум 6 символов" style="width: 100%; padding: 10px; border: 1px solid #ececec; border-radius: 6px; font-size: 14px; box-sizing: border-box; margin-bottom: 10px; outline: none;">
-                    
-                    <label style="display: block; font-size: 13px; font-weight: bold; color: #555; margin-bottom: 6px;">Повторите новый пароль:</label>
-                    <input type="password" id="swal-update-password-confirm" placeholder="Повторите пароль один в один" style="width: 100%; padding: 10px; border: 1px solid #ececec; border-radius: 6px; font-size: 14px; box-sizing: border-box; margin-bottom: 12px; outline: none;">
-                    
-                    <button id="swal-btn-password-update" style="width: 100%; background: #ff4d4d; color: white; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; transition: 0.2s;" onmouseover="this.style.background='#cc0000'" onmouseout="this.style.background='#ff4d4d'">Установить новый пароль</button>
+                <div class="swal-settings__section">
+                    <label class="swal-settings__label" for="swal-update-password">Новый пароль</label>
+                    <input type="password" id="swal-update-password" class="swal-settings__input" placeholder="Минимум 6 символов">
+
+                    <label class="swal-settings__label" for="swal-update-password-confirm">Повторите пароль</label>
+                    <input type="password" id="swal-update-password-confirm" class="swal-settings__input" placeholder="Повторите пароль">
+
+                    <button type="button" id="swal-btn-password-update" class="swal-settings__btn swal-settings__btn--danger">Сменить пароль</button>
                 </div>
             </div>
         `,
-        showConfirmButton: false, // Отключаем дефолтную кнопку "ОК", у нас свои кастомные кнопки!
-        showCloseButton: true, // Красивый крестик закрытия в правом верхнем углу
+        showConfirmButton: false, // свои кнопки внутри разметки
+        showCloseButton: true, // крестик закрытия в правом верхнем углу
         focusConfirm: false,
-        background: '#ffffff',
-        borderRadius: '12px',
    
 
 
@@ -57,13 +53,13 @@ window.openSwalSettings = async function () {
                     if (!input) return;
                     
                     const newName = input.value.trim();
-                    if (!newName) return Swal.showValidationMessage("Имя не может быть пустым! 📝");
+                    if (!newName) return Swal.showValidationMessage("Имя не может быть пустым");
 
                     // Своё текущее имя (символ в символ) менять незачем: предпроверка
                     // всё равно посчитала бы его «занятым» — это ты сам. Сервер такую
                     // no-op смену разрешает, но и записывать нечего.
                     if (newName === currentName) {
-                        return Swal.showValidationMessage("Это уже твоё текущее имя — символ в символ 🤷");
+                        return Swal.showValidationMessage("Это уже ваше текущее имя");
                     }
 
                     try {
@@ -92,18 +88,18 @@ window.openSwalSettings = async function () {
                         
                         if (error) throw error;
 
-                        Swal.fire({ 
-                            title: "Имя обновлено! 🎉", 
-                            text: `Никнейм успешно изменен на "${newName}"!`, 
-                            icon: "success", 
-                            confirmButtonColor: "#41cfff" 
+                        Swal.fire({
+                            title: "Имя обновлено",
+                            text: `Никнейм изменён на «${newName}».`,
+                            icon: "success",
+                            confirmButtonColor: "#0ea5e9"
                         }).then(() => {
                             // Бесшовная перезагрузка сессии напрямую без ВПН
                             window.location.reload(); 
                         });
 
                     } catch (err) {
-                        Swal.showValidationMessage(`Ошибка Supabase: ${err.message}`);
+                        Swal.showValidationMessage(`Ошибка: ${err.message}`);
                     }
                 });
             }
@@ -119,26 +115,26 @@ window.openSwalSettings = async function () {
                     const confirmPassword = confirmInput.value.trim();
 
                     if (!newPassword || newPassword.length < 6) {
-                        return Swal.showValidationMessage("Пароль обязан содержать минимум 6 символов! 🔒");
+                        return Swal.showValidationMessage("Пароль должен содержать минимум 6 символов");
                     }
                     if (newPassword !== confirmPassword) {
                         confirmInput.value = '';
                         confirmInput.focus();
-                        return Swal.showValidationMessage("Пароли не совпадают! ❌ Проверьте ввод.");
+                        return Swal.showValidationMessage("Пароли не совпадают — проверьте ввод");
                     }
 
                     try {
                         const { error } = await supabase.auth.updateUser({ password: newPassword });
                         if (error) throw error;
 
-                        Swal.fire({ 
-                            title: "Пароль изменен! 🔒⚔️", 
-                            text: "Новый зашифрованный ключ успешно прописан в ядро Supabase Auth!", 
-                            icon: "success", 
-                            confirmButtonColor: "#ff4d4d" 
+                        Swal.fire({
+                            title: "Пароль изменён",
+                            text: "Используйте новый пароль при следующем входе.",
+                            icon: "success",
+                            confirmButtonColor: "#ef4444"
                         });
                     } catch (err) {
-                        Swal.showValidationMessage(`Ошибка пароля: ${err.message}`);
+                        Swal.showValidationMessage(`Ошибка: ${err.message}`);
                     }
                 });
             }

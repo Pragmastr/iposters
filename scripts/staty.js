@@ -28,46 +28,25 @@ window.openCreateModal = async function () {
     // user.user_metadata валило модалку создания поста с TypeError
     const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
     await Swal.fire({
-        title: `Напишите статью, ${ak}!`,
-        // Вставляем твою верстку прямо сюда
-        width: '1000px',
+        title: 'Новая статья',
+        width: 'min(920px, 94vw)',
         html: `
-        <div class="glass-card admin-zone" style="height: auto; border: none; box-shadow: none; background: transparent; padding: 0;">
-            <input type="text" id="postImage" placeholder="Ссылка на картинку статьи (URL)..." style="width: 100%; margin-bottom: 10px;">
-            <input type="text" id="postTitle" placeholder="Заголовок статьи..." style="width: 100%; margin-bottom: 10px;">
-            <div class="toolbar" style="margin-bottom: 10px; display: flex; gap: 5px;">
-
-    <!-- Кнопка жирности -->
-    <button type="button" id="btn-bold"  onclick="window.formatDoc('bold')" style="padding: 5px 10px; background: #e0e0e0; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">Ж</button>
-    
-    <!-- Выбор размера текста -->
-    <select id="select-size" onchange="window.formatDoc('fontSize', this.value)" style="padding: 5px; background: #e0e0e0; border: none; border-radius: 4px; cursor: pointer;">
-        <option value="2">Маленький</option> <!-- Было 3 -->
-    <option value="4">Обычный / Средний</option> <!-- Стандартный размер твоего сайта -->
-    <option value="5">Большой</option> <!-- Заметно крупнее -->
-    <option value="7">Огромный</option> <!-- Реальный заголовок, сразу видно разницу -->
-    </select>
-     <button type="button" onclick="document.getElementById('fileInput').click()" style="padding: 5px 10px; background: #e0e0e0; border: none; border-radius: 4px; cursor: pointer;">📎 Фото</button>
-    
-    <!-- Скрытый инпут, который откроет выбор файлов на компе/телефоне -->
-    <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
-</div>
-
-<!-- Смарт-поле ввода (замена textarea) -->
-<div id="postInput" contenteditable="true" placeholder="Текст статьи..." style="
-    width: 100%; 
-    min-height: 300px; 
-    border: 1px solid #ccc; 
-    border-radius: 4px; 
-    padding: 10px; 
-    text-align: left; 
-    color: black;
-    background: white; 
-    overflow-y: auto;
-    white-space: pre-wrap;
-"></div>
-          
-        
+        <div class="swal-editor">
+            <input type="text" id="postImage" placeholder="Ссылка на обложку (URL)">
+            <input type="text" id="postTitle" placeholder="Заголовок статьи">
+            <div class="swal-editor__toolbar">
+                <button type="button" id="btn-bold" class="swal-editor__tool swal-editor__tool--bold" onclick="window.formatDoc('bold')" title="Жирный">Ж</button>
+                <select id="select-size" class="swal-editor__tool" onchange="window.formatDoc('fontSize', this.value)" title="Размер текста">
+                    <option value="2">Мелкий</option>
+                    <option value="4" selected>Обычный</option>
+                    <option value="5">Крупный</option>
+                    <option value="7">Заголовок</option>
+                </select>
+                <button type="button" class="swal-editor__tool" onclick="document.getElementById('fileInput').click()">Фото</button>
+                <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
+            </div>
+            <div id="postInput" class="swal-editor__area" contenteditable="true" data-placeholder="Текст статьи..."></div>
+            <p class="swal-editor__hint">Выделите текст и нажмите «Ж», чтобы сделать его жирным. Фото загружаются кнопкой на панели инструментов.</p>
         </div>
         `,
         didOpen: () => {
@@ -131,7 +110,7 @@ window.openCreateModal = async function () {
 
         showConfirmButton: true,
         confirmButtonText: 'Опубликовать',
-        confirmButtonColor: '#41cfff',
+        confirmButtonColor: '#0ea5e9',
         showCancelButton: true,
         cancelButtonText: 'Отмена',
         focusConfirm: false,
@@ -179,44 +158,25 @@ window.openEditModal = async function (id) {
     const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
     // 3. Открываем твой стеклянный интерфейс
     const { value: formValues } = await Swal.fire({
-        title: `Отредактируйте статью, ${ak}`,
-        width: '1000px',
-        background: '#ffffff',
+        title: 'Редактирование статьи',
+        width: 'min(920px, 94vw)',
         html: `
-            <div class="glass-card admin-zone" style="height: auto; border: none; box-shadow: none; background: transparent; padding: 0;">
-                <input type="text" id="postImage" placeholder="Ссылка на картинку статьи (URL)..." value="${escapeHtml(oldImage || '')}" style="width: 100%; margin-bottom: 10px;">
-                <input type="text" id="postTitle" placeholder="Заголовок статьи..." value="${escapeHtml(oldTitle)}"  style="width: 100%; margin-bottom: 10px;">
-                
-                <!-- ПАНЕЛЬ ИНСТРУМЕНТОВ -->
-                <div class="toolbar" style="margin-bottom: 10px; display: flex; gap: 5px; text-align: left;">
-                    <button type="button" id="btn-bold" onclick="window.formatDoc('bold')" style="padding: 6px 12px; background: #e0e0e0; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: background 0.2s;">Ж</button>
-                    
-                    <!-- ПОМЕНЯЛИ ШКАЛУ НА 2, 4, 5, 7 И ДОБАВИЛИ id="select-size" -->
-                    <select id="select-size" onchange="window.formatDoc('fontSize', this.value)" style="padding: 6px; background: #e0e0e0; border: none; border-radius: 4px; cursor: pointer;">
-                        <option value="2">Маленький</option>
-                        <option value="4">Обычный</option>
-                        <option value="5">Большой</option>
-                        <option value="7">Огромный</option>
+            <div class="swal-editor">
+                <input type="text" id="postImage" placeholder="Ссылка на обложку (URL)" value="${escapeHtml(oldImage || '')}">
+                <input type="text" id="postTitle" placeholder="Заголовок статьи" value="${escapeHtml(oldTitle)}">
+                <div class="swal-editor__toolbar">
+                    <button type="button" id="btn-bold" class="swal-editor__tool swal-editor__tool--bold" onclick="window.formatDoc('bold')" title="Жирный">Ж</button>
+                    <select id="select-size" class="swal-editor__tool" onchange="window.formatDoc('fontSize', this.value)" title="Размер текста">
+                        <option value="2">Мелкий</option>
+                        <option value="4" selected>Обычный</option>
+                        <option value="5">Крупный</option>
+                        <option value="7">Заголовок</option>
                     </select>
-                     <button type="button" onclick="document.getElementById('fileInput').click()" style="padding: 5px 10px; background: #e0e0e0; border: none; border-radius: 4px; cursor: pointer;">📎 Фото</button>
-    
-    <!-- Скрытый инпут, который откроет выбор файлов на компе/телефоне -->
-    <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
+                    <button type="button" class="swal-editor__tool" onclick="document.getElementById('fileInput').click()">Фото</button>
+                    <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
                 </div>
-
-                <!-- УМНОЕ ПОЛЕ ВВОДА -->
-                <div id="postInput" contenteditable="true" placeholder="Текст статьи..." style="
-                    width: 100%; 
-                    min-height: 400px; 
-                    border: 1px solid #ccc; 
-                    border-radius: 4px; 
-                    padding: 10px; 
-                    text-align: left; 
-                    background: white; 
-                    color: black;
-                    overflow-y: auto;
-                    white-space: pre-wrap;
-                "></div>
+                <div id="postInput" class="swal-editor__area" contenteditable="true" data-placeholder="Текст статьи..."></div>
+                <p class="swal-editor__hint">Выделите текст и нажмите «Ж», чтобы сделать его жирным. Фото загружаются кнопкой на панели инструментов.</p>
             </div>
         `,
         didOpen: () => {
@@ -275,8 +235,8 @@ window.openEditModal = async function (id) {
         },
 
         showCancelButton: true,
-        confirmButtonText: 'Сохранить изменения',
-        confirmButtonColor: '#41cfff',
+        confirmButtonText: 'Сохранить',
+        confirmButtonColor: '#0ea5e9',
         cancelButtonText: 'Отмена',
         preConfirm: () => {
             const title = document.getElementById('postTitle').value.trim();
@@ -299,10 +259,12 @@ window.openEditModal = async function (id) {
     if (formValues) {
         Swal.close();
         Swal.fire({
+            toast: true,
+            position: 'top-end',
             icon: 'success',
-            title: 'Обновлено!',
-            timer: 1000,
-            showConfirmButton: false
+            title: 'Изменения сохранены',
+            showConfirmButton: false,
+            timer: 2200
         });
 
         const cardTitle = document.querySelector(`#post-card-${id} h1`);
@@ -345,11 +307,14 @@ export function renderTrending(posts) {
     trendingList.innerHTML = topPosts.map((post, index) => `
         <button onclick="window.scrollToPost('${post.id}')" class="trending-item">
             <div class="trending-info">
-                <span class="trending-title">${index === 0 ? '👑 ' : ''}${escapeHtml(post.title || '')}</span>
+                <div class="trending-row">
+                    <span class="trending-rank">${index + 1}</span>
+                    <span class="trending-title">${escapeHtml(post.title || '')}</span>
+                </div>
                 <div class="trending-stats">
-                    <span class="trending-stat trending-likes">❤️ ${post.real_likes || 0}</span>
+                    <span class="trending-stat trending-likes">❤ ${post.real_likes || 0}</span>
                     <span class="trending-stat">💬 ${post.commentCount || 0}</span>
-                    <span class="trending-stat">👁️ ${post.viewCount || 0}</span>
+                    <span class="trending-stat">👁 ${post.viewCount || 0}</span>
                 </div>
             </div>
         </button>
@@ -471,9 +436,10 @@ function runSearch(el) {
 
     if (filtered.length === 0 && term !== "") {
         grid.innerHTML = `
-            <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #00d4ff;">
-                <span style="font-size: 40px;">🛸</span>
-                <p style="margin-top: 15px; text-shadow: 0 0 10px #00d4ff;">Космос пуст. По запросу "${escapeHtml(term)}" ничего не найдено.</p>
+            <div class="empty-state">
+                <span class="empty-state__icon">🔍</span>
+                <span class="empty-state__title">Ничего не найдено</span>
+                <span class="empty-state__text">По запросу «${escapeHtml(term)}» статей нет. Попробуйте изменить формулировку.</span>
             </div>
         `;
     }
@@ -620,7 +586,7 @@ window.uploadFile = async function (files) {
         Swal.hideLoading();
     } catch (err) {
         console.error("Ошибка загрузки файла", err.message);
-        Swal.fire("Ошибка сети", "Не удалось загрузить картинку. Попробуй другой файл.", "error");
+        Swal.fire("Не удалось загрузить фото", "Попробуйте другой файл или повторите позже.", "error");
     }
 };
 window.moveCarousel = function (carouselId, direction) {
@@ -702,7 +668,7 @@ window.sharePost = async function (postId) {
     if (navigator.share && isTouchDevice) {
         try {
             await navigator.share({
-                title: 'Посмотри этот post на iPosters!',
+                title: 'Посмотри этот пост на iPosters!',
                 url: postUrl
             });
         } catch (err) { console.log('Отмена отправки'); }
@@ -770,14 +736,14 @@ window.toggleModText = function (postId) {
         textEl.setAttribute('data-collapsed', 'false');
         textEl.style.maxHeight = '260px';
         textEl.style.overflowY = 'auto';
-        if (btn) btn.innerText = '📖 Свернуть';
+        if (btn) btn.innerText = 'Свернуть';
     } else {
         // Сворачиваем обратно в короткий предпросмотр
         textEl.textContent = fullText.slice(0, 400) + '…';
         textEl.setAttribute('data-collapsed', 'true');
         textEl.style.maxHeight = '100px';
         textEl.style.overflowY = 'hidden';
-        if (btn) btn.innerText = '📖 Показать полностью';
+        if (btn) btn.innerText = 'Показать полностью';
     }
 };
 
@@ -857,7 +823,7 @@ window.checkAdminProfile = async function () {
         // =========================================================================
         if (!unapprovedPosts || unapprovedPosts.length === 0) {
             artBadge.style.display = 'none';
-            articlesList.innerHTML = '<p style="color: #28a745; font-size: 14px; font-weight: bold; margin: 0;">🏆 Нет новых статей на проверку. Вёрстка чиста!</p>';
+            articlesList.innerHTML = '<p class="mod-empty">Новых статей нет — очередь пуста.</p>';
         } else {
             artBadge.style.display = 'inline-block';
             artBadge.innerText = unapprovedPosts.length;
@@ -881,19 +847,21 @@ window.checkAdminProfile = async function () {
                 const safeImage = isSafeImageUrl(p.image) ? escapeHtml(p.image) : '';
 
                 return `
-                <div style="background: #fafafa; border: 1px solid rgba(0,0,0,0.06); padding: 15px; border-radius: 6px; margin-bottom: 12px; position: relative;">
-                    <b style="color: #333; font-size: 14px;">👤 ${safeAuthor}${postDate ? ` · ${postDate}` : ''}</b>
-                    <h5 style="margin: 0 0 6px 0; font-size: 16px; color: #222; font-weight: bold;">📄 ${safeTitle}</h5>
+                <div class="mod-card">
+                    <div class="mod-card__head">
+                        <span class="mod-card__author">${safeAuthor}</span>
+                        <span class="mod-card__date">${postDate}</span>
+                    </div>
+                    <h5 class="mod-card__title">${safeTitle}</h5>
 
-                    <!-- Микро-превью картинки: клик открывает полноразмерный оригинал -->
-                    ${safeImage ? `<a href="${safeImage}" target="_blank" rel="noopener" title="Открыть картинку в новой вкладке"><img src="${safeImage}" style="max-width: 160px; max-height: 110px; border-radius: 4px; margin-bottom: 8px; display: block; border: 1px solid #eee;"></a>` : ''}
+                    ${safeImage ? `<a href="${safeImage}" target="_blank" rel="noopener" title="Открыть картинку в новой вкладке"><img src="${safeImage}" class="mod-card__img" alt=""></a>` : ''}
 
-                    <p id="mod-text-${p.id}" data-collapsed="${isLong ? 'true' : 'false'}" style="margin: 0 0 ${isLong ? 8 : 12}px 0; color: #444; font-size: 15px; line-height: 1.5; word-break: break-word;${isLong ? ' max-height: 100px; overflow: hidden;' : ''}">${window.escapeHtml(previewText)}</p>
-                    ${isLong ? `<button type="button" id="mod-text-btn-${p.id}" onclick="window.toggleModText('${p.id}')" style="background: none; border: none; color: #007bff; cursor: pointer; font-size: 13px; font-weight: bold; padding: 0; margin: 0 0 12px 0;">📖 Показать полностью</button>` : ''}
+                    <p id="mod-text-${p.id}" data-collapsed="${isLong ? 'true' : 'false'}" class="mod-card__text${isLong ? ' mod-card__text--clipped' : ''}">${window.escapeHtml(previewText)}</p>
+                    ${isLong ? `<button type="button" id="mod-text-btn-${p.id}" class="cmt__act" onclick="window.toggleModText('${p.id}')">Показать полностью</button>` : ''}
 
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                        <button onclick="window.executePostAction('approve', '${p.id}')" style="background: #41cfff; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px; transition: 0.2s;" onmouseover="this.style.background='#007bff'" onmouseout="this.style.background='#41cfff'">Одобрить статью 👍</button>
-                        <button onclick="window.executePostAction('delete', '${p.id}')" style="background: #ff4d4d; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px; transition: 0.2s;" onmouseover="this.style.background='#cc0000'" onmouseout="this.style.background='#ff4d4d'">Удалить 🗑️</button>
+                    <div class="mod-card__actions">
+                        <button type="button" class="mod-btn mod-btn--ok" onclick="window.executePostAction('approve', '${p.id}')">Одобрить</button>
+                        <button type="button" class="mod-btn mod-btn--del" onclick="window.executePostAction('delete', '${p.id}')">Удалить</button>
                     </div>
                 </div>
             `}).join('');
@@ -904,7 +872,7 @@ window.checkAdminProfile = async function () {
         // =========================================================================
         if (!window.currentUnapprovedCache || window.currentUnapprovedCache.length === 0) {
             commBadge.style.display = 'none';
-            commentsList.innerHTML = '<p style="color: #28a745; font-size: 14px; font-weight: bold; margin: 0;">🏆 Нет новых комментариев на проверку.</p>';
+            commentsList.innerHTML = '<p class="mod-empty">Новых комментариев нет — очередь пуста.</p>';
             return;
         }
 
@@ -930,14 +898,12 @@ window.checkAdminProfile = async function () {
         // в onclick через data-атрибуты — кавычка в заголовке больше не ломает
         // кнопку и не открывает инъекцию в атрибут
         commentsList.innerHTML = Object.values(uniquePostsMap).map(p => `
-            <div data-post-id="${escapeHtml(p.id)}" data-post-title="${escapeHtml(p.title)}" onclick="window.openModModal(this.dataset.postId, this.dataset.postTitle)" 
-                 style="background: #fafafa; border: 1px solid rgba(0,0,0,0.06); padding: 12px; border-radius: 6px; margin-bottom: 8px; cursor: pointer; transition: 0.2s;"
-                 onmouseover="this.style.borderColor='#41cfff'; this.style.background='#fcfcfc';" onmouseout="this.style.borderColor='rgba(0,0,0,0.06)'; this.style.background='#fafafa';">
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-                    <span style="font-size: 15px; font-weight: bold; color: #222; text-align: left;">📄 ${escapeHtml(p.title)}</span>
-                    <span style="background: #41cfff; color: white; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 12px; white-space: nowrap;">${p.count} коммент.</span>
+            <div class="mod-accordion" data-post-id="${escapeHtml(p.id)}" data-post-title="${escapeHtml(p.title)}" onclick="window.openModModal(this.dataset.postId, this.dataset.postTitle)">
+                <div class="mod-accordion__row">
+                    <span class="mod-accordion__title">${escapeHtml(p.title)}</span>
+                    <span class="mod-badge mod-badge--accent">${p.count}</span>
                 </div>
-                ${p.excerpt ? `<div style="font-size: 13px; color: #666; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;">💬 «${escapeHtml(p.excerpt)}»</div>` : ''}
+                ${p.excerpt ? `<div class="mod-accordion__excerpt">«${escapeHtml(p.excerpt)}»</div>` : ''}
             </div>
         `).join('');
 
@@ -957,12 +923,26 @@ window.executePostAction = async function (action, postId) {
                 method: 'PATCH',
                 headers: { 'Authorization': `Bearer ${session.access_token}` }
             });
-            if (!response.ok) throw new Error("Ошибка сервера при аппруве статьи");
-            Swal.fire("Статья выпущена! 📄👍", "Пост официально задеплоен на главную страницу сайта!", "success");
+            if (!response.ok) throw new Error("Сервер не одобрил статью");
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Статья опубликована',
+                showConfirmButton: false,
+                timer: 2200
+            });
         } else if (action === 'delete') {
-            // Удаляем через наш бэкенд: сервер знает, что kapibara — админ
+            // Удаляем через наш бэкенд: сервер проверит права админа
             await deletePostOnServer(postId);
-            Swal.fire("Уничтожено! 🗑️", "Статья навсегда стерта из базы данных.", "success");
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Статья удалена',
+                showConfirmButton: false,
+                timer: 2200
+            });
         }
 
         window.checkAdminProfile(); // Мгновенный ререндер интерфейса
@@ -978,7 +958,7 @@ window.openModModal = function (postId, postTitle) {
     const stream = document.getElementById('modal-comments-stream');
     if (!modal || !stream) return;
 
-    modalTitle.innerText = `Модерация комментов: ${postTitle}`;
+    modalTitle.innerText = `Комментарии к «${postTitle}»`;
     const postComments = window.currentUnapprovedCache.filter(c => c.post_id === postId);
 
     if (postComments.length === 0) {
@@ -988,15 +968,15 @@ window.openModModal = function (postId, postTitle) {
     }
 
     stream.innerHTML = postComments.map(c => `
-        <div style="background: #fcfcfc; border: 1px solid #ececec; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 10px;">
-                <b style="color: #333; font-size: 14px;">👤 ${window.escapeHtml(c.user_name || 'Аноним')}</b>
-                <small style="color: #999; font-size: 11px; white-space: nowrap;">${new Date(c.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</small>
+        <div class="mod-comment">
+            <div class="mod-card__head">
+                <span class="mod-card__author">${window.escapeHtml(c.user_name || 'Аноним')}</span>
+                <span class="mod-card__date">${new Date(c.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
             </div>
-            <p style="margin: 0 0 12px 0; color: #222; font-size: 15px; line-height: 1.5; word-break: break-word; white-space: pre-wrap;">${window.escapeHtml(c.content || c.text || '')}</p>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button data-comment-id="${c.id}" data-post-id="${window.escapeHtml(postId)}" data-post-title="${window.escapeHtml(postTitle)}" onclick="window.executeAdminAction('approve', this.dataset.commentId, this.dataset.postId, this.dataset.postTitle)" style="background: #41cfff; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Одобрить 👍</button>
-                <button data-comment-id="${c.id}" data-post-id="${window.escapeHtml(postId)}" data-post-title="${window.escapeHtml(postTitle)}" onclick="window.executeAdminAction('delete', this.dataset.commentId, this.dataset.postId, this.dataset.postTitle)" style="background: #ff4d4d; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px;">Удалить 🗑️</button>
+            <p class="mod-card__text">${window.escapeHtml(c.content || c.text || '')}</p>
+            <div class="mod-card__actions">
+                <button type="button" class="mod-btn mod-btn--ok" data-comment-id="${c.id}" data-post-id="${window.escapeHtml(postId)}" data-post-title="${window.escapeHtml(postTitle)}" onclick="window.executeAdminAction('approve', this.dataset.commentId, this.dataset.postId, this.dataset.postTitle)">Одобрить</button>
+                <button type="button" class="mod-btn mod-btn--del" data-comment-id="${c.id}" data-post-id="${window.escapeHtml(postId)}" data-post-title="${window.escapeHtml(postTitle)}" onclick="window.executeAdminAction('delete', this.dataset.commentId, this.dataset.postId, this.dataset.postTitle)">Удалить</button>
             </div>
         </div>
     `).join('');
@@ -1041,7 +1021,7 @@ window.executeAdminAction = async function (action, commentId, postId, postTitle
             });
             
             // Если бэкенд выплюнул ошибку (например, ты вошел не под Капибарой)
-            if (response.status === 403) throw new Error("У вас нет прав админа Капибары! 🛑");
+            if (response.status === 403) throw new Error("Недостаточно прав для этого действия");
             if (!response.ok) throw new Error("Ошибка сервера при одобрении");
             
         } else if (action === 'delete') {
@@ -1087,19 +1067,19 @@ window.renderAdminManagers = async function () {
 
         const admins = result.admins || [];
         if (admins.length === 0) {
-            list.innerHTML = '<p style="margin: 0; color: #666; font-size: 13px;">Пока никого — назначь первого админа выше.</p>';
+            list.innerHTML = '<p class="mod-empty" style="border-color: rgba(65,207,255,.35); background: rgba(65,207,255,.07); color: #0369a1;">Админов пока нет — назначьте первого выше.</p>';
             return;
         }
 
         // 🛡 Имена экранируем: список рисуется через innerHTML
         list.innerHTML = admins.map(row => `
-            <div data-name="${escapeHtml(row.username)}" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; border: 1px solid #d8eefe; padding: 8px 12px; border-radius: 6px; margin-bottom: 6px;">
-                <b style="font-size: 14px; color: #222;">👤 ${escapeHtml(row.username)}</b>
-                <button type="button" onclick="window.removeAdminManager(this.parentElement.dataset.name)" style="background: #ff4d4d; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px;">Снять 🚫</button>
+            <div class="mod-admin-row" data-name="${escapeHtml(row.username)}">
+                <b class="mod-admin-row__name">${escapeHtml(row.username)}</b>
+                <button type="button" class="mod-btn mod-btn--del" onclick="window.removeAdminManager(this.parentElement.dataset.name)">Снять</button>
             </div>
         `).join('');
     } catch (err) {
-        list.innerHTML = `<p style="margin: 0; color: #c92a2a; font-size: 13px;">⚠️ ${escapeHtml(err.message)}</p>`;
+        list.innerHTML = `<p style="margin: 0; color: var(--danger); font-size: 13px;">${escapeHtml(err.message)}</p>`;
     }
 };
 
@@ -1108,7 +1088,7 @@ window.addAdminManager = async function () {
     const input = document.getElementById('admin-new-name');
     if (!input) return;
     const name = input.value.trim();
-    if (!name) return Swal.fire("Пусто!", "Введи ник аккаунта — регистр каждой буквы важен.", "warning");
+    if (!name) return Swal.fire("Пустое поле", "Введите ник аккаунта — регистр каждой буквы важен.", "warning");
 
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return;
@@ -1126,7 +1106,7 @@ window.addAdminManager = async function () {
         if (!response.ok) throw new Error(result.error || 'Ошибка назначения');
 
         input.value = '';
-        Swal.fire("Готово! ✅", result.message || `Аккаунт «${name}» назначен админом.`, "success");
+        Swal.fire("Готово", result.message || `Аккаунт «${name}» назначен админом.`, "success");
         window.renderAdminManagers(); // мгновенно обновляем список
     } catch (err) {
         Swal.fire("Не вышло", err.message, "error");
@@ -1141,7 +1121,7 @@ window.removeAdminManager = async function (name) {
 
     const confirmed = await Swal.fire({
         title: `Снять админа «${name}»?`,
-        text: "Регистр букв важен: снимется только имя, совпавшее символ в символ.",
+        text: "Снимется только имя, совпавшее символ в символ (регистр важен).",
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#ff4d4d',
@@ -1163,7 +1143,7 @@ window.removeAdminManager = async function (name) {
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || 'Ошибка снятия');
 
-        Swal.fire("Снято ✅", result.message || `Аккаунт «${name}» больше не админ.`, "success");
+        Swal.fire("Админ снят", result.message || `Аккаунт «${name}» больше не админ.`, "success");
         window.renderAdminManagers();
     } catch (err) {
         Swal.fire("Не вышло", err.message, "error");

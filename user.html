@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/styles/sign_in.css">
   <link rel="stylesheet" href="/styles/post.css">
   <link rel="stylesheet" href="/styles/user.css">
+  <link rel="stylesheet" href="/styles/ui-modern.css">
   <link rel="icon" type="image/png" href="/img/icon-512.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -90,7 +91,8 @@
 
   <!-- ==================== ПУБЛИЧНЫЙ АККАУНТ ==================== -->
   <main class="prof" id="user-page">
-    <div class="glass-card" id="user-head" style="padding: 24px;">
+    <div class="glass-card user-card" id="user-head">
+      <div class="user-card__banner"></div>
       <div class="up-head">
         <div class="up-avatar" id="user-avatar">?</div>
         <div class="up-head-info">
@@ -136,6 +138,7 @@
       <button class="modal-close" onclick="closeAuthModal()" aria-label="Закрыть">✕</button>
 
       <h2 id="modal-title">Вход в аккаунт</h2>
+      <p class="auth-subtitle">Посты, комментарии и закладки — для авторизованных</p>
 
       <input type="text" id="user" placeholder="Ваш никнейм" autocomplete="username">
       <input type="email" id="email" placeholder="Ваш Email" autocomplete="email" style="display: none;">

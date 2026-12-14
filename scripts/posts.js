@@ -11,10 +11,10 @@ export async function renderFilteredPosts(postsToRender, append = false) {
 
     if (postsToRender.length === 0) {
         grid.innerHTML = `
-            <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px;">
-                <span style="font-size: 50px;">🏜️</span>
-                <h3 style="margin-top: 20px; color: #555;">В этой категории пока пусто</h3>
-                <p style="opacity: 0.6;">Статей с таким тегом еще не написали...</p>
+            <div class="empty-state">
+                <span class="empty-state__icon">🗂️</span>
+                <span class="empty-state__title">В этой категории пока пусто</span>
+                <span class="empty-state__text">Статей с таким тегом ещё нет — загляните позже.</span>
             </div>
         `;
         if (loadMoreContainer) loadMoreContainer.style.display = 'none';
@@ -51,9 +51,15 @@ export async function renderFilteredPosts(postsToRender, append = false) {
         // 🛡 XSS-щит: имя приходит от пользователей (user_metadata) — экранируем,
         // чтобы <img onerror=...> в нике не исполнился в ленте у всех гостей
         const authorName = escapeHtml(post.author_name || "Аноним");
+        const avatarLetter = escapeHtml((post.author_name || 'A').trim().charAt(0).toUpperCase() || 'A');
+        // Аватар-буква и имя ведут на публичный аккаунт автора;
+        // без user_id остаются просто текстом
         const authorHtml = post.user_id
-            ? `<a class="author-link" href="user.html?id=${encodeURIComponent(post.user_id)}">${authorName}</a>`
-            : authorName;
+            ? `<a class="post-head__author" href="user.html?id=${encodeURIComponent(post.user_id)}">${authorName}</a>`
+            : `<span class="post-head__author">${authorName}</span>`;
+        const avatarHtml = post.user_id
+            ? `<a class="post-head__avatar" href="user.html?id=${encodeURIComponent(post.user_id)}" aria-label="Профиль автора">${avatarLetter}</a>`
+            : `<span class="post-head__avatar" aria-hidden="true">${avatarLetter}</span>`;
         //  ${(post.image || post.image_url) ? `<img src="${post.image || post.image_url}" style="width: calc(100% + 50px)! important; 
         //            /* Добавь фиксированную высоту, чтобы object-fit сработал */
         //             margin: 0 -25px 15px -25px !important; 
@@ -73,17 +79,26 @@ export async function renderFilteredPosts(postsToRender, append = false) {
         // Внутри твоего return `...`
         return `
     <div class="glass-card article-post" id="post-card-${post.id}">
-    <span class="auto-tag">${category}</span>
-        <p class="post-meta">
-            Автор: <b>${authorHtml} | ${timeAgo}</b> |
-            Читать ${readingTime} |
-            Просмотров: <b id="viw-${post.id}">${post.viewCount || 0}</b>
-        </p>
+        <div class="post-head">
+            ${avatarHtml}
+            <div class="post-head__main">
+                ${authorHtml}
+                <div class="post-head__meta">
+                    <span class="post-head__cat">${category}</span>
+                    <span class="post-head__dot"></span>
+                    <span>${timeAgo}</span>
+                    <span class="post-head__dot"></span>
+                    <span>Читать ${readingTime}</span>
+                    <span class="post-head__dot"></span>
+                    <span><b id="viw-${post.id}">${post.viewCount || 0}</b> просмотров</span>
+                </div>
+            </div>
+        </div>
 
         ${isOwner ? `
         <div class="author-panel">
-            <button type="button" onclick="window.openEditModal('${post.id}')">✏️ Редактировать</button>
-            <button type="button" onclick="window.deletePost('${post.id}')">🗑️ Удалить</button>
+            <button type="button" onclick="window.openEditModal('${post.id}')">Редактировать</button>
+            <button type="button" onclick="window.deletePost('${post.id}')">Удалить</button>
         </div>
     ` : ''}
         <h1>${escapeHtml(post.title || '')}</h1>
@@ -94,7 +109,7 @@ export async function renderFilteredPosts(postsToRender, append = false) {
         <button onclick="window.togglePost('${post.id}')" id="btn-${post.id}" class="expand-btn">
             Развернуть пост ↓
         </button>
-        <div class="like-row">
+        <div class="post-actions">
             <div id="like-btn-container-${post.id}" onclick="likePost('${post.id}')" style="cursor: pointer; display: flex; align-items: center;">
                 <span class="like-pill">
                     <img src="/img/staty/thumb_up_24dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg" style="width: 20px;" alt="">
@@ -103,13 +118,29 @@ export async function renderFilteredPosts(postsToRender, append = false) {
                     ${post.real_likes || 0}
                 </span>
             </div>
-            <button type="button" class="share-btn bookmark-btn" data-post-id="${post.id}" id="bookmark-btn-${post.id}" onclick="window.toggleBookmark('${post.id}')" title="Сохранить в закладки">🔖 В закладки</button>
-            <button onclick="window.sharePost('${post.id}')" class="share-btn" type="button">Поделиться</button>
+            <button type="button" class="action-pill" onclick="window.focusComments('${post.id}')" title="Комментарии">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+                <span id="comments-pill-count-${post.id}">${post.commentCount || 0}</span>
+            </button>
+            <button type="button" class="action-pill bookmark-btn" data-post-id="${post.id}" id="bookmark-btn-${post.id}" onclick="window.toggleBookmark('${post.id}')" title="Сохранить в закладки">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+                <span class="bookmark-btn-label">В закладки</span>
+            </button>
+            <button type="button" class="action-pill" onclick="window.sharePost('${post.id}')" title="Поделиться">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+                <span>Поделиться</span>
+            </button>
         </div>
         <div id="comments-section-${post.id}" class="comments-section" style="display: none;">
-            <h2>💬 Комментарии</h2>
-            <textarea id="commentInput-${post.id}" placeholder="Ваш комментарий..."></textarea>
-            <button type="button" class="btn-primary" onclick="window.sendComment('${post.id}')">Отправить</button>
+            <h2 class="comments-title">Комментарии <span class="comments-count" id="comments-count-${post.id}" style="display: none;"></span></h2>
+            <div class="comment-form">
+                <span class="reply-chip" id="reply-chip-${post.id}" style="display: none;">
+                    Ответ <b id="reply-chip-name-${post.id}"></b>
+                    <button type="button" class="reply-chip__clear" onclick="window.cancelReply('${post.id}')" aria-label="Отменить ответ">✕</button>
+                </span>
+                <textarea id="commentInput-${post.id}" placeholder="Ваш комментарий..."></textarea>
+                <button type="button" class="comment-form__send" onclick="window.sendComment('${post.id}')">Отправить</button>
+            </div>
             <div id="comments-list-${post.id}" style="margin-top: 15px;"></div>
         </div>
 
@@ -308,41 +339,19 @@ export async function loadFullArticle() {
 
         if (delArt && user && user.id === article.user_id) {
             delArt.innerHTML = `
-                <div class="panel" style="display: flex;">
-
-        <button onclick="openEditModal ('${id}')" style="cursor: pointer; padding: 11px; background: #41cfff;
-color: white;
-border-color: #41cfff;
-box-shadow: 0 4px 15px rgba(65, 207, 255, 0.4),
-    0 0 5px rgba(0, 255, 65, 0.2); border: none; border-radius: 20px; font-size: 20px; margin: 20px auto">
-                Редактировать
-            </button>
-
-            <p id="read-time" style="padding: 11px; background: #0019fc;
-color: white;
-border-color: #ff4141;
-box-shadow: 0 4px 15px rgba(65, 106, 255, 0.4),
-    0 0 5px rgba(0, 8, 255, 0.2); border: none; border-radius: 20px; font-size: 20px; margin: 20px">
-
-    </p>
-            <button onclick="deletePost('${id}')" style="  cursor: pointer; padding: 11px; background: #fc2a00;
-color: white;
-border-color: #ff4141;
-box-shadow: 0 4px 15px rgba(255, 65, 65, 0.4),
-    0 0 5px rgba(0, 255, 65, 0.2); border: none; border-radius: 20px; font-size: 20px; margin: 20px auto">
-                Удалить статью
-            </button></div>
+                <div class="art-owner-actions">
+                    <button type="button" class="btn-pill btn-pill--edit" onclick="openEditModal('${id}')">
+                        Редактировать
+                    </button>
+                    <button type="button" class="btn-pill btn-pill--danger" onclick="deletePost('${id}')">
+                        Удалить статью
+                    </button>
+                    <p id="read-time" style="display: none;"></p>
+                </div>
             `;
         } else if (delArt) {
-            // Если не автор — очищаем контейнер (на всякий случай)
-            delArt.innerHTML = `
-        <p id="read-time" style="padding: 11px; background: #0019fc;
-color: white;
-border-color: #ff4141;
-box-shadow: 0 4px 15px rgba(65, 106, 255, 0.4),
-    0 0 5px rgba(0, 8, 255, 0.2); border: none; border-radius: 20px; font-size: 20px; margin: 20px"></p>`;
-        } else if (delArt) {
-            delArt.innerHTML = `<p id="read-time" class="time-block"></p>`;
+            // Не автор — контейнер остаётся пустым
+            delArt.innerHTML = '';
         }
 
     } catch (err) {
@@ -376,9 +385,14 @@ export async function loadMyArticles() {
         window.displayedCount = data.length;
         window.allPostsData = data;
 
-        // Запускаем чистокровную отрисовку полнотекстовых постов со всеми лайками и просмотрами!
+        // Запускаем отрисовку полнотекстовых постов со всеми лайками и просмотрами
         if (typeof renderFilteredPosts === 'function') {
             renderFilteredPosts(data);
+        }
+
+        // Свежие цифры в шапку личного кабинета (посты/лайки/просмотры)
+        if (typeof window.updateProfileHeadStats === 'function') {
+            window.updateProfileHeadStats(data);
         }
     } catch (err) {
         console.error("Ошибка загрузки моих статей в профиле:", err.message);
@@ -402,7 +416,7 @@ window.togglePost = async function (postId) {
         // двух последовательных сетевых запросов (запрос + ожидание + запрос).
         if (commentSection) {
             commentSection.style.display = 'block';
-            if (window.loadComments) loadComments(postId, 3);
+            if (window.loadComments) loadComments(postId);
         }
 
         if (typeof registerView === 'function') {
@@ -454,6 +468,25 @@ window.togglePost = async function (postId) {
     }
 };
 
+// Клик по пилюле «N комментариев»: раскрывает пост (если свёрнут),
+// подгружает ветку и плавно проматывает к комментариям
+window.focusComments = function (postId) {
+    const section = document.getElementById(`comments-section-${postId}`);
+    const container = document.getElementById(`container-${postId}`);
+    if (!section) return;
+
+    if (container && !container.classList.contains('expanded')) {
+        window.togglePost(postId); // внутри уже откроет секцию и загрузит ветку
+    } else {
+        section.style.display = 'block';
+        if (window.loadComments) window.loadComments(postId);
+    }
+
+    setTimeout(() => {
+        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 250);
+};
+
 export async function publishPost(data) {
     const title = data ? data.title : document.getElementById('postTitle').value;
     const image = data ? data.image : document.getElementById('postImage').value;
@@ -462,10 +495,10 @@ export async function publishPost(data) {
     const text = data ? data.text : (document.getElementById('postInput').value || document.getElementById('postInput')?.innerHTML);
     if (!title || !text) {
         return Swal.fire({
-            title: "Заполни поля!",
-            text: "Статья не может быть без заголовка или текста.",
+            title: "Пустые поля",
+            text: "Заполните заголовок и текст статьи.",
             icon: "warning",
-            confirmButtonColor: "#ff8000"
+            confirmButtonColor: "#f59e0b"
         });
     }
 
@@ -505,23 +538,22 @@ export async function publishPost(data) {
         // Если это создание новой статьи - честно пишем, что она улетела на проверку к Капибаре!
         if (isEdit) {
             await Swal.fire({
-                title: "Обновлено!",
+                title: "Статья обновлена",
                 icon: "success",
-                timer: 1500,
+                timer: 1200,
                 showConfirmButton: false
             });
             window.location.href = `article.html?id=${window.currentEditId}`;
         } else {
-            // Если пост новый — он скрыт, поэтому location.reload() делать не нужно, 
-            // иначе у пользователя просто моргнет пустая главная страница. 
-            // Показываем сочное окно карантина модерации!
+            // Новый пост уходит на модерацию и в общей лене не виден —
+            // ведём автора в кабинет, где видны его статьи
             await Swal.fire({
-                title: "Отправлено! 📄⏳",
-                text: "Ваша статья успешно отправлена на модерацию!. Админ решит, опубликуется она или нет.",
+                title: "Статья отправлена",
+                text: "После проверки администратором она появится на главной странице.",
                 icon: "success",
-                confirmButtonColor: "#41cfff" // Твой фирменный неон!
+                confirmButtonText: "Хорошо",
+                confirmButtonColor: "#0ea5e9"
             });
-            // Перенаправляем человека, например, в личный кабинет профиля, чтобы он видел свои статьи на проверке
             window.location.href = "profile.html";
         }
 
@@ -541,13 +573,13 @@ window.deletePost = async function (postId) {
     }
 
     const result = await Swal.fire({
-        title: "Вы уверены?",
-        text: "Статью нельзя будет восстановить!",
+        title: "Удалить статью?",
+        text: "Статья будет удалена навсегда.",
         icon: "warning",
         showCancelButton: true,
-        confirmButtonColor: "#ff4d4d",
-        cancelButtonColor: "#aaa",
-        confirmButtonText: "Да, удалить!",
+        confirmButtonColor: "#ef4444",
+        cancelButtonColor: "#94a3b8",
+        confirmButtonText: "Удалить",
         cancelButtonText: "Отмена"
     });
 
@@ -558,10 +590,9 @@ window.deletePost = async function (postId) {
             await deletePostOnServer(postId);
 
             await Swal.fire({
-                title: "Удалено!",
-                text: "Статья успешно удалена.",
+                title: "Статья удалена",
                 icon: "success",
-                timer: 1500,
+                timer: 1200,
                 showConfirmButton: false
             });
 

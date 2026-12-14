@@ -148,13 +148,13 @@ window.handleModalAction = function () {
     if (isRegMode) {
         // При регистрации проверяем все 3 поля
         if (!user.trim() || !email.trim() || !pass.trim()) {
-            if (errorDisplay) errorDisplay.innerText = "⚠️ Заполните все поля!";
+            if (errorDisplay) errorDisplay.innerText = "Заполните все поля";
             return;
         }
     } else {
         // При входе проверяем только ник и пароль
         if (!user.trim() || !pass.trim()) {
-            if (errorDisplay) errorDisplay.innerText = "⚠️ Заполните все поля!";
+            if (errorDisplay) errorDisplay.innerText = "Заполните все поля";
             return;
         }
     }
@@ -187,6 +187,7 @@ async function updateAuthUI() {
     const profileBtn = document.getElementById('profile-btn');
     const usernameDisplay = document.getElementById('username-display');
     const plus = document.getElementById('plus');
+    const createBar = document.getElementById('create-bar');
 
     const { data: { session } } = await supabase.auth.getSession();
     const user = session?.user;
@@ -202,12 +203,20 @@ async function updateAuthUI() {
         if (plus) {
             plus.style.display = 'flex';
         }
+        if (createBar) {
+            createBar.style.display = 'flex';
+            const createBarAvatar = document.getElementById('create-bar-avatar');
+            if (createBarAvatar) {
+                createBarAvatar.innerText = (username || '+').trim().charAt(0).toUpperCase() || '+';
+            }
+        }
         if (loginBtn) loginBtn.style.display = 'none';
         if (profileBtn) profileBtn.style.display = 'block';
     } else {
         if (loginBtn) loginBtn.style.display = 'flex';
         if (profileBtn) profileBtn.style.display = 'none';
         if (plus) plus.style.display = 'none';
+        if (createBar) createBar.style.display = 'none';
     }
 }
 
@@ -238,8 +247,22 @@ export async function checkUserProfile() {
         usernameDisplay.innerText = username;
     }
     if (akk) {
+        akk.innerText = `${username} | Профиль`;
+    }
 
-        akk.innerText = `${username} | Профиль`; // Получится: "ivan | Профиль"
+    // Современная шапка кабинета: аватар-буква, имя и дата регистрации
+    const pfAvatar = document.getElementById('pf-avatar');
+    const pfName = document.getElementById('pf-name');
+    const pfSince = document.getElementById('pf-since');
+    if (pfAvatar) {
+        pfAvatar.innerText = (username || '?').trim().charAt(0).toUpperCase() || '?';
+    }
+    if (pfName) pfName.innerText = username;
+    if (pfSince && user?.created_at) {
+        const d = new Date(user.created_at);
+        const MONTHS_RU = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+            'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+        if (!isNaN(d)) pfSince.innerText = `На iPosters с ${MONTHS_RU[d.getMonth()]} ${d.getFullYear()}`;
     }
     if (prof) {
 
@@ -251,6 +274,18 @@ export async function checkUserProfile() {
     }
 }
 window.checkUserProfile = checkUserProfile;
+// Статистика в шапке личного кабинета: посты / лайки / просмотры.
+// Вызывается из loadMyArticles после загрузки своих статей.
+window.updateProfileHeadStats = function (posts) {
+    if (!Array.isArray(posts)) return;
+    const postsEl = document.getElementById('pf-posts');
+    const likesEl = document.getElementById('pf-likes');
+    const viewsEl = document.getElementById('pf-views');
+    if (postsEl) postsEl.innerText = posts.length;
+    if (likesEl) likesEl.innerText = posts.reduce((s, p) => s + (p.real_likes || 0), 0);
+    if (viewsEl) viewsEl.innerText = posts.reduce((s, p) => s + (p.viewCount || 0), 0);
+};
+
 // Функция для кнопки "Профиль"
 window.goToProfile = function () {
     window.location.href = 'profile.html';
@@ -290,13 +325,13 @@ window.deleteMyAccount = async function () {
     if (!user) return Swal.fire("Ошибка", "Сначала войдите в аккаунт", "error");
     const username = user.user_metadata?.display_name || user.user_metadata?.name || user.email.split('@')[0] || 'Аноним';
     const result = await Swal.fire({
-        title: `Удалить аккаунт ${username}?`,
-        text: "Ваш профиль и ВСЕ ваши статьи будут безвозвратно удалены!",
+        title: "Удалить аккаунт?",
+        text: `Профиль «${username}» и все ваши статьи будут удалены навсегда.`,
         icon: "warning",
         showCancelButton: true,
-        confirmButtonColor: "#ff4d4d",
-        cancelButtonColor: "#aaa",
-        confirmButtonText: "Да, удалить всё",
+        confirmButtonColor: "#ef4444",
+        cancelButtonColor: "#94a3b8",
+        confirmButtonText: "Удалить",
         cancelButtonText: "Отмена"
     });
 
@@ -336,10 +371,9 @@ window.deleteMyAccount = async function () {
 
             // 4. Уведомляем об успехе
             await Swal.fire({
-                title: "Удалено!",
-                text: "Ваш аккаунт был успешно стерт.",
+                title: "Аккаунт удалён",
                 icon: "success",
-                timer: 2000,
+                timer: 1600,
                 showConfirmButton: false
             });
 

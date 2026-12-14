@@ -15,7 +15,7 @@ export async function registerUser(username, email, password) {
 
     // 1. Проверяем заполнение всех обязательных полей
     if (!username.trim() || !email.trim() || !password.trim()) {
-        if (regErrorDisplay) regErrorDisplay.innerText = "⚠️ Заполни все поля!";
+        if (regErrorDisplay) regErrorDisplay.innerText = "Заполните все поля";
         return;
     }
 
@@ -92,10 +92,11 @@ export async function registerUser(username, email, password) {
         }
 
         await Swal.fire({
-            title: "Почти готово! ✉️",
-            text: `На почту ${email} отправлено письмо. Пожалуйста, подтвердите регистрацию!`,
+            title: "Подтвердите почту",
+            text: `Мы отправили письмо на ${email}. Перейдите по ссылке в нём, чтобы активировать аккаунт.`,
             icon: "info",
-            confirmButtonColor: "#00d4ff"
+            confirmButtonText: "Понятно",
+            confirmButtonColor: "#0ea5e9"
         });
 
         // Больше не делаем автоматический location.reload(), 
@@ -119,7 +120,7 @@ export async function loginUser(username, password) {
 
     // 1. Проверяем заполнение полей, чтобы не слать пустые запросы
     if (!username.trim() || !password.trim()) {
-        if (errorDisplay) errorDisplay.innerText = "⚠️ Заполни все поля!";
+        if (errorDisplay) errorDisplay.innerText = "Заполните все поля";
         return;
     }
 
@@ -160,11 +161,11 @@ export async function loginUser(username, password) {
             
             // Если пользователь зарегистрировался, но еще не перешел по ссылке из Яндекс.Почты:
             if (authError.message.includes("Email not confirmed")) {
-                if (errorDisplay) errorDisplay.innerText = "❌ Почта не подтверждена!";
-                Swal.fire("Внимание!", "Пожалуйста, подтвердите вашу почту через ссылку в письме.", "warning");
+                if (errorDisplay) errorDisplay.innerText = "Почта не подтверждена";
+                Swal.fire("Почта не подтверждена", "Перейдите по ссылке из письма, чтобы активировать аккаунт.", "warning");
             } else {
                 // Если пароль действительно не подошел
-                if (errorDisplay) errorDisplay.innerText = "❌ Неверный пароль";
+                if (errorDisplay) errorDisplay.innerText = "Неверный пароль";
             }
             return;
         }
@@ -173,11 +174,12 @@ export async function loginUser(username, password) {
         if (typeof closeAuthModal === 'function') closeAuthModal();
 
         await Swal.fire({
-            title: "С возвращением! 👋",
-            text: "Вы успешно вошли в аккаунт",
-            icon: "success",
-            timer: 1500,
-            showConfirmButton: false
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: 'Вы вошли в аккаунт',
+            showConfirmButton: false,
+            timer: 1600
         });
 
         // Бесшовная перезагрузка страницы для обновления сессии

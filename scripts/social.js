@@ -63,8 +63,21 @@ async function loadMyBookmarks(user) {
 }
 
 // Обновляет подписи на всех кнопках-закладках, которые есть на странице:
-//  - кнопки «🔖 В закладки» на карточках постов;
-//  - большая кнопка на странице статьи (#artBookmark).
+//  - пилюли «В закладки» на карточках постов (иконка + подпись);
+//  - кнопка на странице статьи (#artBookmark).
+// Если внутри кнопки есть .bookmark-btn-label, меняем только подпись —
+// иконка и разметка пилюли не затираются.
+function setBookmarkLabel(btn, inBookmarks) {
+    const label = btn.querySelector('.bookmark-btn-label');
+    if (label) {
+        label.textContent = inBookmarks ? 'В закладках' : 'В закладки';
+    } else {
+        btn.innerText = inBookmarks ? '🔖 В закладках' : '🔖 В закладки';
+    }
+    btn.classList.toggle('in-bookmarks', inBookmarks);
+    btn.title = inBookmarks ? 'Убрать из закладок' : 'Сохранить в закладки';
+}
+
 window.hydrateBookmarkButtons = function () {
     const saved = window.bookmarksLoaded && window.myBookmarkIds.length > 0;
 
@@ -72,18 +85,13 @@ window.hydrateBookmarkButtons = function () {
     document.querySelectorAll('.bookmark-btn').forEach(btn => {
         const postId = btn.getAttribute('data-post-id');
         if (!postId) return;
-        const inBookmarks = window.myBookmarkIds.includes(postId);
-        btn.innerText = inBookmarks ? '🔖 В закладках' : '🔖 В закладки';
-        btn.classList.toggle('in-bookmarks', inBookmarks);
-        btn.title = inBookmarks ? 'Убрать из закладок' : 'Сохранить в закладки';
+        setBookmarkLabel(btn, window.myBookmarkIds.includes(postId));
     });
 
     // Кнопка на странице статьи
     const artBtn = document.getElementById('artBookmark');
     if (artBtn && window.currentArticleId) {
-        const inBookmarks = window.myBookmarkIds.includes(window.currentArticleId);
-        artBtn.innerText = inBookmarks ? '🔖 В закладках' : '🔖 В закладки';
-        artBtn.classList.toggle('in-bookmarks', inBookmarks);
+        setBookmarkLabel(artBtn, window.myBookmarkIds.includes(window.currentArticleId));
         artBtn.style.display = '';
     }
 };
@@ -111,7 +119,7 @@ window.toggleBookmark = async function (postId) {
 
     // Мгновенный отклик: меняем кнопку и тост сразу
     setLocalState(!wasBookmarked);
-    socialToast(!wasBookmarked ? 'Сохранено в закладки 🔖' : 'Убрано из закладок', !wasBookmarked ? 'success' : 'info');
+    socialToast(!wasBookmarked ? 'Сохранено в закладки' : 'Убрано из закладок', !wasBookmarked ? 'success' : 'info');
 
     try {
         const result = await toggleBookmarkOnServer(postId);
@@ -173,7 +181,7 @@ window.toggleFollow = async function (targetUserId) {
         invalidateUserPageCache(targetUserId);
 
         if (result.following) {
-            socialToast('Вы подписались ✅');
+            socialToast('Вы подписались');
         } else {
             socialToast('Вы отписались', 'info');
         }
