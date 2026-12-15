@@ -162,8 +162,8 @@ async function initUserPage() {
     }
 
     document.title = notFound
-        ? 'Профиль не найден | iPosters'
-        : `${userName || 'Аноним'} | iPosters`;
+        ? 'Профиль не найден | iPosting'
+        : `${userName || 'Аноним'} | iPosting`;
 
     // Дата появления на сайте: profiles.created_at или самый ранний пост
     const sinceDate = profileRow?.created_at ||

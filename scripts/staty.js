@@ -28,12 +28,12 @@ window.openCreateModal = async function () {
     // user.user_metadata валило модалку создания поста с TypeError
     const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
     await Swal.fire({
-        title: 'Новая статья',
+        title: 'Новый пост',
         width: 'min(920px, 94vw)',
         html: `
         <div class="swal-editor">
             <input type="text" id="postImage" placeholder="Ссылка на обложку (URL)">
-            <input type="text" id="postTitle" placeholder="Заголовок статьи">
+            <input type="text" id="postTitle" placeholder="Заголовок поста">
             <div class="swal-editor__toolbar">
                 <button type="button" id="btn-bold" class="swal-editor__tool swal-editor__tool--bold" onclick="window.formatDoc('bold')" title="Жирный">Ж</button>
                 <select id="select-size" class="swal-editor__tool" onchange="window.formatDoc('fontSize', this.value)" title="Размер текста">
@@ -45,7 +45,7 @@ window.openCreateModal = async function () {
                 <button type="button" class="swal-editor__tool" onclick="document.getElementById('fileInput').click()">Фото</button>
                 <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
             </div>
-            <div id="postInput" class="swal-editor__area" contenteditable="true" data-placeholder="Текст статьи..."></div>
+            <div id="postInput" class="swal-editor__area" contenteditable="true" data-placeholder="Текст поста..."></div>
             <p class="swal-editor__hint">Выделите текст и нажмите «Ж», чтобы сделать его жирным. Фото загружаются кнопкой на панели инструментов.</p>
         </div>
         `,
@@ -158,12 +158,12 @@ window.openEditModal = async function (id) {
     const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
     // 3. Открываем твой стеклянный интерфейс
     const { value: formValues } = await Swal.fire({
-        title: 'Редактирование статьи',
+        title: 'Редактирование поста',
         width: 'min(920px, 94vw)',
         html: `
             <div class="swal-editor">
                 <input type="text" id="postImage" placeholder="Ссылка на обложку (URL)" value="${escapeHtml(oldImage || '')}">
-                <input type="text" id="postTitle" placeholder="Заголовок статьи" value="${escapeHtml(oldTitle)}">
+                <input type="text" id="postTitle" placeholder="Заголовок поста" value="${escapeHtml(oldTitle)}">
                 <div class="swal-editor__toolbar">
                     <button type="button" id="btn-bold" class="swal-editor__tool swal-editor__tool--bold" onclick="window.formatDoc('bold')" title="Жирный">Ж</button>
                     <select id="select-size" class="swal-editor__tool" onchange="window.formatDoc('fontSize', this.value)" title="Размер текста">
@@ -175,7 +175,7 @@ window.openEditModal = async function (id) {
                     <button type="button" class="swal-editor__tool" onclick="document.getElementById('fileInput').click()">Фото</button>
                     <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
                 </div>
-                <div id="postInput" class="swal-editor__area" contenteditable="true" data-placeholder="Текст статьи..."></div>
+                <div id="postInput" class="swal-editor__area" contenteditable="true" data-placeholder="Текст поста..."></div>
                 <p class="swal-editor__hint">Выделите текст и нажмите «Ж», чтобы сделать его жирным. Фото загружаются кнопкой на панели инструментов.</p>
             </div>
         `,
@@ -400,7 +400,7 @@ function runSearch(el) {
 
 
     const term = input.value.toLowerCase().trim();
-    console.log("🔍 Ищем на iPosters:", term);
+    // console.log("🔍 Ищем на iPosting:", term);
     if (filters) {
         filters.style.display = term === "" ? "block" : "none";
     }
@@ -414,7 +414,7 @@ function runSearch(el) {
         (post.text && post.text.toLowerCase().includes(term))
     );
 
-    console.log("✅ Найдено статей:", filtered.length);
+    console.log("✅ Найдено постов:", filtered.length);
 
     grid.innerHTML = '';
 
@@ -668,7 +668,7 @@ window.sharePost = async function (postId) {
     if (navigator.share && isTouchDevice) {
         try {
             await navigator.share({
-                title: 'Посмотри этот пост на iPosters!',
+                title: 'Посмотри этот пост на iPosting!',
                 url: postUrl
             });
         } catch (err) { console.log('Отмена отправки'); }
@@ -823,7 +823,7 @@ window.checkAdminProfile = async function () {
         // =========================================================================
         if (!unapprovedPosts || unapprovedPosts.length === 0) {
             artBadge.style.display = 'none';
-            articlesList.innerHTML = '<p class="mod-empty">Новых статей нет — очередь пуста.</p>';
+            articlesList.innerHTML = '<p class="mod-empty">Новых постов нет — очередь пуста.</p>';
         } else {
             artBadge.style.display = 'inline-block';
             artBadge.innerText = unapprovedPosts.length;
@@ -884,7 +884,7 @@ window.checkAdminProfile = async function () {
             if (!uniquePostsMap[c.post_id]) {
                 uniquePostsMap[c.post_id] = {
                     id: c.post_id,
-                    title: c.post_title || `Статья ID: ${c.post_id.slice(0, 8)}...`,
+                    title: c.post_title || `Пост ID: ${c.post_id.slice(0, 8)}...`,
                     excerpt: window.htmlToPlain(c.content || c.text || '').slice(0, 120),
                     count: 0
                 };
@@ -923,12 +923,12 @@ window.executePostAction = async function (action, postId) {
                 method: 'PATCH',
                 headers: { 'Authorization': `Bearer ${session.access_token}` }
             });
-            if (!response.ok) throw new Error("Сервер не одобрил статью");
+            if (!response.ok) throw new Error("Сервер не одобрил пост");
             Swal.fire({
                 toast: true,
                 position: 'top-end',
                 icon: 'success',
-                title: 'Статья опубликована',
+                title: 'Пост опубликован!',
                 showConfirmButton: false,
                 timer: 2200
             });
@@ -939,7 +939,7 @@ window.executePostAction = async function (action, postId) {
                 toast: true,
                 position: 'top-end',
                 icon: 'success',
-                title: 'Статья удалена',
+                title: 'Пост удален',
                 showConfirmButton: false,
                 timer: 2200
             });
@@ -947,7 +947,7 @@ window.executePostAction = async function (action, postId) {
 
         window.checkAdminProfile(); // Мгновенный ререндер интерфейса
     } catch (err) {
-        Swal.fire("Ошибка действия над статьей", err.message, "error");
+        Swal.fire("Ошибка действия над постом", err.message, "error");
     }
 };
 

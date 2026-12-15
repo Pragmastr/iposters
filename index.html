@@ -5,8 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="yandex-verification" content="1adc50d897d55d64" />
-  <meta name="description" content="iPosters — современная платформа для публикации постов. Войти. Зарегистрироваться. Написать пост.">
-  <title>iPosters | Посты по миру</title>
+  <meta name="description" content="iPosting — современная платформа для публикации постов. Войти. Зарегистрироваться. Написать пост.">
+  <title>iPosting | Посты по миру</title>
   <meta http-equiv="Content-Security-Policy" content="
   img-src 'self' data: blob: https: http:;
   connect-src 'self'
@@ -89,14 +89,14 @@ wss://mc.webvisor.org
     <div class="hed">
 
       <a class="logo" href="index.html">
-        <img src="img/icon-512.png" alt="Логотип iPosters" width="36" height="36">
-        <span class="logo-text"><span class="logo-neon">i</span>Posters</span>
+        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
       </a>
 
       <!-- Десктопный поиск -->
       <div class="search-container">
         <div class="search-box" id="desktopSearchBox">
-          <input type="search" id="desktopSearchInput" class="search-input-with-icon" placeholder="Поиск на iPosters..."
+          <input type="search" id="desktopSearchInput" class="search-input-with-icon" placeholder="Поиск на iPosting..."
             oninput="runSearch(this)">
         </div>
       </div>
@@ -106,9 +106,11 @@ wss://mc.webvisor.org
         <div class="tag-filters" id="tag">
           <span class="filters-label">ФИЛЬТР:</span>
           <button class="filter-btn active" onclick="filterByTag('Все', this)">Все</button>
-          <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
           <button class="filter-btn" onclick="filterByTag('Еда', this)">Еда</button>
           <button class="filter-btn" onclick="filterByTag('Интернет', this)">Интернет</button>
+          <button class="filter-btn" onclick="filterByTag('Искусство', this)">Искусство</button>
+          <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
+          <button class="filter-btn" onclick="filterByTag('Спорт', this)">Спорт</button>
           <button class="filter-btn" onclick="filterByTag('Технологии', this)">Технологии</button>
         </div>
 
@@ -180,7 +182,7 @@ wss://mc.webvisor.org
        Важно: они ВНЕ шапки — у шапки transform/backdrop-filter,
        и fixed-потомки позиционировались бы относительно шапки. -->
   <div class="search-dropdown" id="mobileSearchBox" style="display: none;">
-    <input type="search" id="mobileSearchInput" class="search-input-mob" placeholder="Поиск на iPosters..."
+    <input type="search" id="mobileSearchInput" class="search-input-mob" placeholder="Поиск на iPosting..."
       oninput="runSearch(this)">
   </div>
 
@@ -188,9 +190,11 @@ wss://mc.webvisor.org
     <div class="filt">
       <span class="filters-label">Фильтр по тегу</span>
       <button class="filter-btn active" onclick="filterByTag('Все', this)">Все</button>
-      <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
       <button class="filter-btn" onclick="filterByTag('Еда', this)">Еда</button>
       <button class="filter-btn" onclick="filterByTag('Интернет', this)">Интернет</button>
+      <button class="filter-btn" onclick="filterByTag('Искусство', this)">Искусство</button>
+      <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
+      <button class="filter-btn" onclick="filterByTag('Спорт', this)">Спорт</button>
       <button class="filter-btn" onclick="filterByTag('Технологии', this)">Технологии</button>
     </div>
   </div>
@@ -226,7 +230,7 @@ wss://mc.webvisor.org
       <div class="glass-card create-bar" id="create-bar" style="display: none;">
         <span class="create-bar__avatar" id="create-bar-avatar">+</span>
         <button type="button" class="create-bar__field" onclick="if (window.openCreateModal) openCreateModal()">
-          Поделитесь статьёй, новостью или идеей…
+          Поделитесь постом, новостью или идеей…
         </button>
         <button type="button" class="create-bar__btn" onclick="if (window.openCreateModal) openCreateModal()">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
@@ -265,7 +269,7 @@ wss://mc.webvisor.org
         <div class="stats-grid">
           <div class="stat-item">
             <span class="stat-value" id="stat-posts">0</span>
-            <span class="stat-label">Статей</span>
+            <span class="stat-label">Постов</span>
           </div>
           <div class="stat-item">
             <span class="stat-value" id="stat-likes">0</span>
@@ -317,10 +321,10 @@ wss://mc.webvisor.org
   <!-- ==================== МОДАЛКА РЕДАКТИРОВАНИЯ СТАТЬИ ==================== -->
   <div id="edit-modal">
     <div class="edit-modal-card">
-      <h3>Редактировать статью</h3>
+      <h3>Редактировать пост</h3>
       <input type="text" id="editImage" placeholder="Ссылка на картинку (URL)">
       <input type="text" id="editTitle" placeholder="Заголовок">
-      <textarea id="editText" rows="6" placeholder="Текст статьи"></textarea>
+      <textarea id="editText" rows="6" placeholder="Текст поста"></textarea>
       <div class="edit-modal-actions">
         <button type="button" class="btn-ghost" onclick="closeEditModal()">Отмена</button>
         <button type="button" class="btn-primary" onclick="saveChanges()">Сохранить</button>
@@ -330,8 +334,8 @@ wss://mc.webvisor.org
 
   <!-- ==================== ФУТЕР ==================== -->
   <footer class="footer">
-    <p>&copy; 2026 iPosters.</p>
-    <a class="footer-cta" href="/documentation">Документация</a>
+    <p>&copy; 2026 iPosting.</p>
+    <a class="footer-cta" href="/documentation.html">Документация</a>
   </footer>
 
   <!-- ==================== COOKIE-УВЕДОМЛЕНИЕ ==================== -->

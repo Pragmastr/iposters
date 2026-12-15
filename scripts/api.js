@@ -1,5 +1,5 @@
 // ============================================================================
-// iPosters — единый API-клиент (замена прямых запросов к Supabase).
+// iPosting — единый API-клиент (замена прямых запросов к Supabase).
 //
 // Браузер больше НИКОГДА не обращается к Supabase напрямую: ключи,
 // RLS-политики и правила доступа остались на бэкенде pro-info-api (Render).
@@ -143,7 +143,7 @@ export function sanitizeArticleHtml(html) {
 }
 
 // Ключ в localStorage, где лежит текущая сессия
-const STORAGE_KEY = 'iposters_session';
+const STORAGE_KEY = 'iposting_session';
 
 // ---------------------------------------------------------------------------
 // ХРАНИЛИЩЕ СЕССИИ
@@ -501,7 +501,7 @@ export async function fetchMyStats() {
 // Удалить статью (свою; админ kapibara — любую)
 export async function deletePostOnServer(postId) {
     const r = await apiFetch('/api/posts/delete', { method: 'POST', body: { postId }, auth: true });
-    if (!r.ok) throw new Error(r.data?.error || 'Не удалось удалить статью');
+    if (!r.ok) throw new Error(r.data?.error || 'Не удалось удалить пост');
     // 🚀 Статьи больше нет — локальные кэши ленты и страниц аккаунтов
     // больше не имеют права показывать её. Без этого удалённая статья
     // могла «висеть» на главной ещё целую минуту.
@@ -528,7 +528,7 @@ export async function saveArticleChanges({ id = null, title, text, image }) {
         body: { id, title, text, image },
         auth: true
     });
-    if (!r.ok) throw new Error(r.data?.error || 'Не удалось сохранить статью');
+    if (!r.ok) throw new Error(r.data?.error || 'Не удалось сохранить пост');
     // 🚀 Статья изменена — сбрасываем локальные кэши, чтобы в ленте и
     // профилях не показывалась старая версия
     invalidatePostsCache();
@@ -562,7 +562,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) ping
 setInterval(pingBackend, 13 * 60 * 1000); // каждые 13 минут — раньше 15-минутного сна Render
 
 // --- 2. SWR-КЭШ ЛЕНТЫ ПОСТОВ (stale-while-revalidate) ----------------------
-const POSTS_CACHE_KEY = 'iposters_cache_posts_v2';
+const POSTS_CACHE_KEY = 'iposting_cache_posts_v2';
 const POSTS_FRESH_MS = 60 * 1000;       // моложе минуты — сеть можно не дёргать
 const POSTS_STALE_MS = 10 * 60 * 1000;  // старше 10 минут — считаем протухшим
 
@@ -654,7 +654,7 @@ export async function fetchApprovedPosts({ onRefresh = null } = {}) {
 const USER_PAGE_TTL_MS = 60 * 1000;
 const userPageInflight = new Map();
 
-function userPageCacheKey(userId) { return `iposters_up_${userId}`; }
+function userPageCacheKey(userId) { return `iposting_up_${userId}`; }
 
 function readUserPageCache(userId) {
     try {
@@ -678,7 +678,7 @@ export function invalidateUserPageCache(userId) {
 export function invalidateAllUserPageCaches() {
     try {
         Object.keys(sessionStorage)
-            .filter(key => key.indexOf('iposters_up_') === 0)
+            .filter(key => key.indexOf('iposting_up_') === 0)
             .forEach(key => sessionStorage.removeItem(key));
     } catch (e) { /* ignore */ }
     userPageInflight.clear();

@@ -14,7 +14,7 @@ export async function renderFilteredPosts(postsToRender, append = false) {
             <div class="empty-state">
                 <span class="empty-state__icon">🗂️</span>
                 <span class="empty-state__title">В этой категории пока пусто</span>
-                <span class="empty-state__text">Статей с таким тегом ещё нет — загляните позже.</span>
+                <span class="empty-state__text">Постов с таким тегом ещё нет — загляните позже.</span>
             </div>
         `;
         if (loadMoreContainer) loadMoreContainer.style.display = 'none';
@@ -270,7 +270,7 @@ export async function loadFullArticle() {
         document.getElementById('artTitle').innerText = article.title || '';
         document.getElementById('artText').innerHTML = sanitizeArticleHtml(article.text).replace(/\n/g, '<br>');
         const arti = document.getElementById('arti');
-        if (arti) arti.textContent = `${article.title || ''} | iPosters`;
+        if (arti) arti.textContent = `${article.title || ''} | iPosting`;
 
         const likesSpan = document.getElementById('artLikes');
         if (likesSpan) likesSpan.innerText = article.real_likes;
@@ -344,7 +344,7 @@ export async function loadFullArticle() {
                         Редактировать
                     </button>
                     <button type="button" class="btn-pill btn-pill--danger" onclick="deletePost('${id}')">
-                        Удалить статью
+                        Удалить пост
                     </button>
                     <p id="read-time" style="display: none;"></p>
                 </div>
@@ -355,7 +355,7 @@ export async function loadFullArticle() {
         }
 
     } catch (err) {
-        console.error('Ошибка загрузки статьи:', err.message);
+        console.error('Ошибка загрузки поста:', err.message);
     }
 }
 window.loadFullArticle = loadFullArticle
@@ -381,7 +381,7 @@ export async function loadMyArticles() {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
 
-        // 3. Сохраняем данные во внутренние массивы платформы iPosters
+        // 3. Сохраняем данные во внутренние массивы платформы iPosting
         window.displayedCount = data.length;
         window.allPostsData = data;
 
@@ -395,7 +395,7 @@ export async function loadMyArticles() {
             window.updateProfileHeadStats(data);
         }
     } catch (err) {
-        console.error("Ошибка загрузки моих статей в профиле:", err.message);
+        console.error("Ошибка загрузки моих постов в профиле:", err.message);
     }
 }
 window.loadMyArticles = loadMyArticles
@@ -496,7 +496,7 @@ export async function publishPost(data) {
     if (!title || !text) {
         return Swal.fire({
             title: "Пустые поля",
-            text: "Заполните заголовок и текст статьи.",
+            text: "Заполните заголовок и текст поста.",
             icon: "warning",
             confirmButtonColor: "#f59e0b"
         });
@@ -538,7 +538,7 @@ export async function publishPost(data) {
         // Если это создание новой статьи - честно пишем, что она улетела на проверку к Капибаре!
         if (isEdit) {
             await Swal.fire({
-                title: "Статья обновлена",
+                title: "Пост обновлен!",
                 icon: "success",
                 timer: 1200,
                 showConfirmButton: false
@@ -548,8 +548,8 @@ export async function publishPost(data) {
             // Новый пост уходит на модерацию и в общей лене не виден —
             // ведём автора в кабинет, где видны его статьи
             await Swal.fire({
-                title: "Статья отправлена",
-                text: "После проверки администратором она появится на главной странице.",
+                title: "Пост отправлен!",
+                text: "После проверки администратором он появится на главной странице.",
                 icon: "success",
                 confirmButtonText: "Хорошо",
                 confirmButtonColor: "#0ea5e9"
@@ -565,16 +565,16 @@ window.publishPost = publishPost;
 
 window.deletePost = async function (postId) {
     // 1. Проверяем, что ID вообще пришел
-    console.log("Пытаемся удалить статью с ID:", postId);
+    console.log("Пытаемся удалить пост с ID:", postId);
 
     if (!postId || postId === "undefined" || postId === "null") {
-        console.error("Ошибка: ID статьи пустой или некорректный!");
-        return Swal.fire("Ошибка", "Не удалось определить ID статьи для удаления", "error");
+        console.error("Ошибка: ID поста пустой или некорректный!");
+        return Swal.fire("Ошибка", "Не удалось определить ID поста для удаления", "error");
     }
 
     const result = await Swal.fire({
-        title: "Удалить статью?",
-        text: "Статья будет удалена навсегда.",
+        title: "Удалить пост?",
+        text: "Пост будет удален навсегда.",
         icon: "warning",
         showCancelButton: true,
         confirmButtonColor: "#ef4444",
@@ -590,7 +590,7 @@ window.deletePost = async function (postId) {
             await deletePostOnServer(postId);
 
             await Swal.fire({
-                title: "Статья удалена",
+                title: "Пост удален",
                 icon: "success",
                 timer: 1200,
                 showConfirmButton: false
@@ -604,7 +604,7 @@ window.deletePost = async function (postId) {
             }
         } catch (err) {
             Swal.fire("Ошибка", err.message || "Ошибка на стороне базы данных", "error");
-            console.error("Ошибка удаления статьи:", err);
+            console.error("Ошибка удаления поста:", err);
         }
     }
 }

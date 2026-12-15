@@ -65,7 +65,7 @@ function handleSearch(event) {
         post.title.toLowerCase().includes(term) ||
         post.text.toLowerCase().includes(term)
     );
-    console.log("Найдено статей:", filtered.length); // Проверка в консоли
+    console.log("Найдено постов:", filtered.length); // Проверка в консоли
     // 3. Вызываем твою функцию отрисовки
     if (typeof window.renderFilteredPosts === 'function') {
         window.renderFilteredPosts(filtered, false);
@@ -262,11 +262,11 @@ export async function checkUserProfile() {
         const d = new Date(user.created_at);
         const MONTHS_RU = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
             'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-        if (!isNaN(d)) pfSince.innerText = `На iPosters с ${MONTHS_RU[d.getMonth()]} ${d.getFullYear()}`;
+        if (!isNaN(d)) pfSince.innerText = `На iPosting с ${MONTHS_RU[d.getMonth()]} ${d.getFullYear()}`;
     }
     if (prof) {
 
-        prof.innerText = `${username} • Профиль | iPosters`; // Получится: "ivan | Профиль"
+        prof.innerText = `${username} • Профиль | iPosting`; // Получится: "ivan | Профиль"
     }
     // Загружаем только статьи этого пользователя
     if (typeof loadMyArticles === 'function') {
@@ -326,7 +326,7 @@ window.deleteMyAccount = async function () {
     const username = user.user_metadata?.display_name || user.user_metadata?.name || user.email.split('@')[0] || 'Аноним';
     const result = await Swal.fire({
         title: "Удалить аккаунт?",
-        text: `Профиль «${username}» и все ваши статьи будут удалены навсегда.`,
+        text: `Профиль «${username}» и все ваши посты будут удалены навсегда.`,
         icon: "warning",
         showCancelButton: true,
         confirmButtonColor: "#ef4444",
@@ -415,7 +415,7 @@ window.saveChanges = async function () {
 
     // 1. Проверяем наличие ID
     if (!window.currentEditId) {
-        return Swal.fire("Ошибка", "ID статьи не найден", "error");
+        return Swal.fire("Ошибка", "ID поста не найден", "error");
     }
 
     if (!newTitle || !newText) {
