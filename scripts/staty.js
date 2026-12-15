@@ -409,6 +409,21 @@ function runSearch(el) {
         return;
     }
 
+    // ФИЛЬТР КАТЕГОРИЙ + ПОИСК: раньше при очистке строки поиска лента
+    // сбрасывалась на ВСЕ посты, даже если была выбрана категория —
+    // активная пилюля продолжала висеть поверх полной ленты и путала.
+    // Теперь пустая строка возвращает пользователя к выбранной категории.
+    if (term === "" && typeof window.applyCategoryFilter === "function") {
+        window.applyCategoryFilter(window.getCurrentCategory());
+        if (result) {
+            result.innerHTML = "Мои посты";
+        }
+        if (stats) {
+            stats.innerHTML = "";
+        }
+        return;
+    }
+
     const filtered = window.allPostsData.filter(post =>
         (post.title && post.title.toLowerCase().includes(term)) ||
         (post.text && post.text.toLowerCase().includes(term))

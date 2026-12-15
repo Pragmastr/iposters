@@ -1,33 +1,18 @@
 import { renderFilteredPosts } from './posts.js';
+import {
+    getAutoCategory,
+    getPostCategory,
+    getCurrentCategory,
+    applyCategoryFilter
+} from './categories.js';
+
+// Категории больше не ищутся подстроками здесь — умный движок
+// (границы слов, исключения, весовой скоринг) живёт в categories.js.
+// getAutoCategory реэкспортируется для старых вызовов (posts.js).
+
+export { getAutoCategory };
 
 
-
-
-// ФУНКЦИЯ КОТОРАЯ СОДЕРЖИТ СЛОВА ПО КОТОРЫМ РАСПРЕДЕЛЯЮТСЯ СТАТЬИ ПО ТЭГАМ
-
-export function getAutoCategory(title, text = '') {
-    const source = (title + ' ' + text).toLowerCase().trim();
-    if (!source) return 'Инфо';
-
-    const keywordsMap = {
-        'Интернет': ['интерн', 'брауз', 'веб', 'сайт', 'веб страница', 'мессен'],
-        'Технологии': ['технологии', 'сервер', 'робот', 'прогрес', 'искуственный интеллект', 'язык'],
-        'Природа': ['капибар', 'животн', 'кот', 'пес', 'лес', 'природ', 'море', 'птиц', 'эко', 'океан', 'орнитол', 'амадин', 'гульд', 'самка', 'муравь', 'яйц', 'матк', 'джунгли', 'насеком'],
-        'Искусство': ['рисовани', 'нарисовать','картина','поделка','цвет',],
-        // 'Жи+': ['школ', 'жизнь', 'день', 'учеба', 'хобби', 'отдых', 'мысли', 'совет', 'урок'],
-        'Еда': ['гот', 'пригот', 'ед', 'печен', 'рецепт', 'кухня', 'пицца', 'бургер', 'вкусн', 'завтрак']
-        // 'Нейро': ['нейро', 'ai', 'ии', 'gpt', 'бот', 'чат', 'midjourney', 'генерация']
-    };
-
-    // 3. ПОИСК: Проверяем супер-строку по всем ключевым словам
-    for (let category in keywordsMap) {
-        if (keywordsMap[category].some(word => source.includes(word))) {
-            return category;
-        }
-    }
-
-    return 'Инфо';
-}
 
 // -------------------------------------------------------------------------
 // ФУНКЦИЯ ДЛЯ ГЛАВНОЙ, ОНА ПОКАЗЫВАЕТ ПЛАШКИ СО ВРЕМЕНЕМ ДЛЯ ЧТЕНИЯ РЯДОМ С КАРТОЧКАМИ 
@@ -62,18 +47,20 @@ export function loadMore() {
     const start = window.displayedCount;
     window.displayedCount += 8; // Прибавляем 8
     const end = window.displayedCount;
-    // Чтобы кнопка работала с учетом фильтра, нам нужно знать, какой тег сейчас выбран
-    const activeBtn = document.querySelector('.filter-btn.active');
-    const currentTag = activeBtn ? activeBtn.innerText.replace('#', '') : 'Все';
 
-    // ФИКС: раньше был «голый» allPostsData — из модуля он разрешается только
-    // через window, явно пишем window.allPostsData, чтобы не ловить ReferenceError
+    // 🗂 ФИКС СТАРОГО БАГА: раньше «Показать еще» дофильтровывало посты
+    // ПО ОДНОМУ ЗАГОЛОВКУ (без текста), а сам фильтр — по заголовку
+    // и тексту. Из-за расхождения вторая порция могла досыпать посты
+    // чужой категории. Теперь и фильтр, и кнопка работают через один
+    // и тот же кэшированный движок getPostCategory.
+    const currentTag = getCurrentCategory();
+
     const allData = window.allPostsData || [];
 
     // Фильтруем данные заново и рисуем новую порцию
     const filtered = (currentTag === 'Все')
         ? allData
-        : allData.filter(post => getAutoCategory(post.title) === currentTag);
+        : allData.filter(post => getPostCategory(post) === currentTag);
     window.currentFilteredCount = filtered.length;
     const nextChunk = filtered.slice(start, end);
     renderFilteredPosts(nextChunk, true);
@@ -89,38 +76,13 @@ function filterByTag(tag, button) {
         top: 0,
         behavior: 'smooth' // Сделает прокрутку плавной и кайфовой
     });
-    // 1. Сбрасываем счетчик, чтобы снова видеть первые 8 постов
-    // ФИКС: раньше было «голое» присваивание displayedCount = 8 —
-    // в строгом режиме модуля это падает с ReferenceError,
-    // если глобальную переменную ещё никто не создал
-    window.displayedCount = 8;
 
-
-    document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-    button.classList.add('active');
-
-    // Мобильная шторка фильтров: после выбора тега закрываем её,
-    // чтобы панель не висела поверх ленты
-    const filtSheet = document.querySelector('.filt');
-    if (filtSheet) filtSheet.classList.remove('active');
-
-    // Очищаем пришедший тег от решетки (на всякий случай)
-    const target = tag.replace('#', '').trim();
-
-    // ФИКС: читаем посты явно из window (см. комментарий в loadMore)
-    const allData = window.allPostsData || [];
-
-    // 3. Логика выбора: передаем И заголовок, И текст
-    const filtered = (target === 'Все')
-        ? allData
-        : allData.filter(post => {
-            // ВАЖНО: передаем два аргумента в getAutoCategory
-            const category = getAutoCategory(post.title, post.text).trim();
-            return category === target;
-        });
-
-    // 4. Отрисовываем результат (false - чтобы стереть старое и нарисовать новое)
-    renderFilteredPosts(filtered, false);
+    // 🗂 Вся логика (подсветка пилюль, кэш, подсчёт, отрисовка,
+    // запоминание выбора) — в categories.js → applyCategoryFilter.
+    // Аргумент button больше не нужен: активная пилюля находится
+    // по атрибуту data-cat, поэтому фильтр можно вызывать и из
+    // кликабельной плашки категории на карточке поста.
+    applyCategoryFilter(tag);
 }
 window.filterByTag = filterByTag;
 

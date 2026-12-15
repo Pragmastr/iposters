@@ -1,5 +1,9 @@
 import { renderTrending } from './staty.js';
 import { getAutoCategory, calculateReadingTimeForCard } from './utils.js';
+// ПОДКЛЮЧАЕМ УМНЫЙ ФИЛЬТР КАТЕГОРИЙ: единый движок для ленты, «Показать ещё»
+// и плашек-категорий на карточках (внутри — кэш, поэтому повторные
+// вызовы на сотнях постов бесплатны)
+import { getPostCategory, refreshCategoryCounters, restoreCategoryFilter } from './categories.js';
 import { loadComments } from './comments.js';
 import { supabase, deletePostOnServer, fetchApprovedPosts, peekPostsCache, API_BASE, escapeHtml, sanitizeArticleHtml, invalidatePostsCache, invalidateAllUserPageCaches } from './api.js';
 import { likePost } from './reaction.js';
@@ -71,7 +75,9 @@ export async function renderFilteredPosts(postsToRender, append = false) {
         //             overflow: hidden; 
         //             background-color: #eee;">` : ''}
 
-        const category = getAutoCategory(post.title, post.text); // ТЕПЕРЬ ПЕРЕДАЕМ И ТЕКСТ!
+        // КАТЕГОРИЯ ЧЕРЕЗ ОБЩИЙ КЭШ ДВИЖКА — карточка, фильтр и счётчики
+        // всегда показывают одно значение для одного и того же поста.
+        const category = getPostCategory(post);
 
         // вызываем счетчик времени чтения
         const readingTime = calculateReadingTimeForCard(post.text);
@@ -84,7 +90,9 @@ export async function renderFilteredPosts(postsToRender, append = false) {
             <div class="post-head__main">
                 ${authorHtml}
                 <div class="post-head__meta">
-                    <span class="post-head__cat">${category}</span>
+                    <span class="post-head__cat post-head__cat--link" role="button" tabindex="0"
+                        title="Показать ещё посты категории «${category}»"
+                        onclick="window.filterByTag('${category}')">${category}</span>
                     <span class="post-head__dot"></span>
                     <span>${timeAgo}</span>
                     <span class="post-head__dot"></span>
@@ -219,15 +227,32 @@ export async function loadPosts() {
         const data = await fetchApprovedPosts({
             onRefresh: (fresh) => {
                 // Тихое обновление из фона: карточки НЕ перерисовываем, чтобы
-                // не сбивать активный фильтр и позицию скролла, но топ-3
-                // и общие счётчики главной становятся свежими.
+                // не сбивать активный фильтр и позицию скролла, но топ-3,
+                // общие счётчики и цифры категорий становятся свежими.
                 window.allPostsData = fresh;
                 renderTrending(fresh);
+                if (typeof refreshCategoryCounters === 'function') refreshCategoryCounters();
                 if (typeof updateHubStats === 'function') updateHubStats(fresh);
             }
         });
         window.allPostsData = data;
-        renderFilteredPosts(data);
+
+        // ЦИФРЫ НА ПИЛЮЛЯХ ФИЛЬТРА: сколько постов в каждой категории
+        if (typeof refreshCategoryCounters === 'function') refreshCategoryCounters();
+
+        // ВОССТАНОВЛЕНИЕ СОХРАНЁННОЙ КАТЕГОРИИ: если пользователь ушёл
+        // с сайта, выбрав «Природа», — вернувшись, он снова увидит
+        // «Природу», а не общую ленту. Отрисовка здесь же, второй раз
+        // ленту не рисуем.
+        const restored = (typeof restoreCategoryFilter === 'function')
+            ? restoreCategoryFilter()
+            : 'Все';
+        const listToDraw = (restored === 'Все')
+            ? data
+            : data.filter(p => getPostCategory(p) === restored);
+        window.currentFilteredCount = listToDraw.length;
+
+        renderFilteredPosts(listToDraw);
         renderTrending(data);
         // ФИКС СЧЁТЧИКОВ ГЛАВНОЙ: раньше здесь стоял
         // getElementById('.trending-box') — селектор с точкой внутри
@@ -382,12 +407,23 @@ export async function loadMyArticles() {
         if (!response.ok) throw new Error(data.error);
 
         // 3. Сохраняем данные во внутренние массивы платформы iPosting
-        window.displayedCount = data.length;
         window.allPostsData = data;
+
+        // ЦИФРЫ НА ПИЛЮЛЯХ + восстановление сохранённой категории:
+        // если пользователь выбрал «Природу» на главной, его личная
+        // лента в кабинете открывается сразу отфильтрованной так же
+        if (typeof refreshCategoryCounters === 'function') refreshCategoryCounters();
+        const restoredCat = (typeof restoreCategoryFilter === 'function')
+            ? restoreCategoryFilter()
+            : 'Все';
+        const myList = (restoredCat === 'Все')
+            ? data
+            : data.filter(p => getPostCategory(p) === restoredCat);
+        window.displayedCount = myList.length;
 
         // Запускаем отрисовку полнотекстовых постов со всеми лайками и просмотрами
         if (typeof renderFilteredPosts === 'function') {
-            renderFilteredPosts(data);
+            renderFilteredPosts(myList);
         }
 
         // Свежие цифры в шапку личного кабинета (посты/лайки/просмотры)

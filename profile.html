@@ -50,11 +50,14 @@
       <div class="filter">
         <div class="tag-filters" id="tag">
           <span class="filters-label">ФИЛЬТР:</span>
-          <button class="filter-btn active" onclick="filterByTag('Все', this)">Все</button>
-          <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
-          <button class="filter-btn" onclick="filterByTag('Еда', this)">Еда</button>
-          <button class="filter-btn" onclick="filterByTag('Интернет', this)">Интернет</button>
-          <button class="filter-btn" onclick="filterByTag('Технологии', this)">Технологии</button>
+          <button class="filter-btn active" data-cat="Все" onclick="filterByTag('Все')">Все</button>
+          <button class="filter-btn" data-cat="Еда" onclick="filterByTag('Еда')">Еда</button>
+          <button class="filter-btn" data-cat="Интернет" onclick="filterByTag('Интернет')">Интернет</button>
+          <button class="filter-btn" data-cat="Искусство" onclick="filterByTag('Искусство')">Искусство</button>
+          <button class="filter-btn" data-cat="Природа" onclick="filterByTag('Природа')">Природа</button>
+          <button class="filter-btn" data-cat="Спорт" onclick="filterByTag('Спорт')">Спорт</button>
+          <button class="filter-btn" data-cat="Технологии" onclick="filterByTag('Технологии')">Технологии</button>
+          <button class="filter-btn" data-cat="Инфо" onclick="filterByTag('Инфо')">Инфо</button>
         </div>
 
       </div>
@@ -125,12 +128,15 @@
 
   <div class="filt-adap">
     <div class="filt">
-      <span class="filters-label">Фильтр по тегу</span>
-      <button class="filter-btn active" onclick="filterByTag('Все', this)">Все</button>
-      <button class="filter-btn" onclick="filterByTag('Природа', this)">Природа</button>
-      <button class="filter-btn" onclick="filterByTag('Еда', this)">Еда</button>
-      <button class="filter-btn" onclick="filterByTag('Интернет', this)">Интернет</button>
-      <button class="filter-btn" onclick="filterByTag('Технологии', this)">Технологии</button>
+      <span class="filters-label">Фильтр по категории</span>
+      <button class="filter-btn active" data-cat="Все" onclick="filterByTag('Все')">Все</button>
+      <button class="filter-btn" data-cat="Еда" onclick="filterByTag('Еда')">Еда</button>
+      <button class="filter-btn" data-cat="Интернет" onclick="filterByTag('Интернет')">Интернет</button>
+      <button class="filter-btn" data-cat="Искусство" onclick="filterByTag('Искусство')">Искусство</button>
+      <button class="filter-btn" data-cat="Природа" onclick="filterByTag('Природа')">Природа</button>
+      <button class="filter-btn" data-cat="Спорт" onclick="filterByTag('Спорт')">Спорт</button>
+      <button class="filter-btn" data-cat="Технологии" onclick="filterByTag('Технологии')">Технологии</button>
+      <button class="filter-btn" data-cat="Инфо" onclick="filterByTag('Инфо')">Инфо</button>
     </div>
   </div>
 

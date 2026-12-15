@@ -74,6 +74,13 @@ window.switchProfileTab = async function (tab) {
         btn.classList.toggle('active', btn.getAttribute('data-profile-tab') === tab);
     });
 
+    // Вкладки «Закладки» и «Подписки» — подборки из всех категорий:
+    // если раньше была выбрана категория, сбрасываем её в «Все», чтобы
+    // сохранённые посты не пропадали молча из-за невидимого фильтра
+    if (tab !== 'posts' && typeof window.resetCategoryFilter === 'function') {
+        window.resetCategoryFilter();
+    }
+
     // Заголовок раздела
     const heading = document.getElementById('result');
     if (heading) {
@@ -157,6 +164,8 @@ async function renderBookmarksTab(me) {
     // Обычная лента сохранённых постов: лайки и комменты работают
     window.allPostsData = savedPosts;
     window.displayedCount = savedPosts.length;
+    // Цифры на пилюлях категорий покажут состав закладок по темам
+    if (typeof window.refreshCategoryCounters === 'function') window.refreshCategoryCounters();
     // Дожидаемся отрисовки: она затирает сетку, поэтому плашку о скрытых
     // закладках вставляем только после неё
     await window.renderFilteredPosts(savedPosts);
@@ -234,6 +243,8 @@ async function renderFollowsTab(me) {
     if (feedPosts.length > 0) {
         window.allPostsData = feedPosts;
         window.displayedCount = feedPosts.length;
+        // Цифры на пилюлях категорий покажут состав ленты подписок
+        if (typeof window.refreshCategoryCounters === 'function') window.refreshCategoryCounters();
         // Дожидаемся отрисовку ленты: grid.innerHTML внутри неё затирает
         // всё содержимое, поэтому список людей вставляем строго ПОСЛЕ
         await window.renderFilteredPosts(feedPosts);

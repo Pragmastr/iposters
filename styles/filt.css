@@ -134,3 +134,63 @@
         font-size: 13px;
     }
 }
+/* ============================================================
+   УМНЫЙ ФИЛЬТР КАТЕГОРИЙ: бейджи-счётчики на пилюлях
+   ============================================================ */
+
+/* Цифра внутри пилюли: сколько постов в категории.
+   Движок categories.js создаёт span.filter-count сам при
+   первом обновлении счётчиков после загрузки ленты. */
+.filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.filter-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(100, 116, 139, 0.14);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    color: inherit;
+    letter-spacing: 0;
+    transition: background 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+        color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* На активной пилюле счётчик подсвечен полупрозрачным белым */
+.filter-btn.active .filter-count {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+
+/* Категория без постов приглушена — сразу видно, что там пусто,
+   но клик работает и честно показывает пустое состояние */
+.filter-btn--empty:not(.active) {
+    opacity: 0.45;
+}
+
+.filter-btn--empty:not(.active) .filter-count {
+    background: rgba(100, 116, 139, 0.08);
+}
+
+/* ============================================================
+   КЛИКАБЕЛЬНАЯ ПЛАШКА КАТЕГОРИИ НА КАРТОЧКЕ ПОСТА
+   (клик открывает ленту этой категории)
+   ============================================================ */
+.post-head__cat--link {
+    cursor: pointer;
+    transition: color 0.2s ease, background 0.2s ease;
+}
+
+.post-head__cat--link:hover {
+    color: var(--accent-deep, #0284c7);
+    text-decoration: underline;
+}
