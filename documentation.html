@@ -6,8 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>iPosting | Документация</title>
 
+  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
+  <script>
+    try {
+      if (localStorage.getItem('iposting_theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    } catch (e) { /* приватный режим */ }
+  </script>
+
   <link rel="stylesheet" href="/styles/main.css">
   <link rel="stylesheet" href="/styles/documentashion.css">
+  <link rel="stylesheet" href="/styles/theme-dark.css">
   <link rel="stylesheet" href="/styles/burger.css">
   <link rel="stylesheet" href="/styles/sign_in.css">
   <link rel="stylesheet" href="/styles/spinner.css">

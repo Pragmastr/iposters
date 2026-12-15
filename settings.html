@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Настройки iPosting — профиль, безопасность, внешний вид и управление аккаунтом.">
+  <title>Настройки | iPosting</title>
+  <meta http-equiv="Content-Security-Policy" content="
+  img-src 'self' data: blob: https: http:;
+  connect-src 'self' https://pro-info-api.onrender.com;
+  ">
+
+  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
+  <script>
+    try {
+      if (localStorage.getItem('iposting_theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    } catch (e) { /* приватный режим */ }
+  </script>
+
+  <link rel="stylesheet" href="/styles/main.css">
+  <link rel="stylesheet" href="/styles/burger.css">
+  <link rel="stylesheet" href="/styles/filt.css">
+  <link rel="stylesheet" href="/styles/logo.css">
+  <link rel="stylesheet" href="/styles/ui-modern.css">
+  <link rel="stylesheet" href="/styles/pikabu.css">
+  <link rel="stylesheet" href="/styles/theme-dark.css">
+
+  <link rel="icon" type="image/svg+xml" href="/img/icon-512.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+
+  <!-- ==================== ШАПКА ==================== -->
+  <header class="header-content">
+    <div class="hed">
+
+      <a class="logo" href="index.html">
+        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
+      </a>
+
+      <nav style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
+        <a class="filter-btn" href="index.html">Главная</a>
+        <a class="filter-btn" href="communities.html">Сообщества</a>
+      </nav>
+
+      <div style="flex: 1;"></div>
+
+            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
+            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: flex; padding: 8px;">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+          </svg>
+        </a>
+            <div class="profile-chip" id="profile-btn" style="display: none;">
+        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
+          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
+          <span id="settings-nick" class="chip-nick">Профиль</span>
+        </a>
+      </div>
+            </div>
+    </div>
+  </header>
+
+  <!-- ==================== СТРАНИЦА НАСТРОЕК ==================== -->
+  <main class="settings-page">
+    <div class="editor-page__head">
+      <h1 class="editor-page__title">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path
+            d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+        </svg>
+        Настройки
+      </h1>
+    </div>
+
+    <!-- Табы разделов -->
+    <nav class="settings-nav" aria-label="Разделы настроек">
+      <button type="button" class="settings-nav__btn active" data-section="profile">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
+        Профиль
+      </button>
+      <button type="button" class="settings-nav__btn" data-section="security">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z" /></svg>
+        Безопасность
+      </button>
+      <button type="button" class="settings-nav__btn" data-section="appearance">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 16c-3.87 0-7-3.13-7-7 0-.7.11-1.37.3-2 .74 2.16 2.78 3.72 5.2 3.72 2.42 0 4.46-1.56 5.2-3.72.19.63.3 1.3.3 2 0 3.87-3.13 7-7 7z" /></svg>
+        Внешний вид
+      </button>
+      <button type="button" class="settings-nav__btn" data-section="account">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" /></svg>
+        Аккаунт
+      </button>
+    </nav>
+
+    <!-- ============ ПРОФИЛЬ ============ -->
+    <section class="settings-section visible" id="section-profile">
+      <div class="settings-block">
+        <h3 class="settings-block__title">Имя пользователя</h3>
+        <p class="settings-block__hint">Имя видно на постах, в комментариях и на странице профиля. Регистр букв важен:
+          «Kapibara» и «kapibara» — разные имена, точные дубликаты запрещены.</p>
+        <div class="settings-row">
+          <label class="settings-row__label" for="settings-name">Новое имя</label>
+          <input type="text" id="settings-name" class="editor-input" maxlength="60" placeholder="Введите никнейм">
+          <p class="settings-error" id="settings-name-error"></p>
+          <div>
+            <button type="button" class="btn-accent" id="settings-name-save">
+              <span>Сохранить имя</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ БЕЗОПАСНОСТЬ ============ -->
+    <section class="settings-section" id="section-security">
+      <div class="settings-block">
+        <h3 class="settings-block__title">Смена пароля</h3>
+        <p class="settings-block__hint">Минимум 6 символов. После смены старый пароль перестанет работать.</p>
+        <div class="settings-row">
+          <label class="settings-row__label" for="settings-pass">Новый пароль</label>
+          <input type="password" id="settings-pass" class="editor-input" placeholder="Минимум 6 символов" autocomplete="new-password">
+          <label class="settings-row__label" for="settings-pass-confirm">Повторите пароль</label>
+          <input type="password" id="settings-pass-confirm" class="editor-input" placeholder="Повторите пароль" autocomplete="new-password">
+          <p class="settings-error" id="settings-pass-error"></p>
+          <div>
+            <button type="button" class="btn-accent" id="settings-pass-save" style="background: linear-gradient(135deg, #ef4444, #b91c1c); box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35);">
+              <span>Сменить пароль</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ВНЕШНИЙ ВИД ============ -->
+    <section class="settings-section" id="section-appearance">
+      <div class="settings-block">
+        <h3 class="settings-block__title">Тема оформления</h3>
+        <p class="settings-block__hint">Выбор применяется мгновенно ко всему сайту и запоминается для всех страниц.</p>
+        <div class="theme-options">
+          <button type="button" class="theme-option active" data-theme="light">
+            <span class="theme-option__swatch theme-option__swatch--light"></span>
+            <span class="theme-option__name">☀️ Светлая</span>
+            <span class="theme-option__desc">Классический вид iPosting</span>
+          </button>
+          <button type="button" class="theme-option" data-theme="dark">
+            <span class="theme-option__swatch theme-option__swatch--dark"></span>
+            <span class="theme-option__name">🌙 Тёмная</span>
+            <span class="theme-option__desc">Ночной режим для глаз</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ АККАУНТ ============ -->
+    <section class="settings-section" id="section-account">
+      <div class="settings-block">
+        <h3 class="settings-block__title">Мой аккаунт</h3>
+        <p class="settings-block__hint">Сводка аккаунта и опасные операции.</p>
+        <div class="account-info">
+          <div class="account-info__avatar" id="account-avatar">?</div>
+          <div class="account-info__main">
+            <div class="account-info__name" id="account-name">Загрузка…</div>
+            <div class="account-info__meta">
+              <span id="account-email"></span>
+              <span id="account-since"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <h3 class="settings-block__title" style="color: var(--danger);">Удаление аккаунта</h3>
+        <p class="settings-block__hint">Профиль, посты, комментарии и закладки будут удалены навсегда. Отменить нельзя.</p>
+        <button type="button" class="btn-danger" id="settings-delete-btn">Удалить аккаунт</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ФУТЕР ==================== -->
+  <footer class="footer">
+    <p>&copy; 2026 iPosting.</p>
+    <a class="footer-cta" href="/documentation.html">Документация</a>
+  </footer>
+
+  <!-- ==================== СКРИПТЫ ==================== -->
+  <script src="/scripts/sweetalert2.all.min.js"></script>
+  <script type="module" src="/scripts/settings-page.js"></script>
+
+</body>
+
+</html>

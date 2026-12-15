@@ -62,7 +62,14 @@ export function loadMore() {
         ? allData
         : allData.filter(post => getPostCategory(post) === currentTag);
     window.currentFilteredCount = filtered.length;
-    const nextChunk = filtered.slice(start, end);
+
+    // 🗂 «Показать ещё» обязан досыпать посты в ТОМ ЖЕ порядке, в каком
+    // их отсортировал активный раздел (Свежее/Популярное/…), — иначе
+    // вторая порция могла бы приехать в чужом порядке.
+    const ordered = (typeof window.feedSortPosts === 'function')
+        ? window.feedSortPosts(filtered)
+        : filtered;
+    const nextChunk = ordered.slice(start, end);
     renderFilteredPosts(nextChunk, true);
 }
 window.loadMore = loadMore;

@@ -21,278 +21,32 @@ import { supabase, saveArticleChanges, deletePostOnServer, deleteCommentOnServer
 // А ПОТОМ МЫ ЗАПРАШИВАЕМ ДАННЫЕ ИЗ ФАЙЛА
 
 // ------------------------------------------------------------
+// ============================================================================
+// 📝 СОЗДАНИЕ И РЕДАКТИРОВАНИЕ ПОСТОВ — теперь на ОТДЕЛЬНЫХ СТРАНИЦАХ,
+// «как на Пикабу»: create.html (новый пост) и edit.html?id=... (правка).
+// Все старые кнопки сайта зовут эти же функции — редирект незаметен.
+// ============================================================================
 window.openCreateModal = async function () {
+    // Гость должен сначала войти — модалка авторизации лежит на всех
+    // страницах, где есть эта кнопка
     const { data: { session } } = await supabase.auth.getSession();
-    const user = session?.user;
-    // ФИКС: раньше без защиты — у гостя user undefined и обращение
-    // user.user_metadata валило модалку создания поста с TypeError
-    const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
-    await Swal.fire({
-        title: 'Новый пост',
-        width: 'min(920px, 94vw)',
-        html: `
-        <div class="swal-editor">
-            <input type="text" id="postImage" placeholder="Ссылка на обложку (URL)">
-            <input type="text" id="postTitle" placeholder="Заголовок поста">
-            <div class="swal-editor__toolbar">
-                <button type="button" id="btn-bold" class="swal-editor__tool swal-editor__tool--bold" onclick="window.formatDoc('bold')" title="Жирный">Ж</button>
-                <select id="select-size" class="swal-editor__tool" onchange="window.formatDoc('fontSize', this.value)" title="Размер текста">
-                    <option value="2">Мелкий</option>
-                    <option value="4" selected>Обычный</option>
-                    <option value="5">Крупный</option>
-                    <option value="7">Заголовок</option>
-                </select>
-                <button type="button" class="swal-editor__tool" onclick="document.getElementById('fileInput').click()">Фото</button>
-                <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
-            </div>
-            <div id="postInput" class="swal-editor__area" contenteditable="true" data-placeholder="Текст поста..."></div>
-            <p class="swal-editor__hint">Выделите текст и нажмите «Ж», чтобы сделать его жирным. Фото загружаются кнопкой на панели инструментов.</p>
-        </div>
-        `,
-        didOpen: () => {
-            const input = document.getElementById('postInput');
-            const boldBtn = document.getElementById('btn-bold');
-            const sizeSelect = document.getElementById('select-size');
-            const fileInput = document.getElementById('fileInput');
-            // 1. Сначала вставляем текст (для окна редактирования)
-            if (typeof oldText !== 'undefined' && input) {
-                input.innerHTML = oldText;
-            }
-
-            if (input) {
-                // 🔥 ЖЕСТКИЙ АВТОФОКУС: ставим курсор в самый конец текста
-                input.focus();
-                const range = document.createRange();
-                const sel = window.getSelection();
-                range.selectNodeContents(input);
-                range.collapse(false); // false означает поставить курсор в конец текста
-                sel.removeAllRanges();
-                sel.addRange(range);
-                if (fileInput) {
-                    fileInput.addEventListener('change', (event) => {
-                        // Вызываем функцию и передаем файлы напрямую из события браузера!
-                        window.uploadFile(event.target.files);
-                    });
-                }
-
-                const checkState = () => {
-                    // Подсветка кнопки Ж
-                    if (boldBtn) {
-                        const isBold = document.queryCommandState('bold');
-                        boldBtn.style.background = isBold ? '#41cfff' : '#e0e0e0';
-                        boldBtn.style.color = isBold ? 'white' : 'black';
-                    }
-
-                    // Переключение окошка размера за курсором
-                    if (sizeSelect) {
-                        let currentSize = document.queryCommandValue('fontSize');
-                        // Если тегов нет, держим базовую 4-ку (Обычный)
-                        if (!input.innerHTML.includes('font-size') && !input.innerHTML.includes('size=') && (currentSize == 4 || !currentSize)) {
-                            currentSize = "4";
-                        }
-                        if (currentSize) {
-                            sizeSelect.value = currentSize;
-                        }
-                    }
-                };
-
-                input.addEventListener('keyup', checkState);
-                input.addEventListener('mouseup', checkState);
-
-                // Даем браузеру 50мс отобразить модалку и ровно считываем стили
-                setTimeout(() => {
-                    checkState();
-                }, 50);
-            }
-        },
-
-
-
-        showConfirmButton: true,
-        confirmButtonText: 'Опубликовать',
-        confirmButtonColor: '#0ea5e9',
-        showCancelButton: true,
-        cancelButtonText: 'Отмена',
-        focusConfirm: false,
-        // Собираем данные перед тем как вызвать твою функцию
-        preConfirm: () => {
-            const title = document.getElementById('postTitle').value.trim();
-            const image = document.getElementById('postImage').value.trim();
-
-            // 1. Для проверки берем ЧИСТЫЙ ТЕКСТ без HTML-тегов и пробелов
-            const checkText = document.getElementById('postInput').innerText.trim();
-
-            // 2. Честная проверка: если букв нет — стопим отправку
-            if (!title || !checkText) {
-                Swal.showValidationMessage('Заголовок и текст обязательны!');
-                return false;
-            }
-
-            // 3. Если всё ок — забираем со всеми тегами жирности и размеров!
-            const htmlText = document.getElementById('postInput').innerHTML;
-
-            return { title, text: htmlText, image };
-        }
-
-    }).then((result) => {
-        if (result.isConfirmed) {
-            // Когда нажали "Опубликовать", вызываем твою функцию
-            // Передаем туда данные из полей
-            window.publishPost(result.value);
-        }
-    });
+    if (!session) {
+        if (window.openAuthModal) return window.openAuthModal();
+        return window.location.replace('index.html');
+    }
+    window.location.href = 'create.html';
 };
 
 window.openEditModal = async function (id) {
-    // 1. ВМЕСТО ЗАПРОСА В БАЗУ — забираем данные прямо из DOM (с экрана)
-    const oldTitle = document.querySelector(`#post-card-${id} h1`)?.innerText || '';
-    const oldText = document.getElementById(`text-${id}`)?.innerHTML || '';
-    const oldImage = document.querySelector(`#post-card-${id} img`)?.src || '';
-
-    // 2. Получаем ник для заголовка
+    if (!id) return;
     const { data: { session } } = await supabase.auth.getSession();
-    const user = session?.user;
-    // const ak = session?.user?.email.split('@')[0] || 'Автор';
-    // ФИКС: тот же guard, что и в openCreateModal — без него гость
-    // ловил TypeError при попытке редактирования
-    const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
-    // 3. Открываем твой стеклянный интерфейс
-    const { value: formValues } = await Swal.fire({
-        title: 'Редактирование поста',
-        width: 'min(920px, 94vw)',
-        html: `
-            <div class="swal-editor">
-                <input type="text" id="postImage" placeholder="Ссылка на обложку (URL)" value="${escapeHtml(oldImage || '')}">
-                <input type="text" id="postTitle" placeholder="Заголовок поста" value="${escapeHtml(oldTitle)}">
-                <div class="swal-editor__toolbar">
-                    <button type="button" id="btn-bold" class="swal-editor__tool swal-editor__tool--bold" onclick="window.formatDoc('bold')" title="Жирный">Ж</button>
-                    <select id="select-size" class="swal-editor__tool" onchange="window.formatDoc('fontSize', this.value)" title="Размер текста">
-                        <option value="2">Мелкий</option>
-                        <option value="4" selected>Обычный</option>
-                        <option value="5">Крупный</option>
-                        <option value="7">Заголовок</option>
-                    </select>
-                    <button type="button" class="swal-editor__tool" onclick="document.getElementById('fileInput').click()">Фото</button>
-                    <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
-                </div>
-                <div id="postInput" class="swal-editor__area" contenteditable="true" data-placeholder="Текст поста..."></div>
-                <p class="swal-editor__hint">Выделите текст и нажмите «Ж», чтобы сделать его жирным. Фото загружаются кнопкой на панели инструментов.</p>
-            </div>
-        `,
-        didOpen: () => {
-            const input = document.getElementById('postInput');
-            const boldBtn = document.getElementById('btn-bold');
-            const sizeSelect = document.getElementById('select-size');
-
-            if (typeof oldText !== 'undefined' && input) {
-                // .trim() уберет все скрытые табы и переносы строк, которые прилетели из верстки HTML
-                input.innerHTML = oldText.trim();
-            }
-            if (input) {
-                // 🔥 ЖЕСТКИЙ АВТОФОКУС: ставим курсор в самый конец текста
-                input.focus();
-                const range = document.createRange();
-                const sel = window.getSelection();
-                range.selectNodeContents(input);
-                range.collapse(false); // false означает поставить курсор в конец текста
-                sel.removeAllRanges();
-                sel.addRange(range);
-                if (fileInput) {
-                    fileInput.addEventListener('change', (event) => {
-                        // Вызываем функцию и передаем файлы напрямую из события браузера!
-                        window.uploadFile(event.target.files);
-                    });
-                }
-                const checkState = () => {
-                    // Подсветка кнопки Ж
-                    if (boldBtn) {
-                        const isBold = document.queryCommandState('bold');
-                        boldBtn.style.background = isBold ? '#41cfff' : '#e0e0e0';
-                        boldBtn.style.color = isBold ? 'white' : 'black';
-                    }
-
-                    // Переключение окошка размера за курсором
-                    if (sizeSelect) {
-                        let currentSize = document.queryCommandValue('fontSize');
-                        // Если тегов нет, держим базовую 4-ку (Обычный)
-                        if (!input.innerHTML.includes('font-size') && !input.innerHTML.includes('size=') && (currentSize == 4 || !currentSize)) {
-                            currentSize = "4";
-                        }
-                        if (currentSize) {
-                            sizeSelect.value = currentSize;
-                        }
-                    }
-                };
-
-                input.addEventListener('keyup', checkState);
-                input.addEventListener('mouseup', checkState);
-
-                // Даем браузеру 50мс отобразить модалку и ровно считываем стили
-                setTimeout(() => {
-                    checkState();
-                }, 50);
-            }
-        },
-
-        showCancelButton: true,
-        confirmButtonText: 'Сохранить',
-        confirmButtonColor: '#0ea5e9',
-        cancelButtonText: 'Отмена',
-        preConfirm: () => {
-            const title = document.getElementById('postTitle').value.trim();
-            const checkText = document.getElementById('postInput').innerText.trim();
-
-            if (!title || !checkText) {
-                Swal.showValidationMessage('Заголовок и текст обязательны!');
-                return false;
-            }
-
-            return {
-                image: document.getElementById('postImage').value.trim(),
-                title: title,
-                text: document.getElementById('postInput').innerHTML // Забираем HTML-код изменений
-            }
-        }
-    });
-
-    // 4. Если нажали "Сохранить" — пушим в базу без зависаний
-    if (formValues) {
-        Swal.close();
-        Swal.fire({
-            toast: true,
-            position: 'top-end',
-            icon: 'success',
-            title: 'Изменения сохранены',
-            showConfirmButton: false,
-            timer: 2200
-        });
-
-        const cardTitle = document.querySelector(`#post-card-${id} h1`);
-        const cardText = document.getElementById(`text-${id}`);
-        const cardImg = document.querySelector(`#post-card-${id} img`);
-
-        if (cardTitle) cardTitle.innerText = formValues.title;
-        // 🛡 Свой текст, но всё равно прогоняем через санитайзер — как только
-        // статья уедет в базу, она вернётся уже безопасной; лишний слой не мешает
-        if (cardText) cardText.innerHTML = sanitizeArticleHtml(formValues.text); // Меняем на innerHTML, чтобы стили сразу применились в ленте!
-        if (cardImg && formValues.image) {
-            cardImg.src = formValues.image;
-            cardImg.style.display = 'block';
-        }
-
-        // 🦫 Сохраняем через наш бэкенд: роут /api/publish проверит,
-        // что редактирует только автор
-        saveArticleChanges({
-            id: id,
-            title: formValues.title,
-            text: formValues.text,
-            image: formValues.image
-        }).catch((err) => {
-            console.error("Ошибка сохранения на сервере:", err.message);
-            Swal.fire("Ошибка", err.message, "error");
-        });
+    if (!session) {
+        if (window.openAuthModal) return window.openAuthModal();
+        return window.location.replace('index.html');
     }
+    window.location.href = `edit.html?id=${encodeURIComponent(id)}`;
 };
+
 // ФУНКЦИЯ КОТОРАЯ СОЗДАЕТ ТОП 3 САМЫХ ЛУЧШИХ СТАТЬИ НА ГЛАВНОЙ
 
 export function renderTrending(posts) {

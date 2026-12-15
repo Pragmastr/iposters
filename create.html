@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Создание поста на iPosting — заголовок, текст, фото, категория и сообщество, как на Пикабу.">
+  <title>Новый пост | iPosting</title>
+  <meta http-equiv="Content-Security-Policy" content="
+  img-src 'self' data: blob: https: http:;
+  connect-src 'self' https://pro-info-api.onrender.com;
+  ">
+
+  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
+  <script>
+    try {
+      if (localStorage.getItem('iposting_theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    } catch (e) { /* приватный режим */ }
+  </script>
+
+  <link rel="stylesheet" href="/styles/main.css">
+  <link rel="stylesheet" href="/styles/burger.css">
+  <link rel="stylesheet" href="/styles/filt.css">
+  <link rel="stylesheet" href="/styles/logo.css">
+  <link rel="stylesheet" href="/styles/ui-modern.css">
+  <link rel="stylesheet" href="/styles/pikabu.css">
+  <link rel="stylesheet" href="/styles/theme-dark.css">
+
+  <link rel="icon" type="image/svg+xml" href="/img/icon-512.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+
+  <!-- ==================== ШАПКА (лёгкая, как у Пикабу в редакторе) ==================== -->
+  <header class="header-content">
+    <div class="hed">
+
+      <a class="logo" href="index.html">
+        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
+      </a>
+
+      <!-- Разделы сайта: главная / сообщества / настройки -->
+      <nav class="head-links" style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
+        <a class="filter-btn" href="index.html" title="Главная лента">Главная</a>
+        <a class="filter-btn" href="communities.html" title="Сообщества">Сообщества</a>
+      </nav>
+
+      <div style="flex: 1;"></div>
+
+      <!-- Чип автора поста -->
+            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
+            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: flex; padding: 8px;">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+          </svg>
+        </a>
+            <div class="profile-chip" id="profile-btn" style="display: none;">
+        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
+          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
+          <span id="editor-nick" class="chip-nick">Загрузка...</span>
+        </a>
+      </div>
+            </div>
+    </div>
+  </header>
+
+  <!-- ==================== СТРАНИЦА РЕДАКТОРА ==================== -->
+  <main class="editor-page">
+    <div class="editor-page__head">
+      <h1 class="editor-page__title">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+        </svg>
+        <span id="editor-heading">Новый пост</span>
+      </h1>
+      <button type="button" class="btn-ghost" id="editor-cancel">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+          <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+        </svg>
+        Отмена
+      </button>
+    </div>
+    <p id="editor-subtitle" class="editor-note" style="margin: -8px 0 16px 2px;">
+      Читайте правила сообщества перед публикацией — пост появится в ленте после проверки администратором.
+    </p>
+
+    <form class="editor-card" id="editor-form" onsubmit="return false;">
+      <!-- Заголовок -->
+      <div>
+        <label class="editor-field__label" for="postTitle">Заголовок</label>
+        <input type="text" id="postTitle" class="editor-input" placeholder="О чём ваш пост?" maxlength="300"
+          autocomplete="off">
+      </div>
+
+      <!-- КАТЕГОРИЯ: ручной выбор + автовыбор движка -->
+      <div>
+        <span class="editor-field__label">Категория</span>
+        <div class="cat-picker" id="cat-picker"></div>
+        <div class="cat-hint" id="cat-hint">
+          Движок определит категорию сам — начните писать, и он подскажет.
+        </div>
+      </div>
+
+      <!-- СООБЩЕСТВО -->
+      <div id="editor-community-row" style="display: none;">
+        <label class="editor-field__label" for="community-select">Сообщество</label>
+        <div class="editor-community-row">
+          <select id="community-select" class="editor-input"></select>
+          <a class="btn-ghost" href="communities.html" style="padding: 10px 14px;">Все сообщества</a>
+        </div>
+      </div>
+
+      <!-- Обложка -->
+      <div>
+        <label class="editor-field__label" for="postImage">Обложка (ссылка на картинку)</label>
+        <input type="text" id="postImage" class="editor-input" placeholder="https://... (необязательно)">
+        <img id="cover-preview" alt="" style="display: none; max-width: 100%; height: auto; border-radius: var(--radius-s); margin-top: 10px;">
+      </div>
+
+      <!-- Текст поста: rich-редактор -->
+      <div>
+        <span class="editor-field__label">Текст поста</span>
+        <div class="editor-toolbar">
+          <button type="button" id="btn-bold" class="swal-editor__tool" title="Жирный (Ctrl+B)">Ж</button>
+          <select id="select-size" class="swal-editor__tool" title="Размер текста">
+            <option value="2">Мелкий</option>
+            <option value="4" selected>Обычный</option>
+            <option value="5">Крупный</option>
+            <option value="7">Заголовок</option>
+          </select>
+          <button type="button" class="swal-editor__tool" onclick="document.getElementById('fileInput').click()"
+            title="Загрузить фото">Фото</button>
+          <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
+        </div>
+        <div id="postInput" class="editor-area" contenteditable="true"
+          data-placeholder="Расскажите историю... Можно вставлять фото и делать текст жирным"></div>
+        <p class="editor-note">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" />
+          </svg>
+          Выделите текст и нажмите «Ж», чтобы сделать его жирным. Загруженные фото можно листать каруселью.
+        </p>
+      </div>
+
+      <!-- Кнопки -->
+      <div class="editor-actions">
+        <span class="editor-actions__meta" id="editor-meta">Черновик сохраняется автоматически</span>
+        <button type="button" class="btn-ghost" id="editor-cancel-2" onclick="document.getElementById('editor-cancel').click();">
+          Отмена
+        </button>
+        <button type="submit" class="btn-accent" id="editor-publish">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+          </svg>
+          <span>Опубликовать</span>
+        </button>
+      </div>
+    </form>
+  </main>
+
+  <!-- ==================== ФУТЕР ==================== -->
+  <footer class="footer">
+    <p>&copy; 2026 iPosting.</p>
+    <a class="footer-cta" href="/documentation.html">Документация</a>
+  </footer>
+
+  <!-- ==================== СКРИПТЫ ==================== -->
+  <script src="/scripts/sweetalert2.all.min.js"></script>
+  <!-- staty.js нужен ради window.uploadFile (загрузка фото с каруселями) -->
+  <script type="module" src="/scripts/staty.js"></script>
+  <!-- Общая логика страниц create.html / edit.html -->
+  <script type="module" src="/scripts/editor-page.js"></script>
+
+</body>
+
+</html>

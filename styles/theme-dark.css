@@ -1,0 +1,144 @@
+/* ============================================================
+   iPosting — тёмная тема (переключатель: Настройки → Внешний вид)
+   Включается атрибутом <html data-theme="dark">, который ставит
+   крошечный boot-скрипт в <head> каждой страницы ДО отрисовки
+   (чтобы не было вспышки светлой темы). Токены переопределяются
+   централизованно — компоненты уже красятся через var(--...).
+   ============================================================ */
+
+html[data-theme="dark"] {
+    --text: #e8eef7;
+    --text-2: #aab7c9;
+    --muted: #7484a0;
+
+    --card: #101a2d;
+    --field: #0c1424;
+    --border: rgba(148, 172, 214, 0.16);
+    --border-strong: rgba(148, 172, 214, 0.3);
+
+    --accent: #41cfff;
+    --accent-deep: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.16);
+
+    --shadow-s: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    --shadow-l: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* Фон страницы: те же фирменные градиенты, но из ночной палитры */
+html[data-theme="dark"] body {
+    background-color: #070b14;
+    background-image:
+        radial-gradient(at 0% 0%, rgba(65, 207, 255, 0.09) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(255, 128, 0, 0.05) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(0, 255, 65, 0.04) 0px, transparent 50%),
+        radial-gradient(at 0% 100%, rgba(123, 97, 255, 0.08) 0px, transparent 50%);
+    background-attachment: fixed;
+    color: var(--text);
+}
+
+/* Шапка и мобильное меню */
+html[data-theme="dark"] .header-content,
+html[data-theme="dark"] .hed {
+    background: rgba(16, 26, 45, 0.92) !important;
+    color: var(--text);
+}
+
+html[data-theme="dark"] .search-input-with-icon,
+html[data-theme="dark"] .search-input-mob {
+    background: var(--field) !important;
+    color: var(--text) !important;
+    border-color: var(--border-strong) !important;
+}
+
+/* Поля и текстовые инпуты, которые красятся в белый при фокусе */
+html[data-theme="dark"] input:focus,
+html[data-theme="dark"] textarea:focus,
+html[data-theme="dark"] .editor-input:focus,
+html[data-theme="dark"] .editor-textarea:focus {
+    background: var(--card) !important;
+    color: var(--text);
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+    background-color: var(--field);
+    color: var(--text);
+}
+
+html[data-theme="dark"] select option {
+    background: var(--card);
+    color: var(--text);
+}
+
+/* Модалки SweetAlert2 */
+html[data-theme="dark"] .swal2-popup,
+html[data-theme="dark"] .swal2-html-container,
+html[data-theme="dark"] .swal2-title {
+    background: #131d31 !important;
+    color: var(--text) !important;
+}
+
+html[data-theme="dark"] .swal2-input,
+html[data-theme="dark"] .swal2-textarea {
+    background: var(--field) !important;
+    color: var(--text) !important;
+    border-color: var(--border-strong) !important;
+}
+
+/* Rich-редактор: панель и полотно */
+html[data-theme="dark"] .swal-editor__area,
+html[data-theme="dark"] .editor-area {
+    background: var(--card);
+    color: var(--text);
+}
+
+html[data-theme="dark"] .swal-editor input,
+html[data-theme="dark"] .editor-input {
+    background: var(--field) !important;
+    color: var(--text) !important;
+}
+
+html[data-theme="dark"] .swal-editor__tool {
+    background: var(--field) !important;
+    color: var(--text) !important;
+}
+
+/* Тулбар редактора на отдельной странице */
+html[data-theme="dark"] .editor-toolbar {
+    background: var(--field);
+}
+
+/* Комментарии и ветки */
+html[data-theme="dark"] .comment-box,
+html[data-theme="dark"] .comment-form textarea {
+    background: var(--field);
+    color: var(--text);
+}
+
+/* Пустые состояния и подписи */
+html[data-theme="dark"] .empty-state__title,
+html[data-theme="dark"] .empty-state__text {
+    color: var(--text-2);
+}
+
+/* Кнопки-пилюли в шапке (фильтр) остаются градиентными — они и в
+   тёмной теме читаются отлично. Тонкая рамка карточек уже в токенах. */
+
+/* Футер */
+html[data-theme="dark"] .footer {
+    background: rgba(16, 26, 45, 0.9);
+    color: var(--muted);
+}
+
+/* Cookie-баннер */
+html[data-theme="dark"] .notification {
+    background: var(--card) !important;
+    color: var(--text) !important;
+}
+
+/* Прокрутка */
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+    background: var(--field);
+}

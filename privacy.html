@@ -6,7 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>iPosting | Посты по миру</title>
 
-    <link rel="stylesheet" href="/styles/main.css">
+    <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
+  <script>
+    try {
+      if (localStorage.getItem('iposting_theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    } catch (e) { /* приватный режим */ }
+  </script>
+
+  <link rel="stylesheet" href="/styles/main.css">
 
     <link rel="stylesheet" href="/styles/burger.css">
     <link rel="stylesheet" href="/styles/popul.css">
@@ -19,6 +28,7 @@
     <link rel="stylesheet" href="/styles/cookie.css">
     <link rel="stylesheet" href="/styles/logo.css">
     <link rel="stylesheet" href="/styles/privacy.css">
+  <link rel="stylesheet" href="/styles/theme-dark.css">
     <link rel="icon" type="image/svg+xml" href="/img/icon-512.png">
 
 

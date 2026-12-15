@@ -495,6 +495,66 @@ export async function fetchMyStats() {
 }
 
 // ---------------------------------------------------------------------------
+// ХЕЛПЕРЫ: СООБЩЕСТВА (разделы «как на Пикабу»)
+// ---------------------------------------------------------------------------
+
+// Каталог всех сообществ: [{ slug, name, description, members, posts }, ...]
+// Сервер кэширует список на минуту — сайдбар главной может звать часто.
+// Сетевые сбои не должны валить страницу: вернём пустой список.
+export async function fetchCommunities() {
+    try {
+        const r = await apiFetch('/api/communities');
+        return r.ok && Array.isArray(r.data) ? r.data : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+// Создать сообщество. Возвращает { slug, name, ... } нового сообщества
+export async function createCommunity({ name, description }) {
+    const r = await apiFetch('/api/communities', { method: 'POST', body: { name, description }, auth: true });
+    if (!r.ok) throw new Error(r.data?.error || 'Не удалось создать сообщество');
+    return r.data.community;
+}
+
+// Информация о сообществе по slug: { slug, name, description, members, posts }
+export async function fetchCommunityInfo(slug) {
+    const r = await apiFetch(`/api/communities/slug/${encodeURIComponent(slug)}`);
+    if (!r.ok) throw new Error((r.data && r.data.error) || 'Сообщество не найдено');
+    return r.data;
+}
+
+// Вступить/выйти (toggle). Возвращает { joined: true/false }
+export async function toggleCommunityMembership(slug) {
+    const r = await apiFetch('/api/communities/join', { method: 'POST', body: { slug }, auth: true });
+    if (!r.ok) throw new Error(r.data?.error || 'Не удалось изменить участие');
+    return r.data;
+}
+
+// Состоя в сообществе? (гостю и при сбое сети — false)
+export async function amCommunityMember(slug, userId) {
+    if (!userId) return false;
+    try {
+        const r = await apiFetch(`/api/communities/member?slug=${encodeURIComponent(slug)}&userId=${encodeURIComponent(userId)}`);
+        return !!(r.ok && r.data && r.data.joined);
+    } catch (e) {
+        return false;
+    }
+}
+
+// Мои сообщества: [{ slug, name }, ...] — для селекта в редакторе поста.
+// Ошибка сети = просто «пока не состоою нигде».
+export async function fetchMyCommunities(userId) {
+    if (!userId) return [];
+    try {
+        const r = await apiFetch(`/api/communities/mine?userId=${encodeURIComponent(userId)}`);
+        return r.ok && r.data && Array.isArray(r.data.communities) ? r.data.communities : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+// ---------------------------------------------------------------------------
 // ХЕЛПЕРЫ: УДАЛЕНИЕ И СОХРАНЕНИЕ
 // ---------------------------------------------------------------------------
 

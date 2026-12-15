@@ -1,0 +1,4647 @@
+diff --git a/README.md b/README.md
+index 1fce2eb..57f828a 100644
+--- a/README.md
++++ b/README.md
+@@ -1,18 +1,25 @@
+-# iPosting 💎
+-
+-**iPosting** — это универсальный веб-сервис, объединяющий в себе полезную информацию, интересные факты, календарь праздников, актуальные посты. Все самое важное — на одной платформе.
+-
+----
+-
+-## ✨ Основные возможности
+-*   **Посты:** На iPosting вы можете опубликовать свой пост или почитать другие посты.
+-*   **Факты:** Рандомайзер фактов не даст заскучать!
+-*   **🎉Праздники:** Удобный виджет для просмотра дня недели и праздника.
+-*   **💡Инфо-блок:** Популярные посты и статистика.
+-## 🔧Инструменты
+-*   **Публикация постов**
+-*   **👍Оценка постов лайками и комментариями**
+-## 🚀 Технологии
+-В проекте использовались:
+-*   **💻Frontend:** HTML5, CSS3, JavaScript.
+-*   **⚙️Backend:** Node.js, Supabase.
++# iPosting 💎
++
++**iPosting** — это универсальный веб-сервис, объединяющий в себе полезную информацию, интересные факты, календарь праздников, актуальные посты. Все самое важное — на одной платформе.
++
++---
++
++## ✨ Основные возможности
++*   **Посты:** На iPosting вы можете опубликовать свой пост или почитать другие посты.
++*   **🗂 Разделы ленты:** Свежее, Популярное, Обсуждаемое и Лучшее за период (день/неделя/месяц/всё) — как на Пикабу.
++*   **📝 Отдельные страницы поста:** создание (create.html) и редактирование (edit.html) живут на собственных страницах с черновиком-автосейвом.
++*   **🏷 Категории вручную или автоматически:** автор выбирает категорию сам; если оставил «Авто» — движок-классификатор определит её по тексту.
++*   **👥 Сообщества:** тематические разделы с лентой постов, участниками и вступлением в один клик (communities.html, community.html?slug=...).
++*   **⚙️ Настройки:** отдельная страница с профилем, безопасностью и темами оформления (settings.html).
++*   **🌙 Тёмная тема:** переключается в настройках и применяется ко всему сайту.
++*   **Факты:** Рандомайзер фактов не даст заскучать!
++*   **🎉Праздники:** Удобный виджет для просмотра дня недели и праздника.
++*   **💡Инфо-блок:** Популярные посты и статистика.
++## 🔧Инструменты
++*   **Публикация постов (в сообщества и с выбором категории)**
++*   **👍Оценка постов лайками и комментариями**
++*   **🔖 Закладки и подписки**
++## 🚀 Технологии
++В проекте использовались:
++*   **💻Frontend:** HTML5, CSS3, JavaScript.
++*   **⚙️Backend:** Node.js, Supabase.
+diff --git a/article.html b/article.html
+index 4381635..edae5c0 100644
+--- a/article.html
++++ b/article.html
+@@ -5,6 +5,15 @@
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title id="arti">Пост | iPosting</title>
++  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
++  <script>
++    try {
++      if (localStorage.getItem('iposting_theme') === 'dark') {
++        document.documentElement.setAttribute('data-theme', 'dark');
++      }
++    } catch (e) { /* приватный режим */ }
++  </script>
++
+   <link rel="stylesheet" href="/styles/main.css">
+   <link rel="stylesheet" href="/styles/content.css">
+   <link rel="stylesheet" href="/styles/burger.css">
+@@ -15,6 +24,7 @@
+   <link rel="stylesheet" href="/styles/spinner.css">
+   <link rel="stylesheet" href="/styles/post.css">
+   <link rel="stylesheet" href="/styles/ui-modern.css">
++  <link rel="stylesheet" href="/styles/theme-dark.css">
+   <link rel="icon" type="image/png" href="/img/icon-512.png">
+ 
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+@@ -62,12 +72,20 @@
+             </a>
+           </li>
+           <li>
+-            <button class="profile-menu__item" type="button" onclick="if (window.openSwalSettings) openSwalSettings()">
++            <a class="profile-menu__item" href="communities.html">
++              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
++              </svg>
++              Сообщества
++            </a>
++          </li>
++          <li>
++            <a class="profile-menu__item" href="settings.html">
+               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                 <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+               </svg>
+               Настройки
+-            </button>
++            </a>
+           </li>
+           <li>
+             <button class="profile-menu__item" type="button" onclick="logoutUser()">
+diff --git a/communities.html b/communities.html
+new file mode 100644
+index 0000000..51b3da6
+--- /dev/null
++++ b/communities.html
+@@ -0,0 +1,152 @@
++<!DOCTYPE html>
++<html lang="ru">
++
++<head>
++  <meta charset="UTF-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1.0">
++  <meta name="description" content="Сообщества iPosting — тематические разделы сайта, как на Пикабу. Вступайте, публикуйте посты, создавайте свои сообщества.">
++  <title>Сообщества | iPosting</title>
++  <meta http-equiv="Content-Security-Policy" content="
++  img-src 'self' data: blob: https: http:;
++  connect-src 'self' https://pro-info-api.onrender.com;
++  ">
++
++  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
++  <script>
++    try {
++      if (localStorage.getItem('iposting_theme') === 'dark') {
++        document.documentElement.setAttribute('data-theme', 'dark');
++      }
++    } catch (e) { /* приватный режим */ }
++  </script>
++
++  <link rel="stylesheet" href="/styles/main.css">
++  <link rel="stylesheet" href="/styles/burger.css">
++  <link rel="stylesheet" href="/styles/filt.css">
++  <link rel="stylesheet" href="/styles/logo.css">
++  <link rel="stylesheet" href="/styles/sign_in.css">
++  <link rel="stylesheet" href="/styles/ui-modern.css">
++  <link rel="stylesheet" href="/styles/pikabu.css">
++  <link rel="stylesheet" href="/styles/theme-dark.css">
++
++  <link rel="icon" type="image/svg+xml" href="/img/icon-512.png">
++
++  <link rel="preconnect" href="https://fonts.googleapis.com">
++  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
++  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
++    rel="stylesheet">
++</head>
++
++<body>
++
++  <!-- ==================== ШАПКА ==================== -->
++  <header class="header-content">
++    <div class="hed">
++
++      <a class="logo" href="index.html">
++        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
++        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
++      </a>
++
++      <nav style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
++        <a class="filter-btn" href="index.html">Главная</a>
++        <a class="filter-btn active" href="communities.html">Сообщества</a>
++      </nav>
++
++      <div style="flex: 1;"></div>
++
++      <!-- Кнопка «Войти» / чип профиля — переключает communities.js по сессии -->
++            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
++            <button id="login-btn" style="display: none;" onclick="openAuthModal()">
++        <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
++        Войти
++      </button>
++            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: none; padding: 8px;">
++          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
++            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
++          </svg>
++        </a>
++            <div class="profile-chip" id="profile-btn" style="display: none;">
++        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
++          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
++          <span id="cc-nick" class="chip-nick">Профиль</span>
++        </a>
++      </div>
++            </div>
++    </div>
++  </header>
++
++  <!-- ==================== КАТАЛОГ СООБЩЕСТВ ==================== -->
++  <main class="communities-page">
++    <div class="editor-page__head">
++      <h1 class="editor-page__title">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++          <path
++            d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
++        </svg>
++        Сообщества
++      </h1>
++      <button type="button" class="btn-accent" id="create-community-btn">
++        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
++          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
++        </svg>
++        <span>Создать сообщество</span>
++      </button>
++    </div>
++    <p class="editor-note" style="margin: -6px 0 16px 2px;">
++      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" />
++      </svg>
++      <span>Тематические разделы сайта: вступайте в понравившиеся и публикуйте посты прямо в них — лента сообщества собирает их автоматически. Всего сообществ: <b id="communities-count">…</b></span>
++    </p>
++
++    <div class="communities-bar">
++      <input type="search" id="community-search" class="editor-input" placeholder="Поиск сообщества по названию или адресу...">
++    </div>
++
++    <div id="communities-grid" class="communities-grid">
++      <div class="communities-empty">
++        <span class="communities-empty__icon">⏳</span>
++        Загружаем каталог сообществ...
++      </div>
++    </div>
++  </main>
++
++  <!-- ==================== МОДАЛКА ВХОДА / РЕГИСТРАЦИИ ==================== -->
++  <div id="auth-modal" class="modal-overlay" style="display: none;">
++    <div class="modal-content">
++      <button class="modal-close" onclick="closeAuthModal()" aria-label="Закрыть">✕</button>
++
++      <h2 id="modal-title">Вход в аккаунт</h2>
++      <p class="auth-subtitle">Сообщества и посты — для авторизованных</p>
++
++      <input type="text" id="user" placeholder="Ваш никнейм" autocomplete="username">
++      <input type="email" id="email" placeholder="Ваш Email" autocomplete="email" style="display: none;">
++      <input type="password" id="pass" placeholder="Пароль" autocomplete="current-password">
++
++      <div id="auth-error-msg"></div>
++
++      <button id="modal-btn" onclick="handleModalAction()">Войти</button>
++
++      <p class="modal-switch">
++        <span id="modal-switch-text">Еще нет аккаунта?</span>
++        <span id="modal-switch-link" onclick="toggleModalMode()">Создать аккаунт</span>
++      </p>
++    </div>
++  </div>
++
++  <!-- ==================== ФУТЕР ==================== -->
++  <footer class="footer">
++    <p>&copy; 2026 iPosting.</p>
++    <a class="footer-cta" href="/documentation.html">Документация</a>
++  </footer>
++
++  <!-- ==================== СКРИПТЫ ==================== -->
++  <script src="/scripts/sweetalert2.all.min.js"></script>
++  <script type="module" src="/scripts/render.js"></script>
++  <script type="module" src="/scripts/signin.js"></script>
++  <script type="module" src="/scripts/communities.js"></script>
++
++</body>
++
++</html>
+diff --git a/community.html b/community.html
+new file mode 100644
+index 0000000..f8e761f
+--- /dev/null
++++ b/community.html
+@@ -0,0 +1,166 @@
++<!DOCTYPE html>
++<html lang="ru">
++
++<head>
++  <meta charset="UTF-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1.0">
++  <meta name="description" content="Сообщество iPosting — лента постов сообщества, участники и обсуждения.">
++  <title>Сообщество | iPosting</title>
++  <meta http-equiv="Content-Security-Policy" content="
++  img-src 'self' data: blob: https: http:;
++  connect-src 'self' https://pro-info-api.onrender.com https://cdn.jsdelivr.net;
++  ">
++
++  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
++  <script>
++    try {
++      if (localStorage.getItem('iposting_theme') === 'dark') {
++        document.documentElement.setAttribute('data-theme', 'dark');
++      }
++    } catch (e) { /* приватный режим */ }
++  </script>
++
++  <link rel="stylesheet" href="/styles/main.css">
++  <link rel="stylesheet" href="/styles/burger.css">
++  <link rel="stylesheet" href="/styles/filt.css">
++  <link rel="stylesheet" href="/styles/logo.css">
++  <link rel="stylesheet" href="/styles/sign_in.css">
++  <link rel="stylesheet" href="/styles/text.css">
++  <link rel="stylesheet" href="/styles/post.css">
++  <link rel="stylesheet" href="/styles/like.css">
++  <link rel="stylesheet" href="/styles/checkbox.css">
++  <link rel="stylesheet" href="/styles/ui-modern.css">
++  <link rel="stylesheet" href="/styles/pikabu.css">
++  <link rel="stylesheet" href="/styles/theme-dark.css">
++
++  <link rel="icon" type="image/svg+xml" href="/img/icon-512.png">
++
++  <link rel="preconnect" href="https://fonts.googleapis.com">
++  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
++  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
++    rel="stylesheet">
++</head>
++
++<body>
++
++  <!-- ==================== ШАПКА ==================== -->
++  <header class="header-content">
++    <div class="hed">
++
++      <a class="logo" href="index.html">
++        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
++        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
++      </a>
++
++      <nav style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
++        <a class="filter-btn" href="index.html">Главная</a>
++        <a class="filter-btn" href="communities.html">Сообщества</a>
++      </nav>
++
++      <div style="flex: 1;"></div>
++
++            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
++            <button id="login-btn" style="display: none;" onclick="openAuthModal()">
++        <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
++        Войти
++      </button>
++            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: none; padding: 8px;">
++          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
++            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
++          </svg>
++        </a>
++            <div class="profile-chip" id="profile-btn" style="display: none;">
++        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
++          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
++          <span id="cp-nick" class="chip-nick">Профиль</span>
++        </a>
++      </div>
++            </div>
++    </div>
++  </header>
++
++  <!-- ==================== КОНТЕНТ ==================== -->
++  <div class="community-body" style="max-width: 760px; margin: 0 auto; padding: 0 16px; width: 100%;" id="community-content">
++
++    <!-- Шапка сообщества (заполняет community-page.js) -->
++    <div id="community-hero"></div>
++
++    <!-- Разделы ленты: та же лента, что и на главной -->
++    <div class="feed-tabs" role="tablist" aria-label="Разделы ленты">
++      <button type="button" class="feed-tab active" data-sort="fresh" title="Новые посты сообщества">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-5.52 0-10 4.48-10 10s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" /></svg>
++        Свежее
++      </button>
++      <button type="button" class="feed-tab" data-sort="hot" title="Жара: лайки и комменты с учётом свежести">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++          <path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z" />
++        </svg>
++        Популярное
++      </button>
++      <button type="button" class="feed-tab" data-sort="discussed" title="Самые обсуждаемые посты">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++          <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
++        </svg>
++        Обсуждаемое
++      </button>
++    </div>
++
++    <!-- Лента постов сообщества -->
++    <div id="dynamic-cards">
++      <div id="render-loader-container">
++        <div class="render-loader-text">Загрузка постов... (<span id="loader-percent">0</span>%)</div>
++        <div class="render-loader-track">
++          <div id="render-loader-bar"></div>
++        </div>
++      </div>
++    </div>
++
++    <div id="load-more-container">
++      <button type="button" onclick="loadMore()">Показать еще</button>
++    </div>
++  </div>
++
++  <!-- ==================== МОДАЛКА ВХОДА / РЕГИСТРАЦИИ ==================== -->
++  <div id="auth-modal" class="modal-overlay" style="display: none;">
++    <div class="modal-content">
++      <button class="modal-close" onclick="closeAuthModal()" aria-label="Закрыть">✕</button>
++
++      <h2 id="modal-title">Вход в аккаунт</h2>
++      <p class="auth-subtitle">Сообщества и посты — для авторизованных</p>
++
++      <input type="text" id="user" placeholder="Ваш никнейм" autocomplete="username">
++      <input type="email" id="email" placeholder="Ваш Email" autocomplete="email" style="display: none;">
++      <input type="password" id="pass" placeholder="Пароль" autocomplete="current-password">
++
++      <div id="auth-error-msg"></div>
++
++      <button id="modal-btn" onclick="handleModalAction()">Войти</button>
++
++      <p class="modal-switch">
++        <span id="modal-switch-text">Еще нет аккаунта?</span>
++        <span id="modal-switch-link" onclick="toggleModalMode()">Создать аккаунт</span>
++      </p>
++    </div>
++  </div>
++
++  <!-- ==================== ФУТЕР ==================== -->
++  <footer class="footer">
++    <p>&copy; 2026 iPosting.</p>
++    <a class="footer-cta" href="/documentation.html">Документация</a>
++  </footer>
++
++  <!-- ==================== СКРИПТЫ ==================== -->
++  <script src="/scripts/sweetalert2.all.min.js"></script>
++  <!-- Конфетти для лайков в ленте сообщества -->
++  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
++  <script type="module" src="/scripts/render.js"></script>
++  <script type="module" src="/scripts/signin.js"></script>
++  <!-- social.js: закладки на карточках ленты сообщества -->
++  <script type="module" src="/scripts/social.js"></script>
++  <!-- Лента: cards + сортировки + загрузка -->
++  <script type="module" src="/scripts/feed-tabs.js"></script>
++  <script type="module" src="/scripts/community-page.js"></script>
++
++</body>
++
++</html>
+diff --git a/create.html b/create.html
+new file mode 100644
+index 0000000..441c5a5
+--- /dev/null
++++ b/create.html
+@@ -0,0 +1,185 @@
++<!DOCTYPE html>
++<html lang="ru">
++
++<head>
++  <meta charset="UTF-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1.0">
++  <meta name="description" content="Создание поста на iPosting — заголовок, текст, фото, категория и сообщество, как на Пикабу.">
++  <title>Новый пост | iPosting</title>
++  <meta http-equiv="Content-Security-Policy" content="
++  img-src 'self' data: blob: https: http:;
++  connect-src 'self' https://pro-info-api.onrender.com;
++  ">
++
++  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
++  <script>
++    try {
++      if (localStorage.getItem('iposting_theme') === 'dark') {
++        document.documentElement.setAttribute('data-theme', 'dark');
++      }
++    } catch (e) { /* приватный режим */ }
++  </script>
++
++  <link rel="stylesheet" href="/styles/main.css">
++  <link rel="stylesheet" href="/styles/burger.css">
++  <link rel="stylesheet" href="/styles/filt.css">
++  <link rel="stylesheet" href="/styles/logo.css">
++  <link rel="stylesheet" href="/styles/ui-modern.css">
++  <link rel="stylesheet" href="/styles/pikabu.css">
++  <link rel="stylesheet" href="/styles/theme-dark.css">
++
++  <link rel="icon" type="image/svg+xml" href="/img/icon-512.png">
++
++  <link rel="preconnect" href="https://fonts.googleapis.com">
++  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
++  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
++    rel="stylesheet">
++</head>
++
++<body>
++
++  <!-- ==================== ШАПКА (лёгкая, как у Пикабу в редакторе) ==================== -->
++  <header class="header-content">
++    <div class="hed">
++
++      <a class="logo" href="index.html">
++        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
++        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
++      </a>
++
++      <!-- Разделы сайта: главная / сообщества / настройки -->
++      <nav class="head-links" style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
++        <a class="filter-btn" href="index.html" title="Главная лента">Главная</a>
++        <a class="filter-btn" href="communities.html" title="Сообщества">Сообщества</a>
++      </nav>
++
++      <div style="flex: 1;"></div>
++
++      <!-- Чип автора поста -->
++            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
++            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: flex; padding: 8px;">
++          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
++            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
++          </svg>
++        </a>
++            <div class="profile-chip" id="profile-btn" style="display: none;">
++        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
++          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
++          <span id="editor-nick" class="chip-nick">Загрузка...</span>
++        </a>
++      </div>
++            </div>
++    </div>
++  </header>
++
++  <!-- ==================== СТРАНИЦА РЕДАКТОРА ==================== -->
++  <main class="editor-page">
++    <div class="editor-page__head">
++      <h1 class="editor-page__title">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
++        </svg>
++        <span id="editor-heading">Новый пост</span>
++      </h1>
++      <button type="button" class="btn-ghost" id="editor-cancel">
++        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
++          <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
++        </svg>
++        Отмена
++      </button>
++    </div>
++    <p id="editor-subtitle" class="editor-note" style="margin: -8px 0 16px 2px;">
++      Читайте правила сообщества перед публикацией — пост появится в ленте после проверки администратором.
++    </p>
++
++    <form class="editor-card" id="editor-form" onsubmit="return false;">
++      <!-- Заголовок -->
++      <div>
++        <label class="editor-field__label" for="postTitle">Заголовок</label>
++        <input type="text" id="postTitle" class="editor-input" placeholder="О чём ваш пост?" maxlength="300"
++          autocomplete="off">
++      </div>
++
++      <!-- КАТЕГОРИЯ: ручной выбор + автовыбор движка -->
++      <div>
++        <span class="editor-field__label">Категория</span>
++        <div class="cat-picker" id="cat-picker"></div>
++        <div class="cat-hint" id="cat-hint">
++          Движок определит категорию сам — начните писать, и он подскажет.
++        </div>
++      </div>
++
++      <!-- СООБЩЕСТВО -->
++      <div id="editor-community-row" style="display: none;">
++        <label class="editor-field__label" for="community-select">Сообщество</label>
++        <div class="editor-community-row">
++          <select id="community-select" class="editor-input"></select>
++          <a class="btn-ghost" href="communities.html" style="padding: 10px 14px;">Все сообщества</a>
++        </div>
++      </div>
++
++      <!-- Обложка -->
++      <div>
++        <label class="editor-field__label" for="postImage">Обложка (ссылка на картинку)</label>
++        <input type="text" id="postImage" class="editor-input" placeholder="https://... (необязательно)">
++        <img id="cover-preview" alt="" style="display: none; max-width: 100%; height: auto; border-radius: var(--radius-s); margin-top: 10px;">
++      </div>
++
++      <!-- Текст поста: rich-редактор -->
++      <div>
++        <span class="editor-field__label">Текст поста</span>
++        <div class="editor-toolbar">
++          <button type="button" id="btn-bold" class="swal-editor__tool" title="Жирный (Ctrl+B)">Ж</button>
++          <select id="select-size" class="swal-editor__tool" title="Размер текста">
++            <option value="2">Мелкий</option>
++            <option value="4" selected>Обычный</option>
++            <option value="5">Крупный</option>
++            <option value="7">Заголовок</option>
++          </select>
++          <button type="button" class="swal-editor__tool" onclick="document.getElementById('fileInput').click()"
++            title="Загрузить фото">Фото</button>
++          <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
++        </div>
++        <div id="postInput" class="editor-area" contenteditable="true"
++          data-placeholder="Расскажите историю... Можно вставлять фото и делать текст жирным"></div>
++        <p class="editor-note">
++          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++            <path
++              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" />
++          </svg>
++          Выделите текст и нажмите «Ж», чтобы сделать его жирным. Загруженные фото можно листать каруселью.
++        </p>
++      </div>
++
++      <!-- Кнопки -->
++      <div class="editor-actions">
++        <span class="editor-actions__meta" id="editor-meta">Черновик сохраняется автоматически</span>
++        <button type="button" class="btn-ghost" id="editor-cancel-2" onclick="document.getElementById('editor-cancel').click();">
++          Отмена
++        </button>
++        <button type="submit" class="btn-accent" id="editor-publish">
++          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
++            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
++          </svg>
++          <span>Опубликовать</span>
++        </button>
++      </div>
++    </form>
++  </main>
++
++  <!-- ==================== ФУТЕР ==================== -->
++  <footer class="footer">
++    <p>&copy; 2026 iPosting.</p>
++    <a class="footer-cta" href="/documentation.html">Документация</a>
++  </footer>
++
++  <!-- ==================== СКРИПТЫ ==================== -->
++  <script src="/scripts/sweetalert2.all.min.js"></script>
++  <!-- staty.js нужен ради window.uploadFile (загрузка фото с каруселями) -->
++  <script type="module" src="/scripts/staty.js"></script>
++  <!-- Общая логика страниц create.html / edit.html -->
++  <script type="module" src="/scripts/editor-page.js"></script>
++
++</body>
++
++</html>
+diff --git a/documentation.html b/documentation.html
+index 6c9a19b..247bd94 100644
+--- a/documentation.html
++++ b/documentation.html
+@@ -6,8 +6,18 @@
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>iPosting | Документация</title>
+ 
++  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
++  <script>
++    try {
++      if (localStorage.getItem('iposting_theme') === 'dark') {
++        document.documentElement.setAttribute('data-theme', 'dark');
++      }
++    } catch (e) { /* приватный режим */ }
++  </script>
++
+   <link rel="stylesheet" href="/styles/main.css">
+   <link rel="stylesheet" href="/styles/documentashion.css">
++  <link rel="stylesheet" href="/styles/theme-dark.css">
+   <link rel="stylesheet" href="/styles/burger.css">
+   <link rel="stylesheet" href="/styles/sign_in.css">
+   <link rel="stylesheet" href="/styles/spinner.css">
+diff --git a/edit.html b/edit.html
+new file mode 100644
+index 0000000..5766de3
+--- /dev/null
++++ b/edit.html
+@@ -0,0 +1,185 @@
++<!DOCTYPE html>
++<html lang="ru">
++
++<head>
++  <meta charset="UTF-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1.0">
++  <meta name="description" content="Редактирование поста на iPosting — отдельная страница правок, как на Пикабу.">
++  <title>Редактирование поста | iPosting</title>
++  <meta http-equiv="Content-Security-Policy" content="
++  img-src 'self' data: blob: https: http:;
++  connect-src 'self' https://pro-info-api.onrender.com;
++  ">
++
++  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
++  <script>
++    try {
++      if (localStorage.getItem('iposting_theme') === 'dark') {
++        document.documentElement.setAttribute('data-theme', 'dark');
++      }
++    } catch (e) { /* приватный режим */ }
++  </script>
++
++  <link rel="stylesheet" href="/styles/main.css">
++  <link rel="stylesheet" href="/styles/burger.css">
++  <link rel="stylesheet" href="/styles/filt.css">
++  <link rel="stylesheet" href="/styles/logo.css">
++  <link rel="stylesheet" href="/styles/ui-modern.css">
++  <link rel="stylesheet" href="/styles/pikabu.css">
++  <link rel="stylesheet" href="/styles/theme-dark.css">
++
++  <link rel="icon" type="image/svg+xml" href="/img/icon-512.png">
++
++  <link rel="preconnect" href="https://fonts.googleapis.com">
++  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
++  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
++    rel="stylesheet">
++</head>
++
++<body>
++
++  <!-- ==================== ШАПКА (лёгкая, как у Пикабу в редакторе) ==================== -->
++  <header class="header-content">
++    <div class="hed">
++
++      <a class="logo" href="index.html">
++        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
++        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
++      </a>
++
++      <!-- Разделы сайта: главная / сообщества / настройки -->
++      <nav class="head-links" style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
++        <a class="filter-btn" href="index.html" title="Главная лента">Главная</a>
++        <a class="filter-btn" href="communities.html" title="Сообщества">Сообщества</a>
++      </nav>
++
++      <div style="flex: 1;"></div>
++
++      <!-- Чип автора поста -->
++            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
++            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: flex; padding: 8px;">
++          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
++            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
++          </svg>
++        </a>
++            <div class="profile-chip" id="profile-btn" style="display: none;">
++        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
++          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
++          <span id="editor-nick" class="chip-nick">Загрузка...</span>
++        </a>
++      </div>
++            </div>
++    </div>
++  </header>
++
++  <!-- ==================== СТРАНИЦА РЕДАКТОРА ==================== -->
++  <main class="editor-page">
++    <div class="editor-page__head">
++      <h1 class="editor-page__title">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
++        </svg>
++        <span id="editor-heading">Редактирование поста</span>
++      </h1>
++      <button type="button" class="btn-ghost" id="editor-cancel">
++        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
++          <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
++        </svg>
++        Отмена
++      </button>
++    </div>
++    <p id="editor-subtitle" class="editor-note" style="margin: -8px 0 16px 2px;">
++      Внесите правки и нажмите «Сохранить изменения».
++    </p>
++
++    <form class="editor-card" id="editor-form" onsubmit="return false;">
++      <!-- Заголовок -->
++      <div>
++        <label class="editor-field__label" for="postTitle">Заголовок</label>
++        <input type="text" id="postTitle" class="editor-input" placeholder="О чём ваш пост?" maxlength="300"
++          autocomplete="off">
++      </div>
++
++      <!-- КАТЕГОРИЯ: ручной выбор + автовыбор движка -->
++      <div>
++        <span class="editor-field__label">Категория</span>
++        <div class="cat-picker" id="cat-picker"></div>
++        <div class="cat-hint" id="cat-hint">
++          Движок определит категорию сам — начните писать, и он подскажет.
++        </div>
++      </div>
++
++      <!-- СООБЩЕСТВО -->
++      <div id="editor-community-row" style="display: none;">
++        <label class="editor-field__label" for="community-select">Сообщество</label>
++        <div class="editor-community-row">
++          <select id="community-select" class="editor-input"></select>
++          <a class="btn-ghost" href="communities.html" style="padding: 10px 14px;">Все сообщества</a>
++        </div>
++      </div>
++
++      <!-- Обложка -->
++      <div>
++        <label class="editor-field__label" for="postImage">Обложка (ссылка на картинку)</label>
++        <input type="text" id="postImage" class="editor-input" placeholder="https://... (необязательно)">
++        <img id="cover-preview" alt="" style="display: none; max-width: 100%; height: auto; border-radius: var(--radius-s); margin-top: 10px;">
++      </div>
++
++      <!-- Текст поста: rich-редактор -->
++      <div>
++        <span class="editor-field__label">Текст поста</span>
++        <div class="editor-toolbar">
++          <button type="button" id="btn-bold" class="swal-editor__tool" title="Жирный (Ctrl+B)">Ж</button>
++          <select id="select-size" class="swal-editor__tool" title="Размер текста">
++            <option value="2">Мелкий</option>
++            <option value="4" selected>Обычный</option>
++            <option value="5">Крупный</option>
++            <option value="7">Заголовок</option>
++          </select>
++          <button type="button" class="swal-editor__tool" onclick="document.getElementById('fileInput').click()"
++            title="Загрузить фото">Фото</button>
++          <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
++        </div>
++        <div id="postInput" class="editor-area" contenteditable="true"
++          data-placeholder="Расскажите историю... Можно вставлять фото и делать текст жирным"></div>
++        <p class="editor-note">
++          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++            <path
++              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" />
++          </svg>
++          Выделите текст и нажмите «Ж», чтобы сделать его жирным. Загруженные фото можно листать каруселью.
++        </p>
++      </div>
++
++      <!-- Кнопки -->
++      <div class="editor-actions">
++        <span class="editor-actions__meta" id="editor-meta">Сохранять можно сколько угодно раз</span>
++        <button type="button" class="btn-ghost" id="editor-cancel-2" onclick="document.getElementById('editor-cancel').click();">
++          Отмена
++        </button>
++        <button type="submit" class="btn-accent" id="editor-publish">
++          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
++            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
++          </svg>
++          <span>Опубликовать</span>
++        </button>
++      </div>
++    </form>
++  </main>
++
++  <!-- ==================== ФУТЕР ==================== -->
++  <footer class="footer">
++    <p>&copy; 2026 iPosting.</p>
++    <a class="footer-cta" href="/documentation.html">Документация</a>
++  </footer>
++
++  <!-- ==================== СКРИПТЫ ==================== -->
++  <script src="/scripts/sweetalert2.all.min.js"></script>
++  <!-- staty.js нужен ради window.uploadFile (загрузка фото с каруселями) -->
++  <script type="module" src="/scripts/staty.js"></script>
++  <!-- Общая логика страниц create.html / edit.html -->
++  <script type="module" src="/scripts/editor-page.js"></script>
++
++</body>
++
++</html>
+diff --git a/index.html b/index.html
+index 081036c..0f8a24e 100644
+--- a/index.html
++++ b/index.html
+@@ -57,6 +57,15 @@ wss://mc.webvisor.com
+ wss://mc.webvisor.org
+ ">
+ 
++  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
++  <script>
++    try {
++      if (localStorage.getItem('iposting_theme') === 'dark') {
++        document.documentElement.setAttribute('data-theme', 'dark');
++      }
++    } catch (e) { /* приватный режим */ }
++  </script>
++
+   <link rel="stylesheet" href="/styles/main.css">
+   <link rel="stylesheet" href="/styles/burger.css">
+   <link rel="stylesheet" href="/styles/popul.css">
+@@ -71,6 +80,8 @@ wss://mc.webvisor.org
+   <link rel="stylesheet" href="/styles/text.css">
+   <link rel="stylesheet" href="/styles/post.css">
+   <link rel="stylesheet" href="/styles/ui-modern.css">
++  <link rel="stylesheet" href="/styles/pikabu.css">
++  <link rel="stylesheet" href="/styles/theme-dark.css">
+ 
+   <link rel="icon" type="image/svg+xml" href="/img/icon-512.png">
+ 
+@@ -150,12 +161,20 @@ wss://mc.webvisor.org
+             </a>
+           </li>
+           <li>
+-            <button class="profile-menu__item" type="button" onclick="if (window.openSwalSettings) openSwalSettings()">
++            <a class="profile-menu__item" href="communities.html">
++              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
++              </svg>
++              Сообщества
++            </a>
++          </li>
++          <li>
++            <a class="profile-menu__item" href="settings.html">
+               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                 <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+               </svg>
+               Настройки
+-            </button>
++            </a>
+           </li>
+           <li>
+             <button class="profile-menu__item" type="button" onclick="logoutUser()">
+@@ -206,6 +225,34 @@ wss://mc.webvisor.org
+ 
+     <!-- ЛЕВАЯ КОЛОНКА -->
+     <aside class="left-sidebar" style="position: sticky; top: 90px;">
++      <!-- 👥 РАЗДЕЛЫ + СООБЩЕСТВА — как в левой колонке Пикабу -->
++      <div class="glass-card">
++        <div class="side-section-title">Разделы</div>
++        <nav class="side-nav">
++          <button type="button" class="side-nav__item active" data-sort="fresh">
++            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-5.52 0-10 4.48-10 10s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" /></svg>
++            Свежее
++          </button>
++          <button type="button" class="side-nav__item" data-sort="hot">
++            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z" /></svg>
++            Популярное
++          </button>
++          <button type="button" class="side-nav__item" data-sort="discussed">
++            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" /></svg>
++            Обсуждаемое
++          </button>
++          <button type="button" class="side-nav__item" data-sort="best">
++            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" /></svg>
++            Лучшее
++          </button>
++        </nav>
++
++        <div class="side-section-title">Сообщества <a href="communities.html">Все</a></div>
++        <div class="side-communities" id="sidebar-communities">
++          <span class="side-communities__empty">Загружаем…</span>
++        </div>
++      </div>
++
+       <div class="glass-card" style="padding: 0;">
+         <!-- Weather widget by https://www.meteoservice.ru -->
+         <a id="ms-informer-link-ad7848da9e54e5994d59cd89336dc2cc" class="ms-informer-link"
+@@ -240,6 +287,35 @@ wss://mc.webvisor.org
+         </button>
+       </div>
+ 
++      <!-- 🗂 РАЗДЕЛЫ ЛЕНТЫ, как на Пикабу: Свежее / Популярное / Обсуждаемое / Лучшее.
++           Выбор раздела живёт в sessionStorage и переживает переходы между страницами. -->
++      <div class="feed-tabs" role="tablist" aria-label="Разделы ленты">
++        <button type="button" class="feed-tab active" data-sort="fresh" title="Новые посты сверху">
++          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-5.52 0-10 4.48-10 10s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" /></svg>
++          Свежее
++        </button>
++        <button type="button" class="feed-tab" data-sort="hot" title="Жара: лайки и комменты с учётом свежести">
++          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z" /></svg>
++          Популярное
++        </button>
++        <button type="button" class="feed-tab" data-sort="discussed" title="Самые обсуждаемые посты">
++          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" /></svg>
++          Обсуждаемое
++        </button>
++        <button type="button" class="feed-tab" data-sort="best" title="Лучшие посты по лайкам за период">
++          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" /></svg>
++          Лучшее
++        </button>
++      </div>
++
++      <!-- Периоды раздела «Лучшее»: показываются только при его выборе -->
++      <div class="feed-periods" id="feed-periods">
++        <button type="button" class="feed-period" data-period="day">День</button>
++        <button type="button" class="feed-period active" data-period="week">Неделя</button>
++        <button type="button" class="feed-period" data-period="month">Месяц</button>
++        <button type="button" class="feed-period" data-period="all">Всё</button>
++      </div>
++
+       <h1 id="stats"></h1>
+ 
+       <div id="dynamic-cards">
+@@ -320,23 +396,13 @@ wss://mc.webvisor.org
+     </div>
+   </div>
+ 
+-  <!-- ==================== МОДАЛКА РЕДАКТИРОВАНИЯ СТАТЬИ ==================== -->
+-  <div id="edit-modal">
+-    <div class="edit-modal-card">
+-      <h3>Редактировать пост</h3>
+-      <input type="text" id="editImage" placeholder="Ссылка на картинку (URL)">
+-      <input type="text" id="editTitle" placeholder="Заголовок">
+-      <textarea id="editText" rows="6" placeholder="Текст поста"></textarea>
+-      <div class="edit-modal-actions">
+-        <button type="button" class="btn-ghost" onclick="closeEditModal()">Отмена</button>
+-        <button type="button" class="btn-primary" onclick="saveChanges()">Сохранить</button>
+-      </div>
+-    </div>
+-  </div>
++  <!-- Редактирование поста переехало на отдельную страницу edit.html?id=...
++       (как на Пикабу) — старая модалка удалена -->
+ 
+   <!-- ==================== ФУТЕР ==================== -->
+   <footer class="footer">
+     <p>&copy; 2026 iPosting.</p>
++    <a class="footer-cta" href="/communities.html">Сообщества</a>
+     <a class="footer-cta" href="/documentation.html">Документация</a>
+   </footer>
+ 
+@@ -399,9 +465,14 @@ wss://mc.webvisor.org
+        и лайк в главной ленте оставался без праздника -->
+   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+   <script type="module" src="/scripts/staty.js"></script>
++  <!-- feed-tabs: разделы ленты Свежее/Популярное/Обсуждаемое/Лучшее (как на Пикабу).
++       Грузим ДО start-api.js, чтобы первая отрисовка уже знала активный раздел -->
++  <script type="module" src="/scripts/feed-tabs.js"></script>
+   <!-- social.js — закладки и подписки; грузим до start-api.js,
+        чтобы отрисовка карточек сразу знала состояние закладок -->
+   <script type="module" src="/scripts/social.js"></script>
++  <!-- sidebar-communities: топ-5 сообществ в левой колонке -->
++  <script type="module" src="/scripts/sidebar-communities.js"></script>
+   <script type="module" src="/scripts/start-api.js"></script>
+   <script src="/scripts/header.js"></script>
+   <script src="/scripts/statistick.js"></script>
+diff --git a/privacy.html b/privacy.html
+index 878ad2f..3440a1f 100644
+--- a/privacy.html
++++ b/privacy.html
+@@ -6,7 +6,16 @@
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title>iPosting | Посты по миру</title>
+ 
+-    <link rel="stylesheet" href="/styles/main.css">
++    <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
++  <script>
++    try {
++      if (localStorage.getItem('iposting_theme') === 'dark') {
++        document.documentElement.setAttribute('data-theme', 'dark');
++      }
++    } catch (e) { /* приватный режим */ }
++  </script>
++
++  <link rel="stylesheet" href="/styles/main.css">
+ 
+     <link rel="stylesheet" href="/styles/burger.css">
+     <link rel="stylesheet" href="/styles/popul.css">
+@@ -19,6 +28,7 @@
+     <link rel="stylesheet" href="/styles/cookie.css">
+     <link rel="stylesheet" href="/styles/logo.css">
+     <link rel="stylesheet" href="/styles/privacy.css">
++  <link rel="stylesheet" href="/styles/theme-dark.css">
+     <link rel="icon" type="image/svg+xml" href="/img/icon-512.png">
+ 
+ 
+diff --git a/profile.html b/profile.html
+index 24d16b1..3a3bb69 100644
+--- a/profile.html
++++ b/profile.html
+@@ -5,6 +5,15 @@
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title id="profile">Личный кабинет | iPosting</title>
++  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
++  <script>
++    try {
++      if (localStorage.getItem('iposting_theme') === 'dark') {
++        document.documentElement.setAttribute('data-theme', 'dark');
++      }
++    } catch (e) { /* приватный режим */ }
++  </script>
++
+   <link rel="stylesheet" href="/styles/main.css">
+   <link rel="stylesheet" href="/styles/burger.css">
+   <link rel="stylesheet" href="/styles/popul.css">
+@@ -18,6 +27,7 @@
+   <link rel="stylesheet" href="/styles/text.css">
+   <link rel="stylesheet" href="/styles/post.css">
+   <link rel="stylesheet" href="/styles/ui-modern.css">
++  <link rel="stylesheet" href="/styles/theme-dark.css">
+   <link rel="stylesheet" href="/styles/user.css">
+   <link rel="icon" type="image/png" href="/img/icon-512.png">
+ 
+@@ -89,12 +99,20 @@
+             </a>
+           </li>
+           <li>
+-            <button class="profile-menu__item" type="button" onclick="if (window.openSwalSettings) openSwalSettings()">
++            <a class="profile-menu__item" href="communities.html">
++              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
++              </svg>
++              Сообщества
++            </a>
++          </li>
++          <li>
++            <a class="profile-menu__item" href="settings.html">
+               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                 <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+               </svg>
+               Настройки
+-            </button>
++            </a>
+           </li>
+           <li>
+             <button class="profile-menu__item" type="button" onclick="logoutUser()">
+@@ -151,10 +169,10 @@
+           <h1 class="profile-card__name" id="pf-name">Загрузка…</h1>
+           <p class="profile-card__since" id="pf-since"></p>
+         </div>
+-        <button type="button" class="action-pill profile-card__edit" onclick="if (window.openSwalSettings) openSwalSettings()">
++        <a class="action-pill profile-card__edit" href="settings.html">
+           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+           Изменить профиль
+-        </button>
++        </a>
+       </div>
+       <div class="stats-grid profile-card__stats">
+         <div class="stat-item"><span class="stat-value" id="pf-posts">0</span><span class="stat-label">Постов</span></div>
+diff --git a/scripts/api.js b/scripts/api.js
+index 5851f70..42be2d4 100644
+--- a/scripts/api.js
++++ b/scripts/api.js
+@@ -494,6 +494,66 @@ export async function fetchMyStats() {
+     return r.ok && r.data ? r.data : null;
+ }
+ 
++// ---------------------------------------------------------------------------
++// ХЕЛПЕРЫ: СООБЩЕСТВА (разделы «как на Пикабу»)
++// ---------------------------------------------------------------------------
++
++// Каталог всех сообществ: [{ slug, name, description, members, posts }, ...]
++// Сервер кэширует список на минуту — сайдбар главной может звать часто.
++// Сетевые сбои не должны валить страницу: вернём пустой список.
++export async function fetchCommunities() {
++    try {
++        const r = await apiFetch('/api/communities');
++        return r.ok && Array.isArray(r.data) ? r.data : [];
++    } catch (e) {
++        return [];
++    }
++}
++
++// Создать сообщество. Возвращает { slug, name, ... } нового сообщества
++export async function createCommunity({ name, description }) {
++    const r = await apiFetch('/api/communities', { method: 'POST', body: { name, description }, auth: true });
++    if (!r.ok) throw new Error(r.data?.error || 'Не удалось создать сообщество');
++    return r.data.community;
++}
++
++// Информация о сообществе по slug: { slug, name, description, members, posts }
++export async function fetchCommunityInfo(slug) {
++    const r = await apiFetch(`/api/communities/slug/${encodeURIComponent(slug)}`);
++    if (!r.ok) throw new Error((r.data && r.data.error) || 'Сообщество не найдено');
++    return r.data;
++}
++
++// Вступить/выйти (toggle). Возвращает { joined: true/false }
++export async function toggleCommunityMembership(slug) {
++    const r = await apiFetch('/api/communities/join', { method: 'POST', body: { slug }, auth: true });
++    if (!r.ok) throw new Error(r.data?.error || 'Не удалось изменить участие');
++    return r.data;
++}
++
++// Состоя в сообществе? (гостю и при сбое сети — false)
++export async function amCommunityMember(slug, userId) {
++    if (!userId) return false;
++    try {
++        const r = await apiFetch(`/api/communities/member?slug=${encodeURIComponent(slug)}&userId=${encodeURIComponent(userId)}`);
++        return !!(r.ok && r.data && r.data.joined);
++    } catch (e) {
++        return false;
++    }
++}
++
++// Мои сообщества: [{ slug, name }, ...] — для селекта в редакторе поста.
++// Ошибка сети = просто «пока не состоою нигде».
++export async function fetchMyCommunities(userId) {
++    if (!userId) return [];
++    try {
++        const r = await apiFetch(`/api/communities/mine?userId=${encodeURIComponent(userId)}`);
++        return r.ok && r.data && Array.isArray(r.data.communities) ? r.data.communities : [];
++    } catch (e) {
++        return [];
++    }
++}
++
+ // ---------------------------------------------------------------------------
+ // ХЕЛПЕРЫ: УДАЛЕНИЕ И СОХРАНЕНИЕ
+ // ---------------------------------------------------------------------------
+diff --git a/scripts/communities.js b/scripts/communities.js
+new file mode 100644
+index 0000000..90082cb
+--- /dev/null
++++ b/scripts/communities.js
+@@ -0,0 +1,231 @@
++// ============================================================================
++// 👥 КАТАЛОГ СООБЩЕСТВ (communities.html) — «как на Пикабу»
++//
++//   • карточки сообществ: аватар-буква, название, описание, участники/посты;
++//   • мгновенный поиск по названию и адресу (client-side, без задержки сети);
++//   • кнопка «Создать сообщество» (модалка SweetAlert, поля Название/Описание);
++//   • кнопки «Вступить/Вы участник» с optimistic-переключением: клик — и
++//     плашка уже перевернулась, сервер подтверждает в фоне.
++// ============================================================================
++
++import {
++    supabase, escapeHtml,
++    fetchCommunities, createCommunity, toggleCommunityMembership, fetchMyCommunities
++} from './api.js';
++
++let allCommunities = [];
++let mySlugs = new Set();
++let currentUserId = null;
++
++// ----------------------------------------------------------------------------
++// 1. ЗАГРУЗКА
++// ----------------------------------------------------------------------------
++async function init() {
++    const { data: { session } } = await supabase.auth.getSession();
++    if (session) {
++        currentUserId = session.user.id;
++
++        // Чип профиля в шапке: ник (аватар — стандартная иконка сайта)
++        const u = session.user;
++        const name = u.user_metadata?.display_name || u.user_metadata?.name || u?.email?.split('@')[0] || 'Аноним';
++        const nickEl = document.getElementById('cc-nick');
++        if (nickEl) nickEl.textContent = name;
++        const gear = document.getElementById('chip-settings');
++        if (gear) gear.style.display = 'flex';
++
++        const mine = await fetchMyCommunities(currentUserId);
++        mySlugs = new Set(mine.map(c => c.slug));
++    }
++
++    await reload();
++
++    const search = document.getElementById('community-search');
++    if (search) {
++        search.addEventListener('input', () => renderGrid());
++    }
++
++    const createBtn = document.getElementById('create-community-btn');
++    if (createBtn) {
++        createBtn.addEventListener('click', openCreateModal);
++        if (!currentUserId) {
++            createBtn.querySelector('span').textContent = 'Создать сообщество (нужен вход)';
++        }
++    }
++}
++
++async function reload() {
++    allCommunities = await fetchCommunities();
++    renderGrid();
++}
++
++// ----------------------------------------------------------------------------
++// 2. ОТРИСОВКА
++// ----------------------------------------------------------------------------
++function renderGrid() {
++    const grid = document.getElementById('communities-grid');
++    if (!grid) return;
++
++    const term = (document.getElementById('community-search')?.value || '').trim().toLowerCase();
++    const list = term
++        ? allCommunities.filter(c =>
++            (c.name || '').toLowerCase().includes(term) ||
++            (c.slug || '').toLowerCase().includes(term) ||
++            (c.description || '').toLowerCase().includes(term))
++        : allCommunities;
++
++    document.getElementById('communities-count').textContent = String(allCommunities.length);
++
++    if (!list.length) {
++        const noResults = !!term;
++        grid.innerHTML = `
++            <div class="communities-empty">
++                <span class="communities-empty__icon">${noResults ? '🔍' : '🌱'}</span>
++                ${noResults
++                    ? 'По запросу ничего не нашлось. Попробуйте другое слово.'
++                    : 'Сообществ ещё нет — создайте первое! Кнопка «Создать сообщество» выше.'}
++            </div>`;
++        return;
++    }
++
++    grid.innerHTML = list.map(c => {
++        const joined = mySlugs.has(c.slug);
++        const letter = escapeHtml((c.name || '?').trim().charAt(0).toUpperCase() || '?');
++        const membersPlural = plural((c.members || 0), ['участник', 'участника', 'участников']);
++        const postsPlural = plural((c.posts || 0), ['пост', 'поста', 'постов']);
++        return `
++        <div class="community-card" data-slug="${escapeHtml(c.slug)}">
++            <div class="community-card__top">
++                <a class="community-card__avatar" href="community.html?slug=${encodeURIComponent(c.slug)}">${letter}</a>
++                <div style="min-width: 0;">
++                    <a class="community-card__name" href="community.html?slug=${encodeURIComponent(c.slug)}">${escapeHtml(c.name || c.slug)}</a>
++                    <div class="community-card__slug">iPosting/${escapeHtml(c.slug)}</div>
++                </div>
++            </div>
++            <p class="community-card__desc">${escapeHtml(c.description || 'Пока без описания — загляните внутрь!')}</p>
++            <div class="community-card__stats">
++                <span>👥 ${c.members || 0} ${membersPlural}</span>
++                <span>📄 ${c.posts || 0} ${postsPlural}</span>
++            </div>
++            <div class="community-card__join">
++                <button type="button" class="join-btn ${joined ? 'joined' : ''}" data-slug="${escapeHtml(c.slug)}">
++                    ${joined ? '✓ Вы участник' : 'Вступить'}
++                </button>
++            </div>
++        </div>`;
++    }).join('');
++}
++
++function plural(n, forms) {
++    const mod10 = n % 10;
++    const mod100 = n % 100;
++    if (mod10 === 1 && mod100 !== 11) return forms[0];
++    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return forms[1];
++    return forms[2];
++}
++
++// ----------------------------------------------------------------------------
++// 3. ВСТУПИТЬ / ВЫЙТИ — optimistic, как переключение закладок
++// ----------------------------------------------------------------------------
++document.addEventListener('click', async (e) => {
++    const btn = e.target.closest('.join-btn[data-slug]');
++    if (!btn) return;
++
++    const slug = btn.getAttribute('data-slug');
++
++    // Гостю — сначала вход (модалка уже лежит на странице)
++    if (!currentUserId) {
++        if (window.openAuthModal) window.openAuthModal();
++        return;
++    }
++
++    const willJoin = !btn.classList.contains('joined');
++
++    // 1. Мгновенный отклик: переворачиваем плашку до ответа сервера
++    btn.classList.toggle('joined', willJoin);
++    btn.textContent = willJoin ? '✓ Вы участник' : 'Вступить';
++    if (willJoin) mySlugs.add(slug); else mySlugs.delete(slug);
++
++    try {
++        // 2. Настоящий запрос
++        const result = await toggleCommunityMembership(slug);
++        // 3. Сверяем с реальностью (вдруг сервер решил иначе)
++        btn.classList.toggle('joined', !!result.joined);
++        btn.textContent = result.joined ? '✓ Вы участник' : 'Вступить';
++        if (result.joined) mySlugs.add(slug); else mySlugs.delete(slug);
++
++        // Тихо обновляем счётчик участников у карточки
++        const card = btn.closest('.community-card');
++        if (card) {
++            const stat = card.querySelector('.community-card__stats span');
++            if (stat) {
++                const c = allCommunities.find(x => x.slug === slug);
++                if (c) {
++                    c.members = Math.max(0, (c.members || 0) + (result.joined ? 1 : -1));
++                    stat.textContent = `👥 ${c.members} ${plural(c.members, ['участник', 'участника', 'участников'])}`;
++                }
++            }
++        }
++    } catch (err) {
++        // 4. Сервер отказал — откатываем плашку и объясняем
++        btn.classList.toggle('joined', !willJoin);
++        btn.textContent = willJoin ? 'Вступить' : '✓ Вы участник';
++        if (willJoin) mySlugs.delete(slug); else mySlugs.add(slug);
++        Swal.fire('Ошибка', err.message, 'error');
++    }
++});
++
++// ----------------------------------------------------------------------------
++// 4. СОЗДАНИЕ СООБЩЕСТВА
++// ----------------------------------------------------------------------------
++function openCreateModal() {
++    if (!currentUserId) {
++        if (window.openAuthModal) window.openAuthModal();
++        return;
++    }
++
++    Swal.fire({
++        title: 'Новое сообщество',
++        html: `
++            <div class="swal-editor" style="text-align: left;">
++                <input type="text" id="new-community-name" placeholder="Название (3-40 символов)" maxlength="40">
++                <textarea id="new-community-desc" rows="3" maxlength="300"
++                    placeholder="О чём сообщество? (до 300 символов)"
++                    style="width: 100%; padding: 12px 14px; font: 500 14.5px 'Roboto', sans-serif; border: 1px solid var(--border-strong); border-radius: var(--radius-s); background: var(--field); outline: none; resize: vertical;"></textarea>
++            </div>
++        `,
++        showCancelButton: true,
++        confirmButtonText: 'Создать',
++        cancelButtonText: 'Отмена',
++        confirmButtonColor: '#0ea5e9',
++        focusConfirm: false,
++        preConfirm: () => {
++            const name = document.getElementById('new-community-name').value.trim();
++            const description = document.getElementById('new-community-desc').value.trim();
++            if (name.length < 3) {
++                Swal.showValidationMessage('Название: минимум 3 символа');
++                return false;
++            }
++            return { name, description };
++        }
++    }).then(async (result) => {
++        if (!result.isConfirmed) return;
++
++        try {
++            Swal.fire({ title: 'Создаём...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
++            const created = await createCommunity(result.value);
++            mySlugs.add(created.slug);
++            await Swal.fire({
++                title: 'Готово!',
++                html: `Сообщество «${escapeHtml(created.name)}» создано.<br>Адрес: <b>iPosting/${escapeHtml(created.slug)}</b>`,
++                icon: 'success',
++                confirmButtonText: 'Открыть сообщество',
++                confirmButtonColor: '#0ea5e9'
++            });
++            window.location.href = `community.html?slug=${encodeURIComponent(created.slug)}`;
++        } catch (err) {
++            Swal.fire('Ошибка', err.message, 'error');
++        }
++    });
++}
++
++init();
+diff --git a/scripts/community-page.js b/scripts/community-page.js
+new file mode 100644
+index 0000000..accc973
+--- /dev/null
++++ b/scripts/community-page.js
+@@ -0,0 +1,171 @@
++// ============================================================================
++// 👥 СТРАНИЦА СООБЩЕСТВА (community.html?slug=...) — «как на Пикабу»
++//
++//   • шапка-«герой»: аватар-буква, название, описание, участники/посты;
++//   • кнопка «Вступить / Вы участник» (optimistic, как закладки);
++//   • кнопка «Написать пост в сообщество» → create.html?community=slug;
++//   • лента постов сообщества с разделами Свежее/Популярное/Обсуждаемое
++//     (тот же feed-tabs.js, что и на главной) — через window.feedPrefilter
++//     из posts.js: грузим общую ленту и оставляем только посты сообщества.
++// ============================================================================
++
++import {
++    supabase, escapeHtml,
++    fetchCommunityInfo, toggleCommunityMembership, amCommunityMember
++} from './api.js';
++import { loadPosts } from './posts.js';
++
++const params = new URLSearchParams(window.location.search);
++const SLUG = (params.get('slug') || '').toLowerCase();
++const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
++
++let currentUserId = null;
++let joined = false;
++
++function plural(n, forms) {
++    const mod10 = n % 10;
++    const mod100 = n % 100;
++    if (mod10 === 1 && mod100 !== 11) return forms[0];
++    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return forms[1];
++    return forms[2];
++}
++
++// ----------------------------------------------------------------------------
++// 1. ШАПКА СООБЩЕСТВА
++// ----------------------------------------------------------------------------
++function renderHero(info) {
++    const hero = document.getElementById('community-hero');
++    if (!hero) return;
++
++    const letter = escapeHtml((info.name || '?').trim().charAt(0).toUpperCase() || '?');
++    document.title = `${info.name || 'Сообщество'} | iPosting`;
++
++    hero.innerHTML = `
++        <div class="community-hero__avatar">${letter}</div>
++        <div class="community-hero__main">
++            <h1 class="community-hero__name">${escapeHtml(info.name || info.slug)}</h1>
++            <p class="community-hero__desc">${escapeHtml(info.description || 'Сообщество пока без описания.')}</p>
++            <div class="community-hero__stats">
++                <span>👥 ${info.members || 0} ${plural(info.members || 0, ['участник', 'участника', 'участников'])}</span>
++                <span>📄 ${info.posts || 0} ${plural(info.posts || 0, ['пост', 'поста', 'постов'])}</span>
++            </div>
++        </div>
++        <div class="community-hero__actions">
++            <button type="button" class="join-btn ${joined ? 'joined' : ''}" id="hero-join-btn">
++                ${joined ? '✓ Вы участник' : 'Вступить'}
++            </button>
++            <a class="btn-accent" href="create.html?community=${encodeURIComponent(info.slug)}">
++                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
++                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
++                </svg>
++                Написать пост
++            </a>
++        </div>
++    `;
++
++    const joinBtn = document.getElementById('hero-join-btn');
++    joinBtn.addEventListener('click', () => toggleJoin(joinBtn, info.slug));
++}
++
++// ----------------------------------------------------------------------------
++// 2. ВСТУПИТЬ / ВЫЙТИ
++// ----------------------------------------------------------------------------
++async function toggleJoin(btn, slug) {
++    if (!currentUserId) {
++        if (window.openAuthModal) window.openAuthModal();
++        return;
++    }
++
++    const willJoin = !joined;
++
++    // Optimistic: мгновенный отклик
++    joined = willJoin;
++    btn.classList.toggle('joined', willJoin);
++    btn.textContent = willJoin ? '✓ Вы участник' : 'Вступить';
++    bumpCounter(willJoin);
++
++    try {
++        const result = await toggleCommunityMembership(slug);
++        joined = !!result.joined;
++        btn.classList.toggle('joined', joined);
++        btn.textContent = joined ? '✓ Вы участник' : 'Вступить';
++    } catch (err) {
++        // Откат
++        joined = !willJoin;
++        btn.classList.toggle('joined', joined);
++        btn.textContent = joined ? '✓ Вы участник' : 'Вступить';
++        bumpCounter(joined);
++        Swal.fire('Ошибка', err.message, 'error');
++    }
++}
++
++function bumpCounter(joinedNow) {
++    const stats = document.querySelector('.community-hero__stats span');
++    if (!stats) return;
++    const m = /(\d+)/.exec(stats.textContent || '');
++    if (!m) return;
++    const n = Math.max(0, parseInt(m[1], 10) + (joinedNow ? 1 : -1));
++    stats.textContent = `👥 ${n} ${plural(n, ['участник', 'участника', 'участников'])}`;
++}
++
++// ----------------------------------------------------------------------------
++// 3. ЛЕНТА ПОСТОВ СООБЩЕСТВА
++//
++// posts.js грузит общую ленту и зовёт window.feedPrefilter — оставляем
++// только посты этого сообщества. «Показать ещё», разделы сортировки
++// и счётчики работают без единой дополнительной правки.
++// ----------------------------------------------------------------------------
++window.feedPrefilter = function feedPrefilter(posts) {
++    return posts.filter(p => (p.community_slug || '').toLowerCase() === SLUG);
++};
++
++// ----------------------------------------------------------------------------
++// 4. СТАРТ
++// ----------------------------------------------------------------------------
++async function init() {
++    if (!SLUG_RE.test(SLUG)) {
++        document.getElementById('community-content').innerHTML = `
++            <div class="communities-empty">
++                <span class="communities-empty__icon">🤷</span>
++                Адрес сообщества не похож на правильный.<br>
++                <a href="communities.html" style="color: var(--accent-deep); font-weight: 700;">Открыть каталог сообществ</a>
++            </div>`;
++        return;
++    }
++
++    const { data: { session } } = await supabase.auth.getSession();
++    if (session) {
++        currentUserId = session.user.id;
++
++        // Чип профиля в шапке: ник (видимость чипа переключает render.js)
++        const name = session.user.user_metadata?.display_name ||
++            session.user.user_metadata?.name ||
++            session.user?.email?.split('@')[0] || 'Аноним';
++        const nickEl = document.getElementById('cp-nick');
++        if (nickEl) nickEl.textContent = name;
++        const gear = document.getElementById('chip-settings');
++        if (gear) gear.style.display = 'flex';
++    }
++
++    try {
++        const info = await fetchCommunityInfo(SLUG);
++
++        // Параллельно: моё участие + шапка; ленту грузим сразу следом
++        const jobs = [];
++        jobs.push(amCommunityMember(SLUG, currentUserId).then(j => { joined = j; }));
++        await Promise.all(jobs);
++        renderHero(info);
++
++        // Лента сообщества (prefilter уже объявлен выше)
++        await loadPosts();
++    } catch (err) {
++        document.getElementById('community-content').innerHTML = `
++            <div class="communities-empty">
++                <span class="communities-empty__icon">🕳</span>
++                ${escapeHtml(err.message || 'Сообщество не найдено')}<br>
++                <a href="communities.html" style="color: var(--accent-deep); font-weight: 700;">Открыть каталог сообществ</a>
++            </div>`;
++    }
++}
++
++init();
+diff --git a/scripts/editor-page.js b/scripts/editor-page.js
+new file mode 100644
+index 0000000..46484b7
+--- /dev/null
++++ b/scripts/editor-page.js
+@@ -0,0 +1,527 @@
++// ============================================================================
++// 📝 РЕДАКТОР ПОСТОВ — общая логика страниц create.html и edit.html
++//
++// Создание и редактирование живут на ОТДЕЛЬНЫХ страницах «как на Пикабу»:
++//   • create.html          — новый пост (режим задаёт отсутствие ?id=)
++//   • edit.html?id=<uuid>  — правка существующего
++//
++// Что здесь есть:
++//   1. КАТЕГОРИЯ ВРУЧНУЮ: пилюля «Авто» + 6 категорий. Пока выбрана «Авто»,
++//      живая подсказка показывает, что определит движок прямо сейчас
++//      (тот же классификатор, что и фильтр ленты — categories.js).
++//   2. СООБЩЕСТВО: селект «опубликовать в…» из моих сообществ.
++//   3. Rich-редактор: жирный, размер шрифта, фото (загрузка через
++//      window.uploadFile из staty.js — с каруселями для пачки фото).
++//   4. Автосохранение черновика в localStorage — закрыл вкладку, вернулся,
++//      текст на месте (только в режиме создания).
++// ============================================================================
++
++import {
++    supabase, API_BASE, escapeHtml, sanitizeArticleHtml,
++    invalidatePostsCache, invalidateAllUserPageCaches,
++    fetchMyCommunities
++} from './api.js';
++import { CATEGORIES, DEFAULT_CATEGORY, classifyText } from './categories.js';
++
++const params = new URLSearchParams(window.location.search);
++const EDIT_ID = params.get('id');
++const EDIT_MODE = !!EDIT_ID && /^[A-Za-z0-9_-]{8,64}$/.test(EDIT_ID);
++
++// Локальная версия formatDoc: на страницах редактора не подключен utils.js
++// (он тянет за собой всю ленту), поэтому жирный/размер делаем сами
++window.formatDoc = function (cmd, value = null) {
++    const input = document.getElementById('postInput');
++    if (!input) return;
++    input.focus();
++    document.execCommand(cmd, false, value);
++
++    const boldBtn = document.getElementById('btn-bold');
++    if (boldBtn && cmd === 'bold') {
++        let isBold = false;
++        try { isBold = document.queryCommandState('bold'); } catch (e) { /* ignore */ }
++        boldBtn.style.background = isBold ? '#41cfff' : '';
++        boldBtn.style.color = isBold ? '#fff' : '';
++    }
++};
++
++// Черновик нового поста: страшно потерять текст из-за случайной перезагрузки
++const DRAFT_KEY = 'iposting_draft_v1';
++
++// Текущее состояние формы
++let selectedCategory = null; // null = «Авто» (движок сам)
++let selectedCommunity = '';  // '' = без сообщества
++let currentUser = null;
++
++// ----------------------------------------------------------------------------
++// 1. СТАРТ
++// ----------------------------------------------------------------------------
++async function init() {
++    // Гостю тут делать нечего — отправляем на главную
++    const { data: { session } } = await supabase.auth.getSession();
++    if (!session) {
++        window.location.replace('index.html');
++        return;
++    }
++    currentUser = session.user;
++    fillUserChip(session.user);
++
++    buildCategoryPills();
++    wireToolbar();
++    wireFields();
++
++    // Селект сообществ: грузим в фоне, чтобы не тормозить первую отрисовку
++    loadCommunitySelect(params.get('community') || '');
++
++    if (EDIT_MODE) {
++        document.documentElement.setAttribute('data-mode', 'edit');
++        await loadArticleForEdit(EDIT_ID);
++    } else {
++        restoreDraft();
++    }
++}
++
++// Ник в чипе профиля (аватар — стандартная иконка сайта)
++function fillUserChip(user) {
++    const name = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
++    const nick = document.getElementById('editor-nick');
++    if (nick) nick.textContent = name;
++}
++
++// ----------------------------------------------------------------------------
++// 2. КАТЕГОРИИ: пилюли + живая подсказка автовыбора
++// ----------------------------------------------------------------------------
++function buildCategoryPills() {
++    const wrap = document.getElementById('cat-picker');
++    if (!wrap) return;
++
++    const pillAuto = document.createElement('button');
++    pillAuto.type = 'button';
++    pillAuto.className = 'cat-pill cat-pill--auto active';
++    pillAuto.dataset.cat = '';
++    pillAuto.innerHTML = '⚙️ Авто';
++    wrap.appendChild(pillAuto);
++
++    CATEGORIES.forEach((cat) => {
++        const pill = document.createElement('button');
++        pill.type = 'button';
++        pill.className = 'cat-pill';
++        pill.dataset.cat = cat;
++        pill.textContent = cat;
++        wrap.appendChild(pill);
++    });
++
++    wrap.addEventListener('click', (e) => {
++        const pill = e.target.closest('.cat-pill');
++        if (!pill) return;
++        selectedCategory = pill.dataset.cat || null;
++        wrap.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p === pill));
++        updateAutoHint();
++        saveDraft();
++    });
++}
++
++// Подсказка: что движок определит прямо сейчас по заголовку и тексту
++function updateAutoHint() {
++    const hint = document.getElementById('cat-hint');
++    if (!hint) return;
++
++    if (selectedCategory) {
++        hint.innerHTML = `Категория закреплена: <span class="cat-hint__result">${escapeHtml(selectedCategory)}</span>`;
++        return;
++    }
++
++    const title = document.getElementById('postTitle')?.value || '';
++    const plain = document.getElementById('postInput')?.innerText || '';
++    if (!title.trim() && !plain.trim()) {
++        hint.innerHTML = 'Движок определит категорию сам — начните писать, и он подскажет.';
++        return;
++    }
++
++    const guess = classifyText(title, plain);
++    if (guess === DEFAULT_CATEGORY) {
++        hint.innerHTML = 'Движок пока уверен слабо — категория будет <span class="cat-hint__result">Инфо</span>. Можно выбрать вручную →';
++    } else {
++        hint.innerHTML = 'Движок определит: <span class="cat-hint__result">' + escapeHtml(guess) + '</span> — не понравится, выберите сами.';
++    }
++}
++
++// ----------------------------------------------------------------------------
++// 3. СООБЩЕСТВО: селект «опубликовать в…»
++// ----------------------------------------------------------------------------
++async function loadCommunitySelect(preselectSlug) {
++    const select = document.getElementById('community-select');
++    if (!select) return;
++
++    const list = await fetchMyCommunities(currentUser.id);
++
++    // Пусто и без предварительного выбора (пришли не со страницы сообщества) —
++    // блок не показываем вообще, чтобы не путать новичка
++    if (!list.length && !preselectSlug) {
++        const row = document.getElementById('editor-community-row');
++        if (row) row.style.display = 'none';
++        return;
++    }
++
++    select.innerHTML = '<option value="">Без сообщества (личная страница)</option>' +
++        list.map(c => `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.name || c.slug)}</option>`).join('');
++
++    // ?community=slug со страницы сообщества: если я состою — выбираем
++    if (preselectSlug) {
++        const exists = list.some(c => c.slug === preselectSlug);
++        if (exists) {
++            select.value = preselectSlug;
++            selectedCommunity = preselectSlug;
++        } else {
++            // Не состою, но ссылка валидная — покажем сообщество отдельной опцией
++            const opt = document.createElement('option');
++            opt.value = preselectSlug;
++            opt.textContent = `Сообщество ${preselectSlug} (вступите, чтобы публиковать)`;
++            opt.disabled = true;
++            opt.selected = true;
++            select.appendChild(opt);
++            selectedCommunity = '';
++        }
++    }
++
++    select.addEventListener('change', () => {
++        selectedCommunity = select.value;
++        saveDraft();
++    });
++}
++
++// ----------------------------------------------------------------------------
++// 4. ТУЛБАР: жирный, размер, фото (загрузка — window.uploadFile из staty.js)
++// ----------------------------------------------------------------------------
++function wireToolbar() {
++    const input = document.getElementById('postInput');
++    if (!input) return;
++
++    const boldBtn = document.getElementById('btn-bold');
++    const sizeSelect = document.getElementById('select-size');
++    const fileInput = document.getElementById('fileInput');
++
++    if (boldBtn) {
++        boldBtn.addEventListener('click', () => window.formatDoc('bold'));
++    }
++    if (sizeSelect) {
++        sizeSelect.addEventListener('change', () => window.formatDoc('fontSize', sizeSelect.value));
++    }
++    if (fileInput) {
++        fileInput.addEventListener('change', (e) => {
++            window.uploadFile(e.target.files);
++            fileInput.value = '';
++        });
++    }
++
++    // Подсветка Ж и синхронизация размера — как в старом модальном редакторе
++    const checkState = () => {
++        if (boldBtn) {
++            try {
++                const isBold = document.queryCommandState('bold');
++                boldBtn.style.background = isBold ? '#41cfff' : '';
++                boldBtn.style.color = isBold ? '#fff' : '';
++                boldBtn.classList.toggle('swal-editor__tool--bold', true);
++            } catch (e) { /* execCommand недоступен — не страшно */ }
++        }
++        if (sizeSelect) {
++            try {
++                let currentSize = document.queryCommandValue('fontSize');
++                if (!input.innerHTML.includes('font-size') && !input.innerHTML.includes('size=') && (currentSize == 4 || !currentSize)) {
++                    currentSize = '4';
++                }
++                if (currentSize) sizeSelect.value = String(currentSize);
++            } catch (e) { /* ignore */ }
++        }
++    };
++    input.addEventListener('keyup', checkState);
++    input.addEventListener('mouseup', checkState);
++}
++
++function wireFields() {
++    const title = document.getElementById('postTitle');
++    const area = document.getElementById('postInput');
++
++    // Живая подсказка категории + автосохранение — без бешеной частоты
++    let hintTimer = null;
++    const onChange = () => {
++        clearTimeout(hintTimer);
++        hintTimer = setTimeout(() => {
++            updateAutoHint();
++            saveDraft();
++        }, 250);
++    };
++    [title, area].forEach(el => {
++        if (!el) return;
++        el.addEventListener('input', onChange);
++        el.addEventListener('keyup', onChange);
++    });
++
++    const cover = document.getElementById('postImage');
++    if (cover) {
++        cover.addEventListener('input', () => {
++            const preview = document.getElementById('cover-preview');
++            if (!preview) return;
++            const v = cover.value.trim();
++            if (v) {
++                preview.src = v;
++                preview.style.display = 'block';
++                preview.onerror = () => { preview.style.display = 'none'; };
++            } else {
++                preview.style.display = 'none';
++            }
++        });
++    }
++
++    const publishBtn = document.getElementById('editor-publish');
++    if (publishBtn) {
++        publishBtn.addEventListener('click', (e) => {
++            e.preventDefault();
++            publishFromEditor();
++        });
++    }
++
++    const cancelBtn = document.getElementById('editor-cancel');
++    if (cancelBtn) {
++        cancelBtn.addEventListener('click', (e) => {
++            e.preventDefault();
++            confirmLeave();
++        });
++    }
++}
++
++// ----------------------------------------------------------------------------
++// 5. ЧЕРНОВИК (только создание)
++// ----------------------------------------------------------------------------
++function saveDraft() {
++    if (EDIT_MODE) return; // черновик редактирования хранить не надо: данные уже в базе
++    try {
++        const payload = {
++            title: document.getElementById('postTitle')?.value || '',
++            image: document.getElementById('postImage')?.value || '',
++            text: document.getElementById('postInput')?.innerHTML || '',
++            category: selectedCategory,
++            community: selectedCommunity,
++            ts: Date.now()
++        };
++        localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
++    } catch (e) { /* приватный режим — живём без черновика */ }
++}
++
++function restoreDraft() {
++    try {
++        const raw = localStorage.getItem(DRAFT_KEY);
++        if (!raw) return;
++        const draft = JSON.parse(raw);
++        if (!draft || !draft.ts || Date.now() - draft.ts > 7 * 24 * 60 * 60 * 1000) return;
++        if (!draft.title && !draft.text) return;
++
++        if (draft.title && document.getElementById('postTitle')) {
++            document.getElementById('postTitle').value = draft.title;
++        }
++        if (draft.image && document.getElementById('postImage')) {
++            document.getElementById('postImage').value = draft.image;
++            document.getElementById('postImage').dispatchEvent(new Event('input'));
++        }
++        if (draft.text && document.getElementById('postInput')) {
++            document.getElementById('postInput').innerHTML = sanitizeArticleHtml(draft.text);
++        }
++        if (draft.community) {
++            selectedCommunity = draft.community;
++            const sel = document.getElementById('community-select');
++            if (sel) sel.value = draft.community;
++        }
++        if (draft.category) {
++            selectedCategory = draft.category;
++            const pill = document.querySelector(`.cat-pill[data-cat="${CSS.escape(draft.category)}"]`);
++            if (pill) pill.click();
++        } else {
++            selectedCategory = null;
++        }
++        updateAutoHint();
++    } catch (e) { /* битый черновик — игнорируем */ }
++}
++
++// ----------------------------------------------------------------------------
++// 6. РЕЖИМ РЕДАКТИРОВАНИЯ: загрузить статью и проверить владение
++// ----------------------------------------------------------------------------
++async function loadArticleForEdit(id) {
++    const { data: { session } } = await supabase.auth.getSession();
++    if (!session) { window.location.replace('index.html'); return; }
++
++    let article = null;
++    try {
++        // Автора пускаем и к неодобренным постам (Bearer в заголовке —
++        // бэкенд проверит, что это его собственный черновик)
++        const r = await fetch(`${API_BASE}/api/article/${encodeURIComponent(id)}`, {
++            headers: { 'Authorization': `Bearer ${session.access_token}` },
++            cache: 'no-store'
++        });
++        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Не удалось загрузить пост');
++        article = await r.json();
++    } catch (err) {
++        await Swal.fire({ title: 'Пост недоступен', text: err.message, icon: 'error', confirmButtonColor: '#0ea5e9' });
++        window.location.replace('profile.html');
++        return;
++    }
++
++    // Чужой пост редактировать нельзя — даже если он как-то открылся
++    if (!article || article.user_id !== currentUser.id) {
++        await Swal.fire({ title: 'Нет доступа', text: 'Редактировать можно только свои посты.', icon: 'error', confirmButtonColor: '#0ea5e9' });
++        window.location.replace('profile.html');
++        return;
++    }
++
++    // Наполняем форму
++    if (document.getElementById('postTitle')) document.getElementById('postTitle').value = article.title || '';
++    if (document.getElementById('postImage')) {
++        document.getElementById('postImage').value = article.image || '';
++        document.getElementById('postImage').dispatchEvent(new Event('input'));
++    }
++    const area = document.getElementById('postInput');
++    if (area) area.innerHTML = sanitizeArticleHtml(article.text || '');
++
++    // Категория поста: null → «Авто»
++    const articleCategory = (article.category && CATEGORIES.includes(article.category)) ? article.category : null;
++    if (articleCategory) {
++        const pill = document.querySelector(`.cat-pill[data-cat="${CSS.escape(articleCategory)}"]`);
++        if (pill) pill.click();
++    }
++
++    // Сообщество поста
++    if (article.community_slug) {
++        selectedCommunity = article.community_slug;
++        const sel = document.getElementById('community-select');
++        // опций ещё может не быть (селект грузится параллельно) — ждём чуть-чуть
++        const trySelect = (attempts) => {
++            if (!sel) return;
++            const exists = Array.from(sel.options).some(o => o.value === article.community_slug);
++            if (exists) {
++                sel.value = article.community_slug;
++            } else if (attempts > 0) {
++                setTimeout(() => trySelect(attempts - 1), 300);
++            }
++        };
++        trySelect(10);
++    }
++
++    updateAutoHint();
++
++    // Подзаголовок и кнопка в режиме правки
++    const subtitle = document.getElementById('editor-subtitle');
++    if (subtitle) subtitle.textContent = 'Правки появятся в ленте сразу после сохранения';
++    const btn = document.getElementById('editor-publish');
++    if (btn) btn.querySelector('span').textContent = 'Сохранить изменения';
++}
++
++// ----------------------------------------------------------------------------
++// 7. ПУБЛИКАЦИЯ / СОХРАНЕНИЕ
++// ----------------------------------------------------------------------------
++async function publishFromEditor() {
++    const title = (document.getElementById('postTitle')?.value || '').trim();
++    const image = (document.getElementById('postImage')?.value || '').trim();
++    const area = document.getElementById('postInput');
++    const plainText = area?.innerText?.trim() || '';
++    const htmlText = area?.innerHTML || '';
++
++    if (!title || !plainText) {
++        Swal.fire({
++            title: 'Не хватает текста',
++            text: 'Заполните заголовок и текст поста.',
++            icon: 'warning',
++            confirmButtonColor: '#f59e0b'
++        });
++        return;
++    }
++
++    // КАТЕГОРИЯ: ручная — от автора; «Авто» — решает движок прямо сейчас.
++    // Если классификатор не набрал порога (Инфо) — шлём null: в базе это
++    // «без категории», а лента покажет «Инфо».
++    let categoryToSend = selectedCategory;
++    if (!categoryToSend) {
++        const engineChoice = classifyText(title, plainText);
++        categoryToSend = engineChoice === DEFAULT_CATEGORY ? null : engineChoice;
++    }
++
++    const btn = document.getElementById('editor-publish');
++    if (btn) btn.disabled = true;
++
++    try {
++        const { data: { session } } = await supabase.auth.getSession();
++        if (!session) { window.location.replace('index.html'); return; }
++
++        const response = await fetch(`${API_BASE}/api/publish`, {
++            method: 'POST',
++            headers: {
++                'Content-Type': 'application/json',
++                'Authorization': `Bearer ${session.access_token}`
++            },
++            body: JSON.stringify({
++                id: EDIT_MODE ? EDIT_ID : null,
++                title,
++                text: htmlText,
++                image,
++                category: categoryToSend,
++                community_slug: selectedCommunity || null
++            })
++        });
++        const result = await response.json();
++        if (!response.ok) throw new Error(result.error || 'Ошибка сервера');
++
++        // Кэши ленты и страниц аккаунтов обязаны увидеть новый пост
++        invalidatePostsCache();
++        invalidateAllUserPageCaches();
++
++        // Черновик больше не нужен
++        try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* ignore */ }
++
++        if (EDIT_MODE) {
++            await Swal.fire({ title: 'Готово!', text: 'Изменения сохранены.', icon: 'success', timer: 1300, showConfirmButton: false });
++            window.location.href = `article.html?id=${encodeURIComponent(EDIT_ID)}`;
++        } else {
++            await Swal.fire({
++                title: 'Пост отправлен!',
++                text: 'После проверки администратором он появится на главной странице.',
++                icon: 'success',
++                confirmButtonText: 'Хорошо',
++                confirmButtonColor: '#0ea5e9'
++            });
++            window.location.href = 'profile.html';
++        }
++    } catch (err) {
++        Swal.fire('Ошибка', err.message, 'error');
++    } finally {
++        if (btn) btn.disabled = false;
++    }
++}
++
++// Отмена с защитой от случайной потери текста
++async function confirmLeave() {
++    const area = document.getElementById('postInput');
++    const title = document.getElementById('postTitle')?.value || '';
++    const hasContent = !!(title.trim() || area?.innerText?.trim());
++
++    if (!hasContent) {
++        window.history.length > 1 ? window.history.back() : (window.location.href = 'index.html');
++        return;
++    }
++
++    const result = await Swal.fire({
++        title: 'Уйти со страницы?',
++        text: 'Черновик сохранится автоматически — вернуться можно в любой момент.',
++        icon: 'question',
++        showCancelButton: true,
++        confirmButtonColor: '#0ea5e9',
++        cancelButtonColor: '#94a3b8',
++        confirmButtonText: 'Уйти',
++        cancelButtonText: 'Остаться'
++    });
++    if (result.isConfirmed) {
++        saveDraft();
++        window.history.length > 1 ? window.history.back() : (window.location.href = 'index.html');
++    }
++}
++
++// Экспорт для индикатора режима (create/edit) в HTML
++window.EDITOR_MODE = EDIT_MODE ? 'edit' : 'create';
++
++init();
+diff --git a/scripts/feed-tabs.js b/scripts/feed-tabs.js
+new file mode 100644
+index 0000000..efb901e
+--- /dev/null
++++ b/scripts/feed-tabs.js
+@@ -0,0 +1,168 @@
++// ============================================================================
++// 🗂 РАЗДЕЛЫ ЛЕНТЫ «КАК НА ПИКАБУ»: Свежее / Популярное / Обсуждаемое / Лучшее
++//
++// Работает на главной (index.html) и на странице сообщества (community.html)
++// вместе с фильтром категорий: категории отвечают за «что показывать»,
++// разделы — «в каком порядке».
++//
++//   Свежее       — порядок сервера (created_at, новые сверху) — по умолчанию;
++//   Популярное   — формула «жара»: (лайки×2 + комменты×3 + просмотры×0.3) /
++//                  (возраст в часах + 2)^1.2 — свежему посту помочь легко,
++//                  вчерашнему нужна настоящая толпа;
++//   Обсуждаемое  — комменты с мягким затуханием: что реально будоражит;
++//   Лучшее       — абсолютные лидеры по лайкам за период День/Неделя/Месяц/Всё
++//                  (период выбирается вторым рядом пилюль).
++//
++// Выбор раздела живёт в sessionStorage и «переживает» переходы по сайту,
++// но у каждого посетителя — свой порядок, никакой путаницы.
++// ============================================================================
++
++import { applyCategoryFilter, getCurrentCategory } from './categories.js';
++
++const SORT_KEY = 'iposting_feed_sort';
++const PERIOD_KEY = 'iposting_feed_period';
++
++export const FEED_SORTS = ['fresh', 'hot', 'discussed', 'best'];
++export const FEED_PERIODS = ['day', 'week', 'month', 'all'];
++
++const PERIOD_HOURS = { day: 24, week: 24 * 7, month: 24 * 30, all: Infinity };
++
++function readStoredSort() {
++    try {
++        const v = sessionStorage.getItem(SORT_KEY);
++        return FEED_SORTS.includes(v) ? v : 'fresh';
++    } catch (e) { return 'fresh'; }
++}
++
++function readStoredPeriod() {
++    try {
++        const v = sessionStorage.getItem(PERIOD_KEY);
++        return FEED_PERIODS.includes(v) ? v : 'week';
++    } catch (e) { return 'week'; }
++}
++
++let currentSort = readStoredSort();
++let currentPeriod = readStoredPeriod();
++
++export function getCurrentFeedSort() { return currentSort; }
++export function getCurrentFeedPeriod() { return currentPeriod; }
++
++// ----------------------------------------------------------------------------
++// Возраст поста в часах (безопасно для кривых дат)
++// ----------------------------------------------------------------------------
++function ageHours(post) {
++    const t = post.created_at ? new Date(post.created_at).getTime() : 0;
++    if (!t || isNaN(t)) return 9999;
++    return Math.max(0, (Date.now() - t) / 36e5);
++}
++
++// ----------------------------------------------------------------------------
++// ГЛАВНЫЙ ХУК: его зовут renderFilteredPosts (posts.js) и loadMore (utils.js)
++// ----------------------------------------------------------------------------
++window.feedSortPosts = function feedSortPosts(posts) {
++    if (!Array.isArray(posts) || posts.length < 2) return posts;
++    const arr = posts.slice(); // не мутируем чужой массив
++
++    if (currentSort === 'hot') {
++        arr.sort((a, b) => {
++            const sa = ((a.real_likes || 0) * 2 + (a.commentCount || 0) * 3 + (a.viewCount || 0) * 0.3) / Math.pow(ageHours(a) + 2, 1.2);
++            const sb = ((b.real_likes || 0) * 2 + (b.commentCount || 0) * 3 + (b.viewCount || 0) * 0.3) / Math.pow(ageHours(b) + 2, 1.2);
++            return sb - sa;
++        });
++        return arr;
++    }
++
++    if (currentSort === 'discussed') {
++        arr.sort((a, b) => {
++            const ca = (a.commentCount || 0) / Math.pow(ageHours(a) + 2, 0.8);
++            const cb = (b.commentCount || 0) / Math.pow(ageHours(b) + 2, 0.8);
++            return cb - ca || (b.real_likes || 0) - (a.real_likes || 0);
++        });
++        return arr;
++    }
++
++    if (currentSort === 'best') {
++        const maxHours = PERIOD_HOURS[currentPeriod] || Infinity;
++        const inPeriod = arr.filter(p => ageHours(p) <= maxHours);
++        inPeriod.sort((a, b) => (b.real_likes || 0) - (a.real_likes || 0) || (b.commentCount || 0) - (a.commentCount || 0));
++        return inPeriod;
++    }
++
++    // fresh — сервер уже отдал новые сверху; порядок не трогаем
++    return arr;
++};
++
++// ----------------------------------------------------------------------------
++// UI: табы и периоды
++// ----------------------------------------------------------------------------
++function paintTabs() {
++    document.querySelectorAll('.feed-tab[data-sort]').forEach((btn) => {
++        const mode = btn.getAttribute('data-sort');
++        btn.classList.toggle('active', mode === currentSort);
++    });
++
++    const periodsRow = document.getElementById('feed-periods');
++    if (periodsRow) {
++        const showPeriods = currentSort === 'best';
++        periodsRow.classList.toggle('visible', showPeriods);
++        periodsRow.querySelectorAll('.feed-period').forEach((btn) => {
++            btn.classList.toggle('active', btn.getAttribute('data-period') === currentPeriod);
++        });
++    }
++
++    // Сайдбар-разделы (левая колонка главной) подсвечиваются синхронно
++    document.querySelectorAll('.side-nav__item[data-sort]').forEach((item) => {
++        item.classList.toggle('active', item.getAttribute('data-sort') === currentSort);
++    });
++}
++
++// Перерисовать ленту с новым разделом: прогоняем активную категорию через
++// общий пайплайн (applyCategoryFilter сам вызовет renderFilteredPosts,
++// внутри которого сработает window.feedSortPosts)
++export function setFeedSort(mode) {
++    if (!FEED_SORTS.includes(mode)) return;
++    currentSort = mode;
++    try { sessionStorage.setItem(SORT_KEY, mode); } catch (e) { /* ignore */ }
++    paintTabs();
++
++    const cat = getCurrentCategory();
++    if (typeof applyCategoryFilter === 'function') {
++        applyCategoryFilter(cat);
++    }
++}
++
++export function setFeedPeriod(period) {
++    if (!FEED_PERIODS.includes(period)) return;
++    currentPeriod = period;
++    try { sessionStorage.setItem(PERIOD_KEY, period); } catch (e) { /* ignore */ }
++    paintTabs();
++    setFeedSort('best');
++}
++
++window.setFeedSort = setFeedSort;
++window.setFeedPeriod = setFeedPeriod;
++
++// Делегированные клики: страницы объявляют кнопки атрибутами data-sort /
++// data-period, отдельные onclick не нужны
++document.addEventListener('click', (e) => {
++    const sortBtn = e.target.closest('[data-sort]');
++    if (sortBtn && sortBtn.closest('.feed-tabs, .side-nav')) {
++        e.preventDefault();
++        setFeedSort(sortBtn.getAttribute('data-sort'));
++        return;
++    }
++    const periodBtn = e.target.closest('[data-period]');
++    if (periodBtn) {
++        e.preventDefault();
++        setFeedPeriod(periodBtn.getAttribute('data-period'));
++    }
++});
++
++// Начальная подсветка при загрузке страницы
++if (typeof document !== 'undefined') {
++    if (document.readyState === 'loading') {
++        document.addEventListener('DOMContentLoaded', paintTabs);
++    } else {
++        paintTabs();
++    }
++}
+diff --git a/scripts/posts.js b/scripts/posts.js
+index d59b0b8..5b25255 100644
+--- a/scripts/posts.js
++++ b/scripts/posts.js
+@@ -31,7 +31,16 @@ export async function renderFilteredPosts(postsToRender, append = false) {
+     // переменную из модуля падала с ReferenceError, если её ещё никто не
+     // выставил в window (start-api.js). Теперь читаем явно из window.
+     const displayedNow = (typeof window.displayedCount === 'number') ? window.displayedCount : postsToRender.length;
+-    const dataToDraw = append ? postsToRender : postsToRender.slice(0, displayedNow);
++
++    // 🗂 РАЗДЕЛЫ ЛЕНТЫ «КАК НА ПИКАБУ»: перед показом список прогоняется
++    // через активную сортировку (Свежее/Популярное/Обсуждаемое/Лучшее).
++    // Хук живёт в feed-tabs.js; если его нет — порядок сервера (Свежее).
++    // При append НЕ сортируем: loadMore уже отрезал свою порцию от
++    // отсортированного списка.
++    const sortedList = (!append && typeof window.feedSortPosts === 'function')
++        ? window.feedSortPosts(postsToRender)
++        : postsToRender;
++    const dataToDraw = append ? postsToRender : sortedList.slice(0, displayedNow);
+ 
+ 
+     // ----------------------------------------------------------------------------
+@@ -79,6 +88,14 @@ export async function renderFilteredPosts(postsToRender, append = false) {
+         // всегда показывают одно значение для одного и того же поста.
+         const category = getPostCategory(post);
+ 
++        // 👥 СООБЩЕСТВО: если пост опубликован в сообществе, в шапке карточки
++        // появляется ссылка на него (как хаб у Пикабу). Бэкенд прикладывает
++        // человекочитаемое имя в community_name; если миграция ещё не
++        // выполнена — поля просто нет, чип не рисуется.
++        const communityChip = (post.community_slug)
++            ? `<span class="post-head__dot"></span><a class="post-head__cat post-head__cat--link" href="community.html?slug=${encodeURIComponent(post.community_slug)}" title="Пост из сообщества">${escapeHtml(post.community_name || post.community_slug)}</a>`
++            : '';
++
+         // вызываем счетчик времени чтения
+         const readingTime = calculateReadingTimeForCard(post.text);
+ 
+@@ -93,6 +110,7 @@ export async function renderFilteredPosts(postsToRender, append = false) {
+                     <span class="post-head__cat post-head__cat--link" role="button" tabindex="0"
+                         title="Показать ещё посты категории «${category}»"
+                         onclick="window.filterByTag('${category}')">${category}</span>
++                    ${communityChip}
+                     <span class="post-head__dot"></span>
+                     <span>${timeAgo}</span>
+                     <span class="post-head__dot"></span>
+@@ -235,7 +253,13 @@ export async function loadPosts() {
+                 if (typeof updateHubStats === 'function') updateHubStats(fresh);
+             }
+         });
+-        window.allPostsData = data;
++        // 👥 СТРАНИЦА СООБЩЕСТВА: если страница объявила префильтр ленты
++        // (community.html?id=...), показываем только её посты. На главной
++        // префильтра нет — данные проходят как есть.
++        const feedData = (typeof window.feedPrefilter === 'function')
++            ? window.feedPrefilter(data)
++            : data;
++        window.allPostsData = feedData;
+ 
+         // ЦИФРЫ НА ПИЛЮЛЯХ ФИЛЬТРА: сколько постов в каждой категории
+         if (typeof refreshCategoryCounters === 'function') refreshCategoryCounters();
+@@ -248,8 +272,8 @@ export async function loadPosts() {
+             ? restoreCategoryFilter()
+             : 'Все';
+         const listToDraw = (restored === 'Все')
+-            ? data
+-            : data.filter(p => getPostCategory(p) === restored);
++            ? feedData
++            : feedData.filter(p => getPostCategory(p) === restored);
+         window.currentFilteredCount = listToDraw.length;
+ 
+         renderFilteredPosts(listToDraw);
+diff --git a/scripts/settings-page.js b/scripts/settings-page.js
+new file mode 100644
+index 0000000..2ebe62e
+--- /dev/null
++++ b/scripts/settings-page.js
+@@ -0,0 +1,279 @@
++// ============================================================================
++// ⚙️ СТРАНИЦА НАСТРОЕК (settings.html) — «как на Пикабу»
++//
++// Разделы (переключаются табами сверху, на мобилках — горизонтальный скролл):
++//   • Профиль     — смена никнейма (строгая серверная проверка уникальности,
++//                   регистр каждой буквы важен: Kapibara ≠ kapibara);
++//   • Безопасность— смена пароля;
++//   • Внешний вид — светлая/тёмная тема сайта (сохраняется в localStorage
++//                   и применяется мгновенно ко всему сайту);
++//   • Аккаунт     — сводка (ник, почта, дата регистрации) + удаление аккаунта.
++// ============================================================================
++
++import { supabase, API_BASE, escapeHtml } from './api.js';
++
++const THEME_KEY = 'iposting_theme';
++
++let currentUser = null;
++
++// ----------------------------------------------------------------------------
++// 1. НАВИГАЦИЯ РАЗДЕЛОВ
++// ----------------------------------------------------------------------------
++function initNav() {
++    document.querySelectorAll('.settings-nav__btn').forEach((btn) => {
++        btn.addEventListener('click', () => {
++            const target = btn.getAttribute('data-section');
++            document.querySelectorAll('.settings-nav__btn').forEach(b => b.classList.toggle('active', b === btn));
++            document.querySelectorAll('.settings-section').forEach(s => {
++                s.classList.toggle('visible', s.id === `section-${target}`);
++            });
++            try { sessionStorage.setItem('iposting_settings_tab', target); } catch (e) { /* ignore */ }
++        });
++    });
++
++    // Возврат на последний открытый раздел (например, после ошибки пароля)
++    try {
++        const saved = sessionStorage.getItem('iposting_settings_tab');
++        if (saved) {
++            const btn = document.querySelector(`.settings-nav__btn[data-section="${saved}"]`);
++            if (btn) btn.click();
++        }
++    } catch (e) { /* ignore */ }
++}
++
++// ----------------------------------------------------------------------------
++// 2. ПРОФИЛЬ: СМЕНА ИМЕНИ
++// ----------------------------------------------------------------------------
++async function saveName() {
++    const input = document.getElementById('settings-name');
++    const errEl = document.getElementById('settings-name-error');
++    const btn = document.getElementById('settings-name-save');
++    if (!input || !btn) return;
++
++    const newName = input.value.trim();
++    errEl.textContent = '';
++
++    if (!newName) { errEl.textContent = 'Имя не может быть пустым'; return; }
++    if (newName === currentName()) { errEl.textContent = 'Это уже ваше текущее имя'; return; }
++    if (newName.length > 60) { errEl.textContent = 'Слишком длинное имя (максимум 60)'; return; }
++
++    btn.disabled = true;
++    try {
++        // Строгая серверная проверка: чужое имя «символ в символ» занято?
++        const check = await fetch(`${API_BASE}/api/check-username`, {
++            method: 'POST',
++            headers: { 'Content-Type': 'application/json' },
++            body: JSON.stringify({ username: newName })
++        });
++        const checkResult = await check.json();
++        if (!check.ok || checkResult.exists) {
++            errEl.textContent = checkResult.message || 'Это имя уже занято';
++            return;
++        }
++
++        const { error } = await supabase.auth.updateUser({
++            data: { display_name: newName, name: newName }
++        });
++        if (error) throw error;
++
++        await Swal.fire({
++            title: 'Имя обновлено',
++            text: `Никнейм изменён на «${newName}».`,
++            icon: 'success',
++            confirmButtonColor: '#0ea5e9'
++        });
++        window.location.reload();
++    } catch (err) {
++        errEl.textContent = err.message;
++    } finally {
++        btn.disabled = false;
++    }
++}
++
++// ----------------------------------------------------------------------------
++// 3. БЕЗОПАСНОСТЬ: СМЕНА ПАРОЛЯ
++// ----------------------------------------------------------------------------
++async function savePassword() {
++    const pass = document.getElementById('settings-pass');
++    const confirm = document.getElementById('settings-pass-confirm');
++    const errEl = document.getElementById('settings-pass-error');
++    const btn = document.getElementById('settings-pass-save');
++    if (!pass || !btn) return;
++
++    errEl.textContent = '';
++    const newPassword = pass.value;
++    const confirmPassword = confirm.value;
++
++    if (!newPassword || newPassword.length < 6) {
++        errEl.textContent = 'Пароль должен содержать минимум 6 символов';
++        return;
++    }
++    if (newPassword !== confirmPassword) {
++        errEl.textContent = 'Пароли не совпадают — проверьте ввод';
++        confirm.value = '';
++        confirm.focus();
++        return;
++    }
++
++    btn.disabled = true;
++    try {
++        const { error } = await supabase.auth.updateUser({ password: newPassword });
++        if (error) throw error;
++
++        pass.value = '';
++        confirm.value = '';
++        Swal.fire({
++            toast: true,
++            position: 'top-end',
++            icon: 'success',
++            title: 'Пароль изменён',
++            showConfirmButton: false,
++            timer: 2600
++        });
++    } catch (err) {
++        errEl.textContent = err.message;
++    } finally {
++        btn.disabled = false;
++    }
++}
++
++// ----------------------------------------------------------------------------
++// 4. ВНЕШНИЙ ВИД: ТЕМА
++// ----------------------------------------------------------------------------
++function initTheme() {
++    const current = (document.documentElement.getAttribute('data-theme') === 'dark') ? 'dark' : 'light';
++    paintThemeOptions(current);
++
++    document.querySelectorAll('.theme-option').forEach((opt) => {
++        opt.addEventListener('click', () => {
++            const theme = opt.getAttribute('data-theme');
++            try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* ignore */ }
++            if (theme === 'dark') {
++                document.documentElement.setAttribute('data-theme', 'dark');
++            } else {
++                document.documentElement.removeAttribute('data-theme');
++            }
++            paintThemeOptions(theme);
++            Swal.fire({
++                toast: true,
++                position: 'top-end',
++                icon: 'success',
++                title: theme === 'dark' ? 'Включена тёмная тема' : 'Включена светлая тема',
++                showConfirmButton: false,
++                timer: 1800
++            });
++        });
++    });
++}
++
++function paintThemeOptions(active) {
++    document.querySelectorAll('.theme-option').forEach(opt => {
++        opt.classList.toggle('active', opt.getAttribute('data-theme') === active);
++    });
++}
++
++// ----------------------------------------------------------------------------
++// 5. АККАУНТ: СВОДКА + УДАЛЕНИЕ
++// ----------------------------------------------------------------------------
++function fillAccountInfo() {
++    const name = currentName();
++    const avatar = document.getElementById('account-avatar');
++    const nameEl = document.getElementById('account-name');
++    const emailEl = document.getElementById('account-email');
++    const sinceEl = document.getElementById('account-since');
++
++    if (avatar) avatar.textContent = (name.trim().charAt(0) || '?').toUpperCase();
++    if (nameEl) nameEl.textContent = name;
++    if (emailEl) emailEl.textContent = currentUser?.email || 'почта скрыта';
++
++    if (sinceEl && currentUser?.created_at) {
++        const d = new Date(currentUser.created_at);
++        if (!isNaN(d)) {
++            const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
++                'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
++            sinceEl.textContent = `На iPosting с ${MONTHS[d.getMonth()]} ${d.getFullYear()} года`;
++        }
++    }
++}
++
++async function deleteAccountFlow() {
++    const name = currentName();
++    const result = await Swal.fire({
++        title: 'Удалить аккаунт?',
++        text: `Профиль «${name}» и все ваши посты будут удалены навсегда.`,
++        icon: 'warning',
++        showCancelButton: true,
++        confirmButtonColor: '#ef4444',
++        cancelButtonColor: '#94a3b8',
++        confirmButtonText: 'Удалить',
++        cancelButtonText: 'Отмена'
++    });
++    if (!result.isConfirmed) return;
++
++    try {
++        const { data: { session } } = await supabase.auth.getSession();
++        if (!session) return;
++
++        Swal.fire({ title: 'Удаление...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
++
++        const response = await fetch(`${API_BASE}/api/delete-user`, {
++            method: 'POST',
++            headers: {
++                'Content-Type': 'application/json',
++                'Authorization': `Bearer ${session.access_token}`
++            },
++            body: JSON.stringify({ userId: currentUser.id })
++        });
++        const resData = await response.json();
++        if (!response.ok || resData.error) throw new Error(resData.error || 'Не удалось удалить аккаунт');
++
++        await supabase.auth.signOut();
++        await Swal.fire({ title: 'Аккаунт удалён', icon: 'success', timer: 1500, showConfirmButton: false });
++        window.location.replace('index.html');
++    } catch (err) {
++        Swal.fire('Ошибка', err.message, 'error');
++    }
++}
++
++// ----------------------------------------------------------------------------
++// 6. СТАРТ
++// ----------------------------------------------------------------------------
++function currentName() {
++    return currentUser?.user_metadata?.display_name ||
++        currentUser?.user_metadata?.name ||
++        currentUser?.email?.split('@')[0] || 'Аноним';
++}
++
++async function init() {
++    const { data: { session } } = await supabase.auth.getSession();
++    if (!session) {
++        // Гостю в настройках делать нечего
++        window.location.replace('index.html');
++        return;
++    }
++    currentUser = session.user;
++
++    // Сводка аккаунта + предзаполнение формы имени
++    fillAccountInfo();
++    const nameInput = document.getElementById('settings-name');
++    if (nameInput) nameInput.value = currentName();
++
++    initNav();
++    initTheme();
++
++    const saveNameBtn = document.getElementById('settings-name-save');
++    if (saveNameBtn) saveNameBtn.addEventListener('click', saveName);
++    const savePassBtn = document.getElementById('settings-pass-save');
++    if (savePassBtn) savePassBtn.addEventListener('click', savePassword);
++    const deleteBtn = document.getElementById('settings-delete-btn');
++    if (deleteBtn) deleteBtn.addEventListener('click', deleteAccountFlow);
++
++    // Ctrl+Enter в поле имени — сохранить
++    if (nameInput) {
++        nameInput.addEventListener('keydown', (e) => {
++            if (e.key === 'Enter') { e.preventDefault(); saveName(); }
++        });
++    }
++}
++
++init();
+diff --git a/scripts/sidebar-communities.js b/scripts/sidebar-communities.js
+new file mode 100644
+index 0000000..34e2b11
+--- /dev/null
++++ b/scripts/sidebar-communities.js
+@@ -0,0 +1,47 @@
++// ============================================================================
++// 👥 БЛОК «СООБЩЕСТВА» В САЙДБАРЕ ГЛАВНОЙ
++//
++// Топ-5 самых живых сообществ (участники ↓) + ссылка «Все сообщества».
++// Список приходит из минутного серверного кэша (/api/communities),
++// поэтому блок не тормозит загрузку главной.
++// ============================================================================
++
++import { escapeHtml, fetchCommunities } from './api.js';
++
++function plural(n, forms) {
++    const mod10 = n % 10;
++    const mod100 = n % 100;
++    if (mod10 === 1 && mod100 !== 11) return forms[0];
++    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return forms[1];
++    return forms[2];
++}
++
++async function init() {
++    const wrap = document.getElementById('sidebar-communities');
++    if (!wrap) return;
++
++    const list = await fetchCommunities();
++    if (!list.length) {
++        wrap.innerHTML = `
++            <p class="side-communities__empty">
++                Сообществ ещё нет — <a href="communities.html">создайте первое</a>!
++            </p>`;
++        return;
++    }
++
++    const top = list.slice(0, 5);
++    wrap.innerHTML = top.map(c => {
++        const letter = escapeHtml((c.name || '?').trim().charAt(0).toUpperCase() || '?');
++        const membersPlural = plural(c.members || 0, ['участник', 'участника', 'участников']);
++        return `
++        <a class="side-community" href="community.html?slug=${encodeURIComponent(c.slug)}" title="${escapeHtml(c.description || '')}">
++            <span class="side-community__avatar">${letter}</span>
++            <span class="side-community__main">
++                <span class="side-community__name">${escapeHtml(c.name || c.slug)}</span>
++                <span class="side-community__meta">${c.members || 0} ${membersPlural} · ${c.posts || 0} ${plural(c.posts || 0, ['пост', 'поста', 'постов'])}</span>
++            </span>
++        </a>`;
++    }).join('');
++}
++
++init();
+diff --git a/scripts/staty.js b/scripts/staty.js
+index 29a3c66..5d8e4a5 100644
+--- a/scripts/staty.js
++++ b/scripts/staty.js
+@@ -21,278 +21,32 @@ import { supabase, saveArticleChanges, deletePostOnServer, deleteCommentOnServer
+ // А ПОТОМ МЫ ЗАПРАШИВАЕМ ДАННЫЕ ИЗ ФАЙЛА
+ 
+ // ------------------------------------------------------------
++// ============================================================================
++// 📝 СОЗДАНИЕ И РЕДАКТИРОВАНИЕ ПОСТОВ — теперь на ОТДЕЛЬНЫХ СТРАНИЦАХ,
++// «как на Пикабу»: create.html (новый пост) и edit.html?id=... (правка).
++// Все старые кнопки сайта зовут эти же функции — редирект незаметен.
++// ============================================================================
+ window.openCreateModal = async function () {
++    // Гость должен сначала войти — модалка авторизации лежит на всех
++    // страницах, где есть эта кнопка
+     const { data: { session } } = await supabase.auth.getSession();
+-    const user = session?.user;
+-    // ФИКС: раньше без защиты — у гостя user undefined и обращение
+-    // user.user_metadata валило модалку создания поста с TypeError
+-    const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
+-    await Swal.fire({
+-        title: 'Новый пост',
+-        width: 'min(920px, 94vw)',
+-        html: `
+-        <div class="swal-editor">
+-            <input type="text" id="postImage" placeholder="Ссылка на обложку (URL)">
+-            <input type="text" id="postTitle" placeholder="Заголовок поста">
+-            <div class="swal-editor__toolbar">
+-                <button type="button" id="btn-bold" class="swal-editor__tool swal-editor__tool--bold" onclick="window.formatDoc('bold')" title="Жирный">Ж</button>
+-                <select id="select-size" class="swal-editor__tool" onchange="window.formatDoc('fontSize', this.value)" title="Размер текста">
+-                    <option value="2">Мелкий</option>
+-                    <option value="4" selected>Обычный</option>
+-                    <option value="5">Крупный</option>
+-                    <option value="7">Заголовок</option>
+-                </select>
+-                <button type="button" class="swal-editor__tool" onclick="document.getElementById('fileInput').click()">Фото</button>
+-                <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
+-            </div>
+-            <div id="postInput" class="swal-editor__area" contenteditable="true" data-placeholder="Текст поста..."></div>
+-            <p class="swal-editor__hint">Выделите текст и нажмите «Ж», чтобы сделать его жирным. Фото загружаются кнопкой на панели инструментов.</p>
+-        </div>
+-        `,
+-        didOpen: () => {
+-            const input = document.getElementById('postInput');
+-            const boldBtn = document.getElementById('btn-bold');
+-            const sizeSelect = document.getElementById('select-size');
+-            const fileInput = document.getElementById('fileInput');
+-            // 1. Сначала вставляем текст (для окна редактирования)
+-            if (typeof oldText !== 'undefined' && input) {
+-                input.innerHTML = oldText;
+-            }
+-
+-            if (input) {
+-                // 🔥 ЖЕСТКИЙ АВТОФОКУС: ставим курсор в самый конец текста
+-                input.focus();
+-                const range = document.createRange();
+-                const sel = window.getSelection();
+-                range.selectNodeContents(input);
+-                range.collapse(false); // false означает поставить курсор в конец текста
+-                sel.removeAllRanges();
+-                sel.addRange(range);
+-                if (fileInput) {
+-                    fileInput.addEventListener('change', (event) => {
+-                        // Вызываем функцию и передаем файлы напрямую из события браузера!
+-                        window.uploadFile(event.target.files);
+-                    });
+-                }
+-
+-                const checkState = () => {
+-                    // Подсветка кнопки Ж
+-                    if (boldBtn) {
+-                        const isBold = document.queryCommandState('bold');
+-                        boldBtn.style.background = isBold ? '#41cfff' : '#e0e0e0';
+-                        boldBtn.style.color = isBold ? 'white' : 'black';
+-                    }
+-
+-                    // Переключение окошка размера за курсором
+-                    if (sizeSelect) {
+-                        let currentSize = document.queryCommandValue('fontSize');
+-                        // Если тегов нет, держим базовую 4-ку (Обычный)
+-                        if (!input.innerHTML.includes('font-size') && !input.innerHTML.includes('size=') && (currentSize == 4 || !currentSize)) {
+-                            currentSize = "4";
+-                        }
+-                        if (currentSize) {
+-                            sizeSelect.value = currentSize;
+-                        }
+-                    }
+-                };
+-
+-                input.addEventListener('keyup', checkState);
+-                input.addEventListener('mouseup', checkState);
+-
+-                // Даем браузеру 50мс отобразить модалку и ровно считываем стили
+-                setTimeout(() => {
+-                    checkState();
+-                }, 50);
+-            }
+-        },
+-
+-
+-
+-        showConfirmButton: true,
+-        confirmButtonText: 'Опубликовать',
+-        confirmButtonColor: '#0ea5e9',
+-        showCancelButton: true,
+-        cancelButtonText: 'Отмена',
+-        focusConfirm: false,
+-        // Собираем данные перед тем как вызвать твою функцию
+-        preConfirm: () => {
+-            const title = document.getElementById('postTitle').value.trim();
+-            const image = document.getElementById('postImage').value.trim();
+-
+-            // 1. Для проверки берем ЧИСТЫЙ ТЕКСТ без HTML-тегов и пробелов
+-            const checkText = document.getElementById('postInput').innerText.trim();
+-
+-            // 2. Честная проверка: если букв нет — стопим отправку
+-            if (!title || !checkText) {
+-                Swal.showValidationMessage('Заголовок и текст обязательны!');
+-                return false;
+-            }
+-
+-            // 3. Если всё ок — забираем со всеми тегами жирности и размеров!
+-            const htmlText = document.getElementById('postInput').innerHTML;
+-
+-            return { title, text: htmlText, image };
+-        }
+-
+-    }).then((result) => {
+-        if (result.isConfirmed) {
+-            // Когда нажали "Опубликовать", вызываем твою функцию
+-            // Передаем туда данные из полей
+-            window.publishPost(result.value);
+-        }
+-    });
++    if (!session) {
++        if (window.openAuthModal) return window.openAuthModal();
++        return window.location.replace('index.html');
++    }
++    window.location.href = 'create.html';
+ };
+ 
+ window.openEditModal = async function (id) {
+-    // 1. ВМЕСТО ЗАПРОСА В БАЗУ — забираем данные прямо из DOM (с экрана)
+-    const oldTitle = document.querySelector(`#post-card-${id} h1`)?.innerText || '';
+-    const oldText = document.getElementById(`text-${id}`)?.innerHTML || '';
+-    const oldImage = document.querySelector(`#post-card-${id} img`)?.src || '';
+-
+-    // 2. Получаем ник для заголовка
++    if (!id) return;
+     const { data: { session } } = await supabase.auth.getSession();
+-    const user = session?.user;
+-    // const ak = session?.user?.email.split('@')[0] || 'Автор';
+-    // ФИКС: тот же guard, что и в openCreateModal — без него гость
+-    // ловил TypeError при попытке редактирования
+-    const ak = user?.user_metadata?.display_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Аноним';
+-    // 3. Открываем твой стеклянный интерфейс
+-    const { value: formValues } = await Swal.fire({
+-        title: 'Редактирование поста',
+-        width: 'min(920px, 94vw)',
+-        html: `
+-            <div class="swal-editor">
+-                <input type="text" id="postImage" placeholder="Ссылка на обложку (URL)" value="${escapeHtml(oldImage || '')}">
+-                <input type="text" id="postTitle" placeholder="Заголовок поста" value="${escapeHtml(oldTitle)}">
+-                <div class="swal-editor__toolbar">
+-                    <button type="button" id="btn-bold" class="swal-editor__tool swal-editor__tool--bold" onclick="window.formatDoc('bold')" title="Жирный">Ж</button>
+-                    <select id="select-size" class="swal-editor__tool" onchange="window.formatDoc('fontSize', this.value)" title="Размер текста">
+-                        <option value="2">Мелкий</option>
+-                        <option value="4" selected>Обычный</option>
+-                        <option value="5">Крупный</option>
+-                        <option value="7">Заголовок</option>
+-                    </select>
+-                    <button type="button" class="swal-editor__tool" onclick="document.getElementById('fileInput').click()">Фото</button>
+-                    <input type="file" id="fileInput" accept="image/*" style="display: none;" multiple>
+-                </div>
+-                <div id="postInput" class="swal-editor__area" contenteditable="true" data-placeholder="Текст поста..."></div>
+-                <p class="swal-editor__hint">Выделите текст и нажмите «Ж», чтобы сделать его жирным. Фото загружаются кнопкой на панели инструментов.</p>
+-            </div>
+-        `,
+-        didOpen: () => {
+-            const input = document.getElementById('postInput');
+-            const boldBtn = document.getElementById('btn-bold');
+-            const sizeSelect = document.getElementById('select-size');
+-
+-            if (typeof oldText !== 'undefined' && input) {
+-                // .trim() уберет все скрытые табы и переносы строк, которые прилетели из верстки HTML
+-                input.innerHTML = oldText.trim();
+-            }
+-            if (input) {
+-                // 🔥 ЖЕСТКИЙ АВТОФОКУС: ставим курсор в самый конец текста
+-                input.focus();
+-                const range = document.createRange();
+-                const sel = window.getSelection();
+-                range.selectNodeContents(input);
+-                range.collapse(false); // false означает поставить курсор в конец текста
+-                sel.removeAllRanges();
+-                sel.addRange(range);
+-                if (fileInput) {
+-                    fileInput.addEventListener('change', (event) => {
+-                        // Вызываем функцию и передаем файлы напрямую из события браузера!
+-                        window.uploadFile(event.target.files);
+-                    });
+-                }
+-                const checkState = () => {
+-                    // Подсветка кнопки Ж
+-                    if (boldBtn) {
+-                        const isBold = document.queryCommandState('bold');
+-                        boldBtn.style.background = isBold ? '#41cfff' : '#e0e0e0';
+-                        boldBtn.style.color = isBold ? 'white' : 'black';
+-                    }
+-
+-                    // Переключение окошка размера за курсором
+-                    if (sizeSelect) {
+-                        let currentSize = document.queryCommandValue('fontSize');
+-                        // Если тегов нет, держим базовую 4-ку (Обычный)
+-                        if (!input.innerHTML.includes('font-size') && !input.innerHTML.includes('size=') && (currentSize == 4 || !currentSize)) {
+-                            currentSize = "4";
+-                        }
+-                        if (currentSize) {
+-                            sizeSelect.value = currentSize;
+-                        }
+-                    }
+-                };
+-
+-                input.addEventListener('keyup', checkState);
+-                input.addEventListener('mouseup', checkState);
+-
+-                // Даем браузеру 50мс отобразить модалку и ровно считываем стили
+-                setTimeout(() => {
+-                    checkState();
+-                }, 50);
+-            }
+-        },
+-
+-        showCancelButton: true,
+-        confirmButtonText: 'Сохранить',
+-        confirmButtonColor: '#0ea5e9',
+-        cancelButtonText: 'Отмена',
+-        preConfirm: () => {
+-            const title = document.getElementById('postTitle').value.trim();
+-            const checkText = document.getElementById('postInput').innerText.trim();
+-
+-            if (!title || !checkText) {
+-                Swal.showValidationMessage('Заголовок и текст обязательны!');
+-                return false;
+-            }
+-
+-            return {
+-                image: document.getElementById('postImage').value.trim(),
+-                title: title,
+-                text: document.getElementById('postInput').innerHTML // Забираем HTML-код изменений
+-            }
+-        }
+-    });
+-
+-    // 4. Если нажали "Сохранить" — пушим в базу без зависаний
+-    if (formValues) {
+-        Swal.close();
+-        Swal.fire({
+-            toast: true,
+-            position: 'top-end',
+-            icon: 'success',
+-            title: 'Изменения сохранены',
+-            showConfirmButton: false,
+-            timer: 2200
+-        });
+-
+-        const cardTitle = document.querySelector(`#post-card-${id} h1`);
+-        const cardText = document.getElementById(`text-${id}`);
+-        const cardImg = document.querySelector(`#post-card-${id} img`);
+-
+-        if (cardTitle) cardTitle.innerText = formValues.title;
+-        // 🛡 Свой текст, но всё равно прогоняем через санитайзер — как только
+-        // статья уедет в базу, она вернётся уже безопасной; лишний слой не мешает
+-        if (cardText) cardText.innerHTML = sanitizeArticleHtml(formValues.text); // Меняем на innerHTML, чтобы стили сразу применились в ленте!
+-        if (cardImg && formValues.image) {
+-            cardImg.src = formValues.image;
+-            cardImg.style.display = 'block';
+-        }
+-
+-        // 🦫 Сохраняем через наш бэкенд: роут /api/publish проверит,
+-        // что редактирует только автор
+-        saveArticleChanges({
+-            id: id,
+-            title: formValues.title,
+-            text: formValues.text,
+-            image: formValues.image
+-        }).catch((err) => {
+-            console.error("Ошибка сохранения на сервере:", err.message);
+-            Swal.fire("Ошибка", err.message, "error");
+-        });
++    if (!session) {
++        if (window.openAuthModal) return window.openAuthModal();
++        return window.location.replace('index.html');
+     }
++    window.location.href = `edit.html?id=${encodeURIComponent(id)}`;
+ };
++
+ // ФУНКЦИЯ КОТОРАЯ СОЗДАЕТ ТОП 3 САМЫХ ЛУЧШИХ СТАТЬИ НА ГЛАВНОЙ
+ 
+ export function renderTrending(posts) {
+diff --git a/scripts/utils.js b/scripts/utils.js
+index fb6a87c..1c2c2f3 100644
+--- a/scripts/utils.js
++++ b/scripts/utils.js
+@@ -62,7 +62,14 @@ export function loadMore() {
+         ? allData
+         : allData.filter(post => getPostCategory(post) === currentTag);
+     window.currentFilteredCount = filtered.length;
+-    const nextChunk = filtered.slice(start, end);
++
++    // 🗂 «Показать ещё» обязан досыпать посты в ТОМ ЖЕ порядке, в каком
++    // их отсортировал активный раздел (Свежее/Популярное/…), — иначе
++    // вторая порция могла бы приехать в чужом порядке.
++    const ordered = (typeof window.feedSortPosts === 'function')
++        ? window.feedSortPosts(filtered)
++        : filtered;
++    const nextChunk = ordered.slice(start, end);
+     renderFilteredPosts(nextChunk, true);
+ }
+ window.loadMore = loadMore;
+diff --git a/settings.html b/settings.html
+new file mode 100644
+index 0000000..7f71d19
+--- /dev/null
++++ b/settings.html
+@@ -0,0 +1,201 @@
++<!DOCTYPE html>
++<html lang="ru">
++
++<head>
++  <meta charset="UTF-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1.0">
++  <meta name="description" content="Настройки iPosting — профиль, безопасность, внешний вид и управление аккаунтом.">
++  <title>Настройки | iPosting</title>
++  <meta http-equiv="Content-Security-Policy" content="
++  img-src 'self' data: blob: https: http:;
++  connect-src 'self' https://pro-info-api.onrender.com;
++  ">
++
++  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
++  <script>
++    try {
++      if (localStorage.getItem('iposting_theme') === 'dark') {
++        document.documentElement.setAttribute('data-theme', 'dark');
++      }
++    } catch (e) { /* приватный режим */ }
++  </script>
++
++  <link rel="stylesheet" href="/styles/main.css">
++  <link rel="stylesheet" href="/styles/burger.css">
++  <link rel="stylesheet" href="/styles/filt.css">
++  <link rel="stylesheet" href="/styles/logo.css">
++  <link rel="stylesheet" href="/styles/ui-modern.css">
++  <link rel="stylesheet" href="/styles/pikabu.css">
++  <link rel="stylesheet" href="/styles/theme-dark.css">
++
++  <link rel="icon" type="image/svg+xml" href="/img/icon-512.png">
++
++  <link rel="preconnect" href="https://fonts.googleapis.com">
++  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
++  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
++    rel="stylesheet">
++</head>
++
++<body>
++
++  <!-- ==================== ШАПКА ==================== -->
++  <header class="header-content">
++    <div class="hed">
++
++      <a class="logo" href="index.html">
++        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
++        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
++      </a>
++
++      <nav style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
++        <a class="filter-btn" href="index.html">Главная</a>
++        <a class="filter-btn" href="communities.html">Сообщества</a>
++      </nav>
++
++      <div style="flex: 1;"></div>
++
++            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
++            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: flex; padding: 8px;">
++          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
++            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
++          </svg>
++        </a>
++            <div class="profile-chip" id="profile-btn" style="display: none;">
++        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
++          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
++          <span id="settings-nick" class="chip-nick">Профиль</span>
++        </a>
++      </div>
++            </div>
++    </div>
++  </header>
++
++  <!-- ==================== СТРАНИЦА НАСТРОЕК ==================== -->
++  <main class="settings-page">
++    <div class="editor-page__head">
++      <h1 class="editor-page__title">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++          <path
++            d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
++        </svg>
++        Настройки
++      </h1>
++    </div>
++
++    <!-- Табы разделов -->
++    <nav class="settings-nav" aria-label="Разделы настроек">
++      <button type="button" class="settings-nav__btn active" data-section="profile">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
++        Профиль
++      </button>
++      <button type="button" class="settings-nav__btn" data-section="security">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z" /></svg>
++        Безопасность
++      </button>
++      <button type="button" class="settings-nav__btn" data-section="appearance">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 16c-3.87 0-7-3.13-7-7 0-.7.11-1.37.3-2 .74 2.16 2.78 3.72 5.2 3.72 2.42 0 4.46-1.56 5.2-3.72.19.63.3 1.3.3 2 0 3.87-3.13 7-7 7z" /></svg>
++        Внешний вид
++      </button>
++      <button type="button" class="settings-nav__btn" data-section="account">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" /></svg>
++        Аккаунт
++      </button>
++    </nav>
++
++    <!-- ============ ПРОФИЛЬ ============ -->
++    <section class="settings-section visible" id="section-profile">
++      <div class="settings-block">
++        <h3 class="settings-block__title">Имя пользователя</h3>
++        <p class="settings-block__hint">Имя видно на постах, в комментариях и на странице профиля. Регистр букв важен:
++          «Kapibara» и «kapibara» — разные имена, точные дубликаты запрещены.</p>
++        <div class="settings-row">
++          <label class="settings-row__label" for="settings-name">Новое имя</label>
++          <input type="text" id="settings-name" class="editor-input" maxlength="60" placeholder="Введите никнейм">
++          <p class="settings-error" id="settings-name-error"></p>
++          <div>
++            <button type="button" class="btn-accent" id="settings-name-save">
++              <span>Сохранить имя</span>
++            </button>
++          </div>
++        </div>
++      </div>
++    </section>
++
++    <!-- ============ БЕЗОПАСНОСТЬ ============ -->
++    <section class="settings-section" id="section-security">
++      <div class="settings-block">
++        <h3 class="settings-block__title">Смена пароля</h3>
++        <p class="settings-block__hint">Минимум 6 символов. После смены старый пароль перестанет работать.</p>
++        <div class="settings-row">
++          <label class="settings-row__label" for="settings-pass">Новый пароль</label>
++          <input type="password" id="settings-pass" class="editor-input" placeholder="Минимум 6 символов" autocomplete="new-password">
++          <label class="settings-row__label" for="settings-pass-confirm">Повторите пароль</label>
++          <input type="password" id="settings-pass-confirm" class="editor-input" placeholder="Повторите пароль" autocomplete="new-password">
++          <p class="settings-error" id="settings-pass-error"></p>
++          <div>
++            <button type="button" class="btn-accent" id="settings-pass-save" style="background: linear-gradient(135deg, #ef4444, #b91c1c); box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35);">
++              <span>Сменить пароль</span>
++            </button>
++          </div>
++        </div>
++      </div>
++    </section>
++
++    <!-- ============ ВНЕШНИЙ ВИД ============ -->
++    <section class="settings-section" id="section-appearance">
++      <div class="settings-block">
++        <h3 class="settings-block__title">Тема оформления</h3>
++        <p class="settings-block__hint">Выбор применяется мгновенно ко всему сайту и запоминается для всех страниц.</p>
++        <div class="theme-options">
++          <button type="button" class="theme-option active" data-theme="light">
++            <span class="theme-option__swatch theme-option__swatch--light"></span>
++            <span class="theme-option__name">☀️ Светлая</span>
++            <span class="theme-option__desc">Классический вид iPosting</span>
++          </button>
++          <button type="button" class="theme-option" data-theme="dark">
++            <span class="theme-option__swatch theme-option__swatch--dark"></span>
++            <span class="theme-option__name">🌙 Тёмная</span>
++            <span class="theme-option__desc">Ночной режим для глаз</span>
++          </button>
++        </div>
++      </div>
++    </section>
++
++    <!-- ============ АККАУНТ ============ -->
++    <section class="settings-section" id="section-account">
++      <div class="settings-block">
++        <h3 class="settings-block__title">Мой аккаунт</h3>
++        <p class="settings-block__hint">Сводка аккаунта и опасные операции.</p>
++        <div class="account-info">
++          <div class="account-info__avatar" id="account-avatar">?</div>
++          <div class="account-info__main">
++            <div class="account-info__name" id="account-name">Загрузка…</div>
++            <div class="account-info__meta">
++              <span id="account-email"></span>
++              <span id="account-since"></span>
++            </div>
++          </div>
++        </div>
++      </div>
++
++      <div class="settings-block">
++        <h3 class="settings-block__title" style="color: var(--danger);">Удаление аккаунта</h3>
++        <p class="settings-block__hint">Профиль, посты, комментарии и закладки будут удалены навсегда. Отменить нельзя.</p>
++        <button type="button" class="btn-danger" id="settings-delete-btn">Удалить аккаунт</button>
++      </div>
++    </section>
++  </main>
++
++  <!-- ==================== ФУТЕР ==================== -->
++  <footer class="footer">
++    <p>&copy; 2026 iPosting.</p>
++    <a class="footer-cta" href="/documentation.html">Документация</a>
++  </footer>
++
++  <!-- ==================== СКРИПТЫ ==================== -->
++  <script src="/scripts/sweetalert2.all.min.js"></script>
++  <script type="module" src="/scripts/settings-page.js"></script>
++
++</body>
++
++</html>
+diff --git a/styles/pikabu.css b/styles/pikabu.css
+new file mode 100644
+index 0000000..8918ccc
+--- /dev/null
++++ b/styles/pikabu.css
+@@ -0,0 +1,1125 @@
++/* ============================================================
++   iPosting — «как на Пикабу» слой: разделы, сортировки, сообщества,
++   отдельные страницы создания/редактирования поста и настроек.
++   Подключается на новых страницах ПОСЛЕ основных стилей.
++
++   Содержит:
++   1. Табы сортировки ленты (Свежее / Популярное / Обсуждаемое / Лучшее)
++   2. Периоды «Лучшего» (День / Неделя / Месяц / Всё)
++   3. Сайдбар: блоки «Разделы», «Категории», «Сообщества»
++   4. Страница редактора поста (create.html / edit.html)
++   5. Каталог сообществ (communities.html) и страница сообщества
++   6. Страница настроек (settings.html)
++   ============================================================ */
++
++/* ============================================================
++   1. ТАБЫ СОРТИРОВКИ ЛЕНТЫ
++   ============================================================ */
++.feed-tabs {
++    display: flex;
++    align-items: center;
++    gap: 6px;
++    background: var(--card);
++    border: 1px solid var(--border);
++    border-radius: var(--radius-l);
++    padding: 8px;
++    margin: 0 0 16px 0;
++    box-shadow: var(--shadow-s);
++    overflow-x: auto;
++    scrollbar-width: none;
++}
++
++.feed-tabs::-webkit-scrollbar {
++    display: none;
++}
++
++.feed-tab {
++    appearance: none;
++    border: none;
++    background: transparent;
++    color: var(--text-2);
++    font-family: inherit;
++    font-size: 14px;
++    font-weight: 700;
++    padding: 9px 16px;
++    border-radius: var(--radius-full);
++    cursor: pointer;
++    white-space: nowrap;
++    transition: color 0.2s, background 0.2s, transform 0.2s;
++    display: inline-flex;
++    align-items: center;
++    gap: 7px;
++}
++
++.feed-tab svg {
++    width: 16px;
++    height: 16px;
++    flex-shrink: 0;
++}
++
++.feed-tab:hover {
++    color: var(--accent-deep);
++    background: var(--accent-soft);
++    transform: translateY(-1px);
++}
++
++.feed-tab.active {
++    color: #fff;
++    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
++    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
++}
++
++/* Периоды «Лучшего»: появляются под табами при sort=best */
++.feed-periods {
++    display: none;
++    align-items: center;
++    gap: 4px;
++    padding: 0 4px 14px 4px;
++    flex-wrap: wrap;
++}
++
++.feed-periods.visible {
++    display: flex;
++}
++
++.feed-period {
++    appearance: none;
++    border: 1px solid var(--border);
++    background: var(--card);
++    color: var(--text-2);
++    font-family: inherit;
++    font-size: 12.5px;
++    font-weight: 700;
++    padding: 6px 13px;
++    border-radius: var(--radius-full);
++    cursor: pointer;
++    transition: all 0.2s;
++}
++
++.feed-period:hover {
++    border-color: var(--accent);
++    color: var(--accent-deep);
++}
++
++.feed-period.active {
++    background: var(--accent-soft);
++    border-color: var(--accent);
++    color: var(--accent-deep);
++}
++
++/* ============================================================
++   2. САЙДБАР: блоки «Разделы» и «Сообщества»
++   ============================================================ */
++.side-nav {
++    display: flex;
++    flex-direction: column;
++    gap: 2px;
++    margin: 0 0 14px 0;
++}
++
++.side-nav__item {
++    display: flex;
++    align-items: center;
++    gap: 11px;
++    padding: 10px 12px;
++    border-radius: var(--radius-s);
++    color: var(--text-2);
++    text-decoration: none;
++    font-size: 14px;
++    font-weight: 600;
++    border: none;
++    background: transparent;
++    font-family: inherit;
++    cursor: pointer;
++    width: 100%;
++    text-align: left;
++    transition: background 0.2s, color 0.2s, transform 0.15s;
++}
++
++.side-nav__item svg {
++    width: 18px;
++    height: 18px;
++    flex-shrink: 0;
++}
++
++.side-nav__item:hover {
++    background: var(--accent-soft);
++    color: var(--accent-deep);
++    transform: translateX(2px);
++}
++
++.side-nav__item.active {
++    background: linear-gradient(135deg, var(--accent-soft), transparent);
++    color: var(--accent-deep);
++    font-weight: 800;
++}
++
++.side-nav__counter {
++    margin-left: auto;
++    background: var(--accent-soft);
++    color: var(--accent-deep);
++    font-size: 11.5px;
++    font-weight: 800;
++    padding: 2px 9px;
++    border-radius: var(--radius-full);
++}
++
++.side-section-title {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    margin: 2px 0 6px 0;
++    font-size: 12px;
++    font-weight: 800;
++    letter-spacing: 0.6px;
++    text-transform: uppercase;
++    color: var(--muted);
++}
++
++.side-section-title a {
++    color: var(--accent-deep);
++    text-decoration: none;
++    font-size: 12px;
++    font-weight: 700;
++    text-transform: none;
++    letter-spacing: 0;
++}
++
++.side-section-title a:hover {
++    text-decoration: underline;
++}
++
++/* Мини-список сообществ в сайдбаре */
++.side-communities {
++    display: flex;
++    flex-direction: column;
++    gap: 2px;
++}
++
++.side-community {
++    display: flex;
++    align-items: center;
++    gap: 10px;
++    padding: 8px 10px;
++    border-radius: var(--radius-s);
++    text-decoration: none;
++    color: var(--text);
++    transition: background 0.2s;
++}
++
++.side-community:hover {
++    background: var(--accent-soft);
++}
++
++.side-community__avatar {
++    width: 34px;
++    height: 34px;
++    border-radius: 50%;
++    flex-shrink: 0;
++    display: flex;
++    align-items: center;
++    justify-content: center;
++    font-size: 14px;
++    font-weight: 900;
++    color: #fff;
++    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
++}
++
++.side-community__main {
++    display: flex;
++    flex-direction: column;
++    min-width: 0;
++    flex: 1;
++}
++
++.side-community__name {
++    font-size: 13.5px;
++    font-weight: 700;
++    color: var(--text);
++    white-space: nowrap;
++    overflow: hidden;
++    text-overflow: ellipsis;
++}
++
++.side-community__meta {
++    font-size: 11.5px;
++    color: var(--muted);
++}
++
++.side-communities__empty {
++    font-size: 12.5px;
++    color: var(--muted);
++    line-height: 1.5;
++    padding: 4px 2px;
++}
++
++.side-communities__empty a {
++    color: var(--accent-deep);
++    font-weight: 700;
++    text-decoration: none;
++}
++
++.side-communities__empty a:hover {
++    text-decoration: underline;
++}
++
++/* ============================================================
++   3. РЕДАКТОР ПОСТА — отдельная страница (create / edit)
++   ============================================================ */
++.editor-page {
++    max-width: 760px;
++    /* Шапка сайта фиксированная (burger.css) — контент обязан начинаться ниже */
++    margin: calc(var(--header-h) + 26px) auto 40px auto;
++    padding: 0 16px;
++    width: 100%;
++}
++
++.editor-page__head {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    gap: 12px;
++    margin: 0 0 18px 0;
++}
++
++.editor-page__title {
++    margin: 0;
++    font-size: 24px;
++    font-weight: 900;
++    letter-spacing: -0.3px;
++    color: var(--text);
++    display: flex;
++    align-items: center;
++    gap: 10px;
++}
++
++.editor-page__title svg {
++    width: 24px;
++    height: 24px;
++    color: var(--accent-deep);
++}
++
++.editor-card {
++    background: var(--card);
++    border: 1px solid var(--border);
++    border-radius: var(--radius-l);
++    box-shadow: var(--shadow-s);
++    padding: 22px;
++    display: flex;
++    flex-direction: column;
++    gap: 18px;
++}
++
++.editor-field__label {
++    display: block;
++    font-size: 12px;
++    font-weight: 800;
++    letter-spacing: 0.5px;
++    text-transform: uppercase;
++    color: var(--muted);
++    margin: 0 0 7px 0;
++}
++
++.editor-input,
++.editor-textarea {
++    width: 100%;
++    padding: 12px 14px;
++    font-size: 15px;
++    font-family: inherit;
++    border-radius: var(--radius-s);
++    border: 1px solid var(--border-strong);
++    background: var(--field);
++    color: var(--text);
++    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
++}
++
++.editor-input:focus,
++.editor-textarea:focus {
++    border-color: var(--accent);
++    background: var(--card);
++    box-shadow: 0 0 0 4px var(--accent-soft);
++    outline: none;
++}
++
++#postTitle {
++    font-size: 19px;
++    font-weight: 700;
++}
++
++/* Пилюли категорий в редакторе */
++.cat-picker {
++    display: flex;
++    flex-wrap: wrap;
++    gap: 8px;
++}
++
++.cat-pill {
++    appearance: none;
++    border: 1.5px solid var(--border-strong);
++    background: var(--card);
++    color: var(--text-2);
++    font-family: inherit;
++    font-size: 13.5px;
++    font-weight: 700;
++    padding: 8px 16px;
++    border-radius: var(--radius-full);
++    cursor: pointer;
++    transition: all 0.2s;
++    display: inline-flex;
++    align-items: center;
++    gap: 6px;
++}
++
++.cat-pill:hover {
++    border-color: var(--accent);
++    color: var(--accent-deep);
++    transform: translateY(-1px);
++}
++
++.cat-pill.active {
++    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
++    border-color: transparent;
++    color: #fff;
++    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
++}
++
++.cat-pill--auto.active {
++    background: linear-gradient(135deg, #94a3b8, #64748b);
++    box-shadow: 0 4px 12px rgba(100, 116, 139, 0.35);
++}
++
++/* Подсказка живого автовыбора движка */
++.cat-hint {
++    display: flex;
++    align-items: center;
++    gap: 8px;
++    font-size: 13px;
++    color: var(--muted);
++    margin-top: 10px;
++    min-height: 20px;
++}
++
++.cat-hint__engine {
++    display: inline-flex;
++    align-items: center;
++    gap: 5px;
++    color: var(--accent-deep);
++    font-weight: 700;
++}
++
++.cat-hint__result {
++    background: var(--accent-soft);
++    color: var(--accent-deep);
++    font-weight: 800;
++    padding: 2px 10px;
++    border-radius: var(--radius-full);
++    font-size: 12.5px;
++}
++
++/* Тулбар и область rich-редактора (вне SweetAlert, на своей странице) */
++.editor-toolbar {
++    display: flex;
++    align-items: center;
++    gap: 8px;
++    flex-wrap: wrap;
++    padding: 10px 12px;
++    background: var(--field);
++    border: 1px solid var(--border);
++    border-radius: var(--radius-s) var(--radius-s) 0 0;
++}
++
++.editor-toolbar .swal-editor__tool {
++    appearance: none;
++    border: 1px solid var(--border-strong);
++    background: var(--card);
++    color: var(--text);
++    font-family: inherit;
++    font-size: 13px;
++    font-weight: 700;
++    padding: 7px 12px;
++    border-radius: 8px;
++    cursor: pointer;
++    transition: all 0.2s;
++}
++
++.editor-toolbar .swal-editor__tool:hover {
++    border-color: var(--accent);
++    color: var(--accent-deep);
++}
++
++.editor-toolbar select.swal-editor__tool {
++    padding-right: 28px;
++}
++
++.editor-area {
++    min-height: 320px;
++    max-height: 60vh;
++    overflow-y: auto;
++    padding: 16px 18px;
++    font-size: 16px;
++    line-height: 1.65;
++    color: var(--text);
++    background: var(--card);
++    border: 1px solid var(--border);
++    border-top: none;
++    border-radius: 0 0 var(--radius-s) var(--radius-s);
++    outline: none;
++    white-space: pre-wrap;
++    word-break: break-word;
++}
++
++.editor-area:focus {
++    box-shadow: 0 0 0 4px var(--accent-soft);
++}
++
++.editor-area img {
++    max-width: 100%;
++    height: auto;
++    border-radius: var(--radius-s);
++    margin: 6px 0;
++}
++
++.editor-area:empty::before {
++    content: attr(data-placeholder);
++    color: var(--muted);
++    pointer-events: none;
++}
++
++/* Селект сообщества в редакторе */
++.editor-community-row {
++    display: flex;
++    align-items: center;
++    gap: 10px;
++}
++
++.editor-community-row select {
++    flex: 1;
++}
++
++/* Нижняя панель кнопок редактора */
++.editor-actions {
++    display: flex;
++    align-items: center;
++    justify-content: flex-end;
++    gap: 10px;
++    flex-wrap: wrap;
++}
++
++.editor-actions__meta {
++    margin-right: auto;
++    font-size: 12.5px;
++    color: var(--muted);
++}
++
++.btn-ghost {
++    appearance: none;
++    border: 1px solid var(--border-strong);
++    background: var(--card);
++    color: var(--text-2);
++    font-family: inherit;
++    font-size: 14px;
++    font-weight: 700;
++    padding: 11px 20px;
++    border-radius: var(--radius-full);
++    cursor: pointer;
++    text-decoration: none;
++    display: inline-flex;
++    align-items: center;
++    gap: 7px;
++    transition: all 0.2s;
++}
++
++.btn-ghost:hover {
++    border-color: var(--accent);
++    color: var(--accent-deep);
++}
++
++.btn-accent {
++    appearance: none;
++    border: none;
++    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
++    color: #fff;
++    font-family: inherit;
++    font-size: 14px;
++    font-weight: 800;
++    padding: 12px 26px;
++    border-radius: var(--radius-full);
++    cursor: pointer;
++    box-shadow: 0 6px 16px rgba(14, 165, 233, 0.35);
++    display: inline-flex;
++    align-items: center;
++    gap: 8px;
++    transition: transform 0.2s, box-shadow 0.2s;
++}
++
++.btn-accent:hover {
++    transform: translateY(-2px);
++    box-shadow: 0 10px 22px rgba(14, 165, 233, 0.45);
++}
++
++.btn-accent:disabled {
++    opacity: 0.6;
++    cursor: wait;
++    transform: none;
++}
++
++/* Предупреждение «пост уйдёт на модерацию» */
++.editor-note {
++    font-size: 12.5px;
++    color: var(--muted);
++    display: flex;
++    align-items: flex-start;
++    gap: 8px;
++    line-height: 1.5;
++    margin: 0;
++}
++
++.editor-note svg {
++    width: 15px;
++    height: 15px;
++    flex-shrink: 0;
++    margin-top: 2px;
++    color: #f59e0b;
++}
++
++/* ============================================================
++   4. КАТАЛОГ СООБЩЕСТВ (communities.html)
++   ============================================================ */
++.communities-page {
++    max-width: 900px;
++    margin: calc(var(--header-h) + 26px) auto 40px auto;
++    padding: 0 16px;
++    width: 100%;
++}
++
++.communities-bar {
++    display: flex;
++    align-items: center;
++    gap: 10px;
++    flex-wrap: wrap;
++    margin: 0 0 20px 0;
++}
++
++.communities-bar .editor-input {
++    flex: 1;
++    min-width: 220px;
++}
++
++.communities-grid {
++    display: grid;
++    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
++    gap: 16px;
++}
++
++.community-card {
++    background: var(--card);
++    border: 1px solid var(--border);
++    border-radius: var(--radius-l);
++    padding: 18px;
++    box-shadow: var(--shadow-s);
++    display: flex;
++    flex-direction: column;
++    gap: 10px;
++    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
++    text-decoration: none;
++    color: var(--text);
++}
++
++.community-card:hover {
++    transform: translateY(-3px);
++    box-shadow: var(--shadow);
++    border-color: var(--accent);
++}
++
++.community-card__top {
++    display: flex;
++    align-items: center;
++    gap: 12px;
++}
++
++.community-card__avatar {
++    width: 48px;
++    height: 48px;
++    border-radius: 50%;
++    flex-shrink: 0;
++    display: flex;
++    align-items: center;
++    justify-content: center;
++    font-size: 19px;
++    font-weight: 900;
++    color: #fff;
++    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
++    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.25);
++}
++
++.community-card__name {
++    font-size: 16px;
++    font-weight: 800;
++    color: var(--text);
++    text-decoration: none;
++    line-height: 1.25;
++}
++
++.community-card__name:hover {
++    color: var(--accent-deep);
++}
++
++.community-card__slug {
++    font-size: 12px;
++    color: var(--muted);
++    font-weight: 600;
++}
++
++.community-card__desc {
++    font-size: 13.5px;
++    color: var(--text-2);
++    line-height: 1.5;
++    margin: 0;
++    display: -webkit-box;
++    -webkit-line-clamp: 2;
++    -webkit-box-orient: vertical;
++    overflow: hidden;
++    min-height: 40px;
++}
++
++.community-card__stats {
++    display: flex;
++    gap: 14px;
++    font-size: 12.5px;
++    color: var(--muted);
++    font-weight: 700;
++}
++
++.community-card__join {
++    margin-top: auto;
++}
++
++.join-btn {
++    appearance: none;
++    width: 100%;
++    border: 1.5px solid var(--accent);
++    background: transparent;
++    color: var(--accent-deep);
++    font-family: inherit;
++    font-size: 13.5px;
++    font-weight: 800;
++    padding: 9px 16px;
++    border-radius: var(--radius-full);
++    cursor: pointer;
++    transition: all 0.2s;
++}
++
++.join-btn:hover {
++    background: var(--accent-soft);
++}
++
++.join-btn.joined {
++    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
++    border-color: transparent;
++    color: #fff;
++}
++
++.join-btn:disabled {
++    opacity: 0.55;
++    cursor: default;
++}
++
++.communities-empty {
++    grid-column: 1 / -1;
++    text-align: center;
++    padding: 48px 16px;
++    color: var(--muted);
++}
++
++.communities-empty__icon {
++    font-size: 44px;
++    display: block;
++    margin-bottom: 10px;
++}
++
++/* ============================================================
++   5. СТРАНИЦА СООБЩЕСТВА (community.html?slug=...)
++   ============================================================ */
++.community-hero {
++    background: var(--card);
++    border: 1px solid var(--border);
++    border-radius: var(--radius-l);
++    box-shadow: var(--shadow-s);
++    padding: 24px;
++    margin: 26px 0 20px 0;
++    display: flex;
++    align-items: center;
++    gap: 18px;
++    flex-wrap: wrap;
++}
++
++.community-hero__avatar {
++    width: 72px;
++    height: 72px;
++    border-radius: 50%;
++    flex-shrink: 0;
++    display: flex;
++    align-items: center;
++    justify-content: center;
++    font-size: 30px;
++    font-weight: 900;
++    color: #fff;
++    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
++    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.3);
++}
++
++.community-hero__main {
++    flex: 1;
++    min-width: 240px;
++}
++
++.community-hero__name {
++    margin: 0 0 4px 0;
++    font-size: 26px;
++    font-weight: 900;
++    letter-spacing: -0.3px;
++    color: var(--text);
++}
++
++.community-hero__desc {
++    margin: 0 0 8px 0;
++    font-size: 14px;
++    color: var(--text-2);
++    line-height: 1.55;
++}
++
++.community-hero__stats {
++    display: flex;
++    gap: 16px;
++    font-size: 13px;
++    color: var(--muted);
++    font-weight: 700;
++}
++
++.community-hero__actions {
++    display: flex;
++    gap: 10px;
++    flex-wrap: wrap;
++}
++
++.community-hero__actions .join-btn,
++.community-hero__actions .btn-accent {
++    width: auto;
++    padding: 11px 22px;
++}
++
++/* ============================================================
++   6. СТРАНИЦА НАСТРОЕК (settings.html)
++   ============================================================ */
++.settings-page {
++    max-width: 720px;
++    margin: calc(var(--header-h) + 26px) auto 40px auto;
++    padding: 0 16px;
++    width: 100%;
++}
++
++/* Страница сообщества: контейнер ленты под фиксированной шапкой */
++.community-body {
++    margin-top: calc(var(--header-h) + 26px) !important;
++}
++
++/* Ник в чипе профиля на новых страницах: те же правила, что и
++   #username-display на старых (burger.css), но по классу — чтобы
++   не зависеть от id */
++.chip-nick {
++    max-width: 160px;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++    font-size: 14px;
++    font-weight: 700;
++    color: var(--text);
++}
++
++.settings-nav {
++    display: flex;
++    gap: 6px;
++    overflow-x: auto;
++    padding-bottom: 4px;
++    margin: 0 0 18px 0;
++    scrollbar-width: none;
++}
++
++.settings-nav::-webkit-scrollbar {
++    display: none;
++}
++
++.settings-nav__btn {
++    appearance: none;
++    border: 1px solid var(--border);
++    background: var(--card);
++    color: var(--text-2);
++    font-family: inherit;
++    font-size: 13.5px;
++    font-weight: 700;
++    padding: 9px 16px;
++    border-radius: var(--radius-full);
++    cursor: pointer;
++    white-space: nowrap;
++    transition: all 0.2s;
++    display: inline-flex;
++    align-items: center;
++    gap: 7px;
++}
++
++.settings-nav__btn svg {
++    width: 15px;
++    height: 15px;
++}
++
++.settings-nav__btn:hover {
++    border-color: var(--accent);
++    color: var(--accent-deep);
++}
++
++.settings-nav__btn.active {
++    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
++    border-color: transparent;
++    color: #fff;
++}
++
++.settings-section {
++    display: none;
++}
++
++.settings-section.visible {
++    display: flex;
++    flex-direction: column;
++    gap: 18px;
++}
++
++.settings-block {
++    background: var(--card);
++    border: 1px solid var(--border);
++    border-radius: var(--radius-l);
++    box-shadow: var(--shadow-s);
++    padding: 22px;
++}
++
++.settings-block__title {
++    margin: 0 0 4px 0;
++    font-size: 16.5px;
++    font-weight: 800;
++    color: var(--text);
++    display: flex;
++    align-items: center;
++    gap: 9px;
++}
++
++.settings-block__hint {
++    margin: 0 0 16px 0;
++    font-size: 13px;
++    color: var(--muted);
++}
++
++.settings-row {
++    display: flex;
++    flex-direction: column;
++    gap: 8px;
++    margin-bottom: 14px;
++}
++
++.settings-row:last-child {
++    margin-bottom: 0;
++}
++
++.settings-row__label {
++    font-size: 12px;
++    font-weight: 800;
++    letter-spacing: 0.5px;
++    text-transform: uppercase;
++    color: var(--muted);
++}
++
++.settings-error {
++    color: var(--danger);
++    font-size: 13px;
++    min-height: 18px;
++    margin: 4px 0 0 0;
++}
++
++/* Тема оформления: большие карточки-переключатели */
++.theme-options {
++    display: grid;
++    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
++    gap: 12px;
++}
++
++.theme-option {
++    border: 2px solid var(--border-strong);
++    border-radius: var(--radius);
++    background: var(--card);
++    padding: 14px;
++    cursor: pointer;
++    text-align: left;
++    font-family: inherit;
++    transition: all 0.2s;
++}
++
++.theme-option:hover {
++    border-color: var(--accent);
++}
++
++.theme-option.active {
++    border-color: var(--accent-deep);
++    box-shadow: 0 0 0 4px var(--accent-soft);
++}
++
++.theme-option__swatch {
++    height: 64px;
++    border-radius: 8px;
++    margin-bottom: 10px;
++    border: 1px solid var(--border);
++}
++
++.theme-option__swatch--light {
++    background: linear-gradient(135deg, #f6f8fb 55%, #ffffff 55%);
++}
++
++.theme-option__swatch--dark {
++    background: linear-gradient(135deg, #0b1220 55%, #131c2e 55%);
++}
++
++.theme-option__name {
++    font-size: 14px;
++    font-weight: 800;
++    color: var(--text);
++    display: flex;
++    align-items: center;
++    gap: 7px;
++}
++
++.theme-option__desc {
++    font-size: 12px;
++    color: var(--muted);
++    margin-top: 2px;
++}
++
++/* Карточка аккаунта в настройках */
++.account-info {
++    display: flex;
++    align-items: center;
++    gap: 14px;
++    flex-wrap: wrap;
++}
++
++.account-info__avatar {
++    width: 56px;
++    height: 56px;
++    border-radius: 50%;
++    flex-shrink: 0;
++    display: flex;
++    align-items: center;
++    justify-content: center;
++    font-size: 23px;
++    font-weight: 900;
++    color: #fff;
++    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
++    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
++}
++
++.account-info__main {
++    flex: 1;
++    min-width: 200px;
++}
++
++.account-info__name {
++    font-size: 19px;
++    font-weight: 800;
++    color: var(--text);
++}
++
++.account-info__meta {
++    font-size: 13px;
++    color: var(--muted);
++    display: flex;
++    flex-direction: column;
++    gap: 2px;
++}
++
++.btn-danger {
++    appearance: none;
++    border: 1.5px solid var(--danger);
++    background: transparent;
++    color: var(--danger);
++    font-family: inherit;
++    font-size: 13.5px;
++    font-weight: 800;
++    padding: 10px 18px;
++    border-radius: var(--radius-full);
++    cursor: pointer;
++    transition: all 0.2s;
++}
++
++.btn-danger:hover {
++    background: var(--danger);
++    color: #fff;
++}
++
++/* ============================================================
++   АДАПТИВ
++   ============================================================ */
++@media (max-width: 1024px) {
++    /* На планшетах сайдбар уходит вниз — блоки остаются в один столбец */
++    .side-nav__item {
++        padding: 9px 10px;
++    }
++}
++
++@media (max-width: 640px) {
++    .editor-page,
++    .communities-page,
++    .settings-page {
++        margin-top: 14px;
++    }
++
++    .editor-card {
++        padding: 16px;
++        gap: 14px;
++    }
++
++    .feed-tabs {
++        padding: 6px;
++        gap: 4px;
++    }
++
++    .feed-tab {
++        padding: 8px 13px;
++        font-size: 13px;
++    }
++
++    .community-hero {
++        padding: 18px;
++        gap: 14px;
++    }
++
++    .community-hero__avatar {
++        width: 58px;
++        height: 58px;
++        font-size: 24px;
++    }
++
++    .community-hero__name {
++        font-size: 21px;
++    }
++
++    .communities-grid {
++        grid-template-columns: 1fr;
++    }
++
++    .editor-actions .btn-ghost,
++    .editor-actions .btn-accent {
++        width: 100%;
++        justify-content: center;
++    }
++
++    .editor-actions__meta {
++        width: 100%;
++        order: 3;
++    }
++}
+diff --git a/styles/theme-dark.css b/styles/theme-dark.css
+new file mode 100644
+index 0000000..253f21b
+--- /dev/null
++++ b/styles/theme-dark.css
+@@ -0,0 +1,144 @@
++/* ============================================================
++   iPosting — тёмная тема (переключатель: Настройки → Внешний вид)
++   Включается атрибутом <html data-theme="dark">, который ставит
++   крошечный boot-скрипт в <head> каждой страницы ДО отрисовки
++   (чтобы не было вспышки светлой темы). Токены переопределяются
++   централизованно — компоненты уже красятся через var(--...).
++   ============================================================ */
++
++html[data-theme="dark"] {
++    --text: #e8eef7;
++    --text-2: #aab7c9;
++    --muted: #7484a0;
++
++    --card: #101a2d;
++    --field: #0c1424;
++    --border: rgba(148, 172, 214, 0.16);
++    --border-strong: rgba(148, 172, 214, 0.3);
++
++    --accent: #41cfff;
++    --accent-deep: #38bdf8;
++    --accent-soft: rgba(56, 189, 248, 0.16);
++
++    --shadow-s: 0 1px 2px rgba(0, 0, 0, 0.4);
++    --shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
++    --shadow-l: 0 16px 40px rgba(0, 0, 0, 0.6);
++}
++
++/* Фон страницы: те же фирменные градиенты, но из ночной палитры */
++html[data-theme="dark"] body {
++    background-color: #070b14;
++    background-image:
++        radial-gradient(at 0% 0%, rgba(65, 207, 255, 0.09) 0px, transparent 50%),
++        radial-gradient(at 100% 0%, rgba(255, 128, 0, 0.05) 0px, transparent 50%),
++        radial-gradient(at 100% 100%, rgba(0, 255, 65, 0.04) 0px, transparent 50%),
++        radial-gradient(at 0% 100%, rgba(123, 97, 255, 0.08) 0px, transparent 50%);
++    background-attachment: fixed;
++    color: var(--text);
++}
++
++/* Шапка и мобильное меню */
++html[data-theme="dark"] .header-content,
++html[data-theme="dark"] .hed {
++    background: rgba(16, 26, 45, 0.92) !important;
++    color: var(--text);
++}
++
++html[data-theme="dark"] .search-input-with-icon,
++html[data-theme="dark"] .search-input-mob {
++    background: var(--field) !important;
++    color: var(--text) !important;
++    border-color: var(--border-strong) !important;
++}
++
++/* Поля и текстовые инпуты, которые красятся в белый при фокусе */
++html[data-theme="dark"] input:focus,
++html[data-theme="dark"] textarea:focus,
++html[data-theme="dark"] .editor-input:focus,
++html[data-theme="dark"] .editor-textarea:focus {
++    background: var(--card) !important;
++    color: var(--text);
++}
++
++html[data-theme="dark"] input,
++html[data-theme="dark"] textarea,
++html[data-theme="dark"] select {
++    background-color: var(--field);
++    color: var(--text);
++}
++
++html[data-theme="dark"] select option {
++    background: var(--card);
++    color: var(--text);
++}
++
++/* Модалки SweetAlert2 */
++html[data-theme="dark"] .swal2-popup,
++html[data-theme="dark"] .swal2-html-container,
++html[data-theme="dark"] .swal2-title {
++    background: #131d31 !important;
++    color: var(--text) !important;
++}
++
++html[data-theme="dark"] .swal2-input,
++html[data-theme="dark"] .swal2-textarea {
++    background: var(--field) !important;
++    color: var(--text) !important;
++    border-color: var(--border-strong) !important;
++}
++
++/* Rich-редактор: панель и полотно */
++html[data-theme="dark"] .swal-editor__area,
++html[data-theme="dark"] .editor-area {
++    background: var(--card);
++    color: var(--text);
++}
++
++html[data-theme="dark"] .swal-editor input,
++html[data-theme="dark"] .editor-input {
++    background: var(--field) !important;
++    color: var(--text) !important;
++}
++
++html[data-theme="dark"] .swal-editor__tool {
++    background: var(--field) !important;
++    color: var(--text) !important;
++}
++
++/* Тулбар редактора на отдельной странице */
++html[data-theme="dark"] .editor-toolbar {
++    background: var(--field);
++}
++
++/* Комментарии и ветки */
++html[data-theme="dark"] .comment-box,
++html[data-theme="dark"] .comment-form textarea {
++    background: var(--field);
++    color: var(--text);
++}
++
++/* Пустые состояния и подписи */
++html[data-theme="dark"] .empty-state__title,
++html[data-theme="dark"] .empty-state__text {
++    color: var(--text-2);
++}
++
++/* Кнопки-пилюли в шапке (фильтр) остаются градиентными — они и в
++   тёмной теме читаются отлично. Тонкая рамка карточек уже в токенах. */
++
++/* Футер */
++html[data-theme="dark"] .footer {
++    background: rgba(16, 26, 45, 0.9);
++    color: var(--muted);
++}
++
++/* Cookie-баннер */
++html[data-theme="dark"] .notification {
++    background: var(--card) !important;
++    color: var(--text) !important;
++}
++
++/* Прокрутка */
++html[data-theme="dark"] ::-webkit-scrollbar-track {
++    background: var(--field);
++}
+diff --git a/supabase-setup.sql b/supabase-setup.sql
+index 73921d3..4eb42d2 100644
+--- a/supabase-setup.sql
++++ b/supabase-setup.sql
+@@ -2,12 +2,14 @@
+ -- iPosters — закладки, подписки, публичные профили и список админов
+ -- Скрипт нужно ОДИН РАЗ выполнить в Supabase Dashboard -> SQL Editor.
+ --
+--- Создаёт четыре таблицы с защитой RLS:
+---   profiles  — публичные имена пользователей (страницы user.html?id=...)
+---   bookmarks  — закладки постов (только владелец видит и меняет свои)
+---   follows    — подписки на пользователей (публичный счётчик подписчиков)
+---   admins     — допуск к панели модерации (строго посимвольно; управляет
+---                список только супер-админ SYSTEM с бэкенда)
++-- Создаёт таблицы с защитой RLS:
++--   profiles           — публичные имена пользователей (страницы user.html?id=...)
++--   bookmarks           — закладки постов (только владелец видит и меняет свои)
++--   follows             — подписки на пользователей (публичный счётчик подписчиков)
++--   admins              — допуск к панели модерации (строго посимвольно; управляет
++--                         список только супер-админ SYSTEM с бэкенда)
++--   communities         — сообщества «как на Пикабу» (шаг 6, обновление iPosting)
++--   community_members    — участники сообществ
+ --
+ -- Триггер on_auth_user_created автоматически создаёт строку профиля
+ -- при регистрации нового пользователя, а шаг 5 один раз дополняет
+@@ -169,3 +171,67 @@ select
+     )
+ from auth.users u
+ on conflict (id) do nothing;
++
++-- ============================================================================
++-- 6. КАТЕГОРИИ ПОСТОВ + СООБЩЕСТВА (обновление «iPosting как Пикабу»)
++--    Этот шаг нужно выполнить ПОВТОРНО, если вы уже запускали скрипт
++--    раньше: alter table ... if not exists безопасен и ничего не ломает.
++-- ============================================================================
++
++-- 6.1 Ручная категория поста. NULL = «Авто»: движок-классификатор
++--     фронтенда определит категорию сам при показе в ленте.
++alter table public.articles add column if not exists category text;
++
++-- 6.2 Сообщество, в котором опубликован пост (slug из таблицы communities).
++alter table public.articles add column if not exists community_slug text;
++
++-- 6.3 Сообщества: адрес (slug) — латиница, название и описание — русские.
++--     Владелец хранится для справки; создаёт сообщества бэкенд
++--     (service_role), публичная запись напрямую закрыта.
++create table if not exists public.communities (
++    slug         text primary key,
++    name         text not null,
++    description  text default '',
++    owner_id     uuid references auth.users (id) on delete set null,
++    owner_name   text,
++    created_at   timestamptz not null default now(),
++    constraint communities_name_len check (char_length(name) between 3 and 40)
++);
++
++alter table public.communities enable row level security;
++
++-- Каталог сообществ открыт всем (нужен сайдбару и странице сообществ)
++drop policy if exists "communities_select_all" on public.communities;
++create policy "communities_select_all"
++    on public.communities for select
++    using (true);
++
++-- Запись/удаление — только через бэкенд (service_role обходит RLS)
++
++-- 6.4 Участники сообществ: пара (slug, user_id), дубликаты запрещены
++create table if not exists public.community_members (
++    id          uuid primary key default gen_random_uuid(),
++    slug        text not null references public.communities (slug) on delete cascade,
++    user_id     uuid not null references auth.users (id) on delete cascade,
++    created_at  timestamptz not null default now(),
++    unique (slug, user_id)
++);
++
++alter table public.community_members enable row level security;
++
++-- Список участников публичен (счётчик «N участников» на странице сообщества)
++drop policy if exists "comm_members_select_all" on public.community_members;
++create policy "comm_members_select_all"
++    on public.community_members for select
++    using (true);
++
++-- Вступить/выйти можно только от своего имени; остальное делает бэкенд
++drop policy if exists "comm_members_insert_own" on public.community_members;
++create policy "comm_members_insert_own"
++    on public.community_members for insert
++    with check (auth.uid() = user_id);
++
++drop policy if exists "comm_members_delete_own" on public.community_members;
++create policy "comm_members_delete_own"
++    on public.community_members for delete
++    using (auth.uid() = user_id);
+diff --git a/user.html b/user.html
+index ead82da..682d691 100644
+--- a/user.html
++++ b/user.html
+@@ -6,6 +6,15 @@
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <meta name="description" content="Аккаунт пользователя на iPosting — посты, статистика, подписка.">
+   <title id="user-page-title">Аккаунт | iPosting</title>
++  <!-- Тёмная тема применяется ДО первой отрисовки, чтобы не было вспышки -->
++  <script>
++    try {
++      if (localStorage.getItem('iposting_theme') === 'dark') {
++        document.documentElement.setAttribute('data-theme', 'dark');
++      }
++    } catch (e) { /* приватный режим */ }
++  </script>
++
+   <link rel="stylesheet" href="/styles/main.css">
+   <link rel="stylesheet" href="/styles/burger.css">
+   <link rel="stylesheet" href="/styles/logis.css">
+@@ -14,6 +23,7 @@
+   <link rel="stylesheet" href="/styles/post.css">
+   <link rel="stylesheet" href="/styles/user.css">
+   <link rel="stylesheet" href="/styles/ui-modern.css">
++  <link rel="stylesheet" href="/styles/theme-dark.css">
+   <link rel="icon" type="image/png" href="/img/icon-512.png">
+ 
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+@@ -61,12 +71,20 @@
+             </a>
+           </li>
+           <li>
+-            <button class="profile-menu__item" type="button" onclick="if (window.openSwalSettings) openSwalSettings()">
++            <a class="profile-menu__item" href="communities.html">
++              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
++              </svg>
++              Сообщества
++            </a>
++          </li>
++          <li>
++            <a class="profile-menu__item" href="settings.html">
+               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                 <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+               </svg>
+               Настройки
+-            </button>
++            </a>
+           </li>
+           <li>
+             <button class="profile-menu__item" type="button" onclick="logoutUser()">

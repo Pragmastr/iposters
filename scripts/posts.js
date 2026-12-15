@@ -31,7 +31,16 @@ export async function renderFilteredPosts(postsToRender, append = false) {
     // переменную из модуля падала с ReferenceError, если её ещё никто не
     // выставил в window (start-api.js). Теперь читаем явно из window.
     const displayedNow = (typeof window.displayedCount === 'number') ? window.displayedCount : postsToRender.length;
-    const dataToDraw = append ? postsToRender : postsToRender.slice(0, displayedNow);
+
+    // 🗂 РАЗДЕЛЫ ЛЕНТЫ «КАК НА ПИКАБУ»: перед показом список прогоняется
+    // через активную сортировку (Свежее/Популярное/Обсуждаемое/Лучшее).
+    // Хук живёт в feed-tabs.js; если его нет — порядок сервера (Свежее).
+    // При append НЕ сортируем: loadMore уже отрезал свою порцию от
+    // отсортированного списка.
+    const sortedList = (!append && typeof window.feedSortPosts === 'function')
+        ? window.feedSortPosts(postsToRender)
+        : postsToRender;
+    const dataToDraw = append ? postsToRender : sortedList.slice(0, displayedNow);
 
 
     // ----------------------------------------------------------------------------
@@ -79,6 +88,14 @@ export async function renderFilteredPosts(postsToRender, append = false) {
         // всегда показывают одно значение для одного и того же поста.
         const category = getPostCategory(post);
 
+        // 👥 СООБЩЕСТВО: если пост опубликован в сообществе, в шапке карточки
+        // появляется ссылка на него (как хаб у Пикабу). Бэкенд прикладывает
+        // человекочитаемое имя в community_name; если миграция ещё не
+        // выполнена — поля просто нет, чип не рисуется.
+        const communityChip = (post.community_slug)
+            ? `<span class="post-head__dot"></span><a class="post-head__cat post-head__cat--link" href="community.html?slug=${encodeURIComponent(post.community_slug)}" title="Пост из сообщества">${escapeHtml(post.community_name || post.community_slug)}</a>`
+            : '';
+
         // вызываем счетчик времени чтения
         const readingTime = calculateReadingTimeForCard(post.text);
 
@@ -93,6 +110,7 @@ export async function renderFilteredPosts(postsToRender, append = false) {
                     <span class="post-head__cat post-head__cat--link" role="button" tabindex="0"
                         title="Показать ещё посты категории «${category}»"
                         onclick="window.filterByTag('${category}')">${category}</span>
+                    ${communityChip}
                     <span class="post-head__dot"></span>
                     <span>${timeAgo}</span>
                     <span class="post-head__dot"></span>
@@ -235,7 +253,13 @@ export async function loadPosts() {
                 if (typeof updateHubStats === 'function') updateHubStats(fresh);
             }
         });
-        window.allPostsData = data;
+        // 👥 СТРАНИЦА СООБЩЕСТВА: если страница объявила префильтр ленты
+        // (community.html?id=...), показываем только её посты. На главной
+        // префильтра нет — данные проходят как есть.
+        const feedData = (typeof window.feedPrefilter === 'function')
+            ? window.feedPrefilter(data)
+            : data;
+        window.allPostsData = feedData;
 
         // ЦИФРЫ НА ПИЛЮЛЯХ ФИЛЬТРА: сколько постов в каждой категории
         if (typeof refreshCategoryCounters === 'function') refreshCategoryCounters();
@@ -248,8 +272,8 @@ export async function loadPosts() {
             ? restoreCategoryFilter()
             : 'Все';
         const listToDraw = (restored === 'Все')
-            ? data
-            : data.filter(p => getPostCategory(p) === restored);
+            ? feedData
+            : feedData.filter(p => getPostCategory(p) === restored);
         window.currentFilteredCount = listToDraw.length;
 
         renderFilteredPosts(listToDraw);

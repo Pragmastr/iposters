@@ -2,12 +2,14 @@
 -- iPosters — закладки, подписки, публичные профили и список админов
 -- Скрипт нужно ОДИН РАЗ выполнить в Supabase Dashboard -> SQL Editor.
 --
--- Создаёт четыре таблицы с защитой RLS:
---   profiles  — публичные имена пользователей (страницы user.html?id=...)
---   bookmarks  — закладки постов (только владелец видит и меняет свои)
---   follows    — подписки на пользователей (публичный счётчик подписчиков)
---   admins     — допуск к панели модерации (строго посимвольно; управляет
---                список только супер-админ SYSTEM с бэкенда)
+-- Создаёт таблицы с защитой RLS:
+--   profiles           — публичные имена пользователей (страницы user.html?id=...)
+--   bookmarks           — закладки постов (только владелец видит и меняет свои)
+--   follows             — подписки на пользователей (публичный счётчик подписчиков)
+--   admins              — допуск к панели модерации (строго посимвольно; управляет
+--                         список только супер-админ SYSTEM с бэкенда)
+--   communities         — сообщества «как на Пикабу» (шаг 6, обновление iPosting)
+--   community_members    — участники сообществ
 --
 -- Триггер on_auth_user_created автоматически создаёт строку профиля
 -- при регистрации нового пользователя, а шаг 5 один раз дополняет
@@ -169,3 +171,67 @@ select
     )
 from auth.users u
 on conflict (id) do nothing;
+
+-- ============================================================================
+-- 6. КАТЕГОРИИ ПОСТОВ + СООБЩЕСТВА (обновление «iPosting как Пикабу»)
+--    Этот шаг нужно выполнить ПОВТОРНО, если вы уже запускали скрипт
+--    раньше: alter table ... if not exists безопасен и ничего не ломает.
+-- ============================================================================
+
+-- 6.1 Ручная категория поста. NULL = «Авто»: движок-классификатор
+--     фронтенда определит категорию сам при показе в ленте.
+alter table public.articles add column if not exists category text;
+
+-- 6.2 Сообщество, в котором опубликован пост (slug из таблицы communities).
+alter table public.articles add column if not exists community_slug text;
+
+-- 6.3 Сообщества: адрес (slug) — латиница, название и описание — русские.
+--     Владелец хранится для справки; создаёт сообщества бэкенд
+--     (service_role), публичная запись напрямую закрыта.
+create table if not exists public.communities (
+    slug         text primary key,
+    name         text not null,
+    description  text default '',
+    owner_id     uuid references auth.users (id) on delete set null,
+    owner_name   text,
+    created_at   timestamptz not null default now(),
+    constraint communities_name_len check (char_length(name) between 3 and 40)
+);
+
+alter table public.communities enable row level security;
+
+-- Каталог сообществ открыт всем (нужен сайдбару и странице сообществ)
+drop policy if exists "communities_select_all" on public.communities;
+create policy "communities_select_all"
+    on public.communities for select
+    using (true);
+
+-- Запись/удаление — только через бэкенд (service_role обходит RLS)
+
+-- 6.4 Участники сообществ: пара (slug, user_id), дубликаты запрещены
+create table if not exists public.community_members (
+    id          uuid primary key default gen_random_uuid(),
+    slug        text not null references public.communities (slug) on delete cascade,
+    user_id     uuid not null references auth.users (id) on delete cascade,
+    created_at  timestamptz not null default now(),
+    unique (slug, user_id)
+);
+
+alter table public.community_members enable row level security;
+
+-- Список участников публичен (счётчик «N участников» на странице сообщества)
+drop policy if exists "comm_members_select_all" on public.community_members;
+create policy "comm_members_select_all"
+    on public.community_members for select
+    using (true);
+
+-- Вступить/выйти можно только от своего имени; остальное делает бэкенд
+drop policy if exists "comm_members_insert_own" on public.community_members;
+create policy "comm_members_insert_own"
+    on public.community_members for insert
+    with check (auth.uid() = user_id);
+
+drop policy if exists "comm_members_delete_own" on public.community_members;
+create policy "comm_members_delete_own"
+    on public.community_members for delete
+    using (auth.uid() = user_id);
