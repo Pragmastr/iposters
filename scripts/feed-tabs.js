@@ -116,18 +116,49 @@ function paintTabs() {
     });
 }
 
-// Перерисовать ленту с новым разделом: прогоняем активную категорию через
-// общий пайплайн (applyCategoryFilter сам вызовет renderFilteredPosts,
-// внутри которого сработает window.feedSortPosts)
+// Перерисовать ленту с новым разделом. На главной (есть пилюли категорий)
+// прогоняем активную категорию через общий пайплайн — applyCategoryFilter
+// сам вызовет renderFilteredPosts, внутри которого сработает
+// window.feedSortPosts.
+//
+// 🐛 ФИКС: на страницах БЕЗ пилюль категорий (сообщество, публичный аккаунт)
+// applyCategoryFilter раньше УВОДИЛ на главную (window.location.href =
+// 'index.html') — поэтому клик по «Популярное» в сообществе переключал
+// экран на главную. Теперь лента сортируется И ПЕРЕРИСОВЫВАЕТСЯ НА МЕСТЕ:
+// данные уже лежат в window.allPostsData (на странице сообщества они
+// дополнительно прогнаны через window.feedPrefilter), осталось только
+// применить сортировку и показать.
 export function setFeedSort(mode) {
     if (!FEED_SORTS.includes(mode)) return;
     currentSort = mode;
     try { sessionStorage.setItem(SORT_KEY, mode); } catch (e) { /* ignore */ }
     paintTabs();
 
-    const cat = getCurrentCategory();
-    if (typeof applyCategoryFilter === 'function') {
-        applyCategoryFilter(cat);
+    const hasCategoryPills = typeof document !== 'undefined' &&
+        !!document.querySelector('.filter-btn[data-cat]');
+
+    if (hasCategoryPills) {
+        // Главная/профиль: полный пайплайн фильтра категорий
+        const cat = getCurrentCategory();
+        if (typeof applyCategoryFilter === 'function') {
+            applyCategoryFilter(cat);
+        }
+    } else {
+        // Сообщество и другие страницы без пилюль: перерисовываем ту же
+        // ленту на месте — никаких переходов на главную
+        const allData = Array.isArray(window.allPostsData) ? window.allPostsData : [];
+        if (typeof window.displayedCount !== 'number') window.displayedCount = 8;
+        window.currentFilteredCount = allData.length;
+        if (typeof window.renderFilteredPosts === 'function') {
+            window.renderFilteredPosts(allData, false);
+        }
+    }
+
+    // Плавно подводим ленту к верху экрана, чтобы смена раздела
+    // всегда начиналась с первой карточки (как на Пикабу)
+    const feed = document.getElementById('dynamic-cards');
+    if (feed) {
+        feed.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 }
 

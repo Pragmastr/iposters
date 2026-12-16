@@ -14,11 +14,16 @@ export async function renderFilteredPosts(postsToRender, append = false) {
     if (!grid) return;
 
     if (postsToRender.length === 0) {
+        // 👥 На странице сообщества (там объявлен window.feedPrefilter) текст
+        // другой: «пусто» относится к сообществу, а не к категории фильтра
+        const isCommunityPage = (typeof window.feedPrefilter === 'function');
         grid.innerHTML = `
             <div class="empty-state">
-                <span class="empty-state__icon">🗂️</span>
-                <span class="empty-state__title">В этой категории пока пусто</span>
-                <span class="empty-state__text">Постов с таким тегом ещё нет — загляните позже.</span>
+                <span class="empty-state__icon">${isCommunityPage ? '🌱' : '🗂️'}</span>
+                <span class="empty-state__title">${isCommunityPage ? 'В сообществе пока пусто' : 'В этой категории пока пусто'}</span>
+                <span class="empty-state__text">${isCommunityPage
+                    ? 'Никто ещё не написал пост в это сообщество — станьте первым!'
+                    : 'Постов с таким тегом ещё нет — загляните позже.'}</span>
             </div>
         `;
         if (loadMoreContainer) loadMoreContainer.style.display = 'none';

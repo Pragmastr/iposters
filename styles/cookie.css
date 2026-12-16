@@ -29,7 +29,7 @@
 .notification a {
     color: var(--accent-deep);
     font-weight: 600;
-    text-decoration: underline;
+    text-decoration: none;
 }
 
 .accept-button {

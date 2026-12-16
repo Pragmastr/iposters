@@ -192,5 +192,4 @@
 
 .post-head__cat--link:hover {
     color: var(--accent-deep, #0284c7);
-    text-decoration: underline;
 }

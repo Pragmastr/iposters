@@ -186,7 +186,7 @@
 }
 
 .side-section-title a:hover {
-    text-decoration: underline;
+    color: var(--accent);
 }
 
 /* Мини-список сообществ в сайдбаре */
@@ -260,7 +260,7 @@
 }
 
 .side-communities__empty a:hover {
-    text-decoration: underline;
+    color: var(--accent);
 }
 
 /* ============================================================
@@ -1106,6 +1106,20 @@
 
     .community-hero__name {
         font-size: 21px;
+    }
+
+    /* Кнопки шапки сообщества растягиваются на всю ширину —
+       на телефоне тапать удобно, ничего не жмётся */
+    .community-hero__actions {
+        width: 100%;
+    }
+
+    .community-hero__actions .join-btn,
+    .community-hero__actions .btn-accent,
+    .community-hero__actions .btn-ghost {
+        flex: 1;
+        justify-content: center;
+        text-align: center;
     }
 
     .communities-grid {

@@ -225,28 +225,10 @@ wss://mc.webvisor.org
 
     <!-- ЛЕВАЯ КОЛОНКА -->
     <aside class="left-sidebar" style="position: sticky; top: 90px;">
-      <!-- 👥 РАЗДЕЛЫ + СООБЩЕСТВА — как в левой колонке Пикабу -->
+      <!-- 👥 СООБЩЕСТВА — как в левой колонке Пикабу.
+           Разделы ленты (Свежее/Популярное/…) здесь больше не дублируются:
+           они уже есть пилюлями над самой лентой (feed-tabs). -->
       <div class="glass-card">
-        <div class="side-section-title">Разделы</div>
-        <nav class="side-nav">
-          <button type="button" class="side-nav__item active" data-sort="fresh">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-5.52 0-10 4.48-10 10s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" /></svg>
-            Свежее
-          </button>
-          <button type="button" class="side-nav__item" data-sort="hot">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z" /></svg>
-            Популярное
-          </button>
-          <button type="button" class="side-nav__item" data-sort="discussed">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" /></svg>
-            Обсуждаемое
-          </button>
-          <button type="button" class="side-nav__item" data-sort="best">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" /></svg>
-            Лучшее
-          </button>
-        </nav>
-
         <div class="side-section-title">Сообщества <a href="communities.html">Все</a></div>
         <div class="side-communities" id="sidebar-communities">
           <span class="side-communities__empty">Загружаем…</span>
@@ -335,6 +317,13 @@ wss://mc.webvisor.org
 
     <!-- ПРАВАЯ КОЛОНКА -->
     <aside class="right-sidebar" style="position: sticky; top: 90px;">
+      <!-- 👤 КАРТОЧКА ПРОФИЛЯ: имя, аватар и вся статистика
+           (посты, лайки, просмотры, комменты, подписчики, закладки).
+           Заполняет scripts/profile-mini.js; гостю показывает «Войти». -->
+      <div class="glass-card profile-mini" id="profile-mini">
+        <div class="profile-mini__skeleton">Загружаем профиль…</div>
+      </div>
+
       <div class="glass-card trending-box">
         <h3>🔥 Популярное</h3>
         <div id="trending-list">
@@ -471,6 +460,8 @@ wss://mc.webvisor.org
   <!-- social.js — закладки и подписки; грузим до start-api.js,
        чтобы отрисовка карточек сразу знала состояние закладок -->
   <script type="module" src="/scripts/social.js"></script>
+  <!-- profile-mini: карточка профиля в самом верху правой колонки -->
+  <script type="module" src="/scripts/profile-mini.js"></script>
   <!-- sidebar-communities: топ-5 сообществ в левой колонке -->
   <script type="module" src="/scripts/sidebar-communities.js"></script>
   <script type="module" src="/scripts/start-api.js"></script>

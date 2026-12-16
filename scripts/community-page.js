@@ -10,8 +10,8 @@
 // ============================================================================
 
 import {
-    supabase, escapeHtml,
-    fetchCommunityInfo, toggleCommunityMembership, amCommunityMember
+    supabase, escapeHtml, apiFetch,
+    fetchCommunityInfo, toggleCommunityMembership, amCommunityMember, updateCommunity
 } from './api.js';
 import { loadPosts } from './posts.js';
 
@@ -21,6 +21,8 @@ const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
 let currentUserId = null;
 let joined = false;
+let communityInfo = null; // шапка сообщества — нужна для редактирования
+let canEdit = false;      // владелец или админ: можно менять название/описание
 
 function plural(n, forms) {
     const mod10 = n % 10;
@@ -51,6 +53,11 @@ function renderHero(info) {
             </div>
         </div>
         <div class="community-hero__actions">
+            ${canEdit ? `
+            <button type="button" class="btn-ghost" id="hero-edit-btn" title="Изменить название и описание">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                Изменить
+            </button>` : ''}
             <button type="button" class="join-btn ${joined ? 'joined' : ''}" id="hero-join-btn">
                 ${joined ? '✓ Вы участник' : 'Вступить'}
             </button>
@@ -65,6 +72,10 @@ function renderHero(info) {
 
     const joinBtn = document.getElementById('hero-join-btn');
     joinBtn.addEventListener('click', () => toggleJoin(joinBtn, info.slug));
+
+    // ✏️ Редактирование сообщества — кнопка есть только у владельца/админа
+    const editBtn = document.getElementById('hero-edit-btn');
+    if (editBtn) editBtn.addEventListener('click', openEditCommunity);
 }
 
 // ----------------------------------------------------------------------------
@@ -120,6 +131,65 @@ window.feedPrefilter = function feedPrefilter(posts) {
 };
 
 // ----------------------------------------------------------------------------
+// 3.5 ✏️ РЕДАКТИРОВАНИЕ СООБЩЕСТВА (название + описание).
+// Кнопку видно только владельцу или админу, но сервер всё равно
+// перепроверяет права на каждый запрос — подделать клиент нельзя.
+// ----------------------------------------------------------------------------
+async function openEditCommunity() {
+    if (!communityInfo) return;
+
+    const { value: form, isConfirmed } = await Swal.fire({
+        title: 'Изменить сообщество',
+        html: `
+            <div class="swal-editor" style="text-align: left;">
+                <input type="text" id="edit-community-name" placeholder="Название (3-40 символов)"
+                    maxlength="40" value="${escapeHtml(communityInfo.name || '')}">
+                <textarea id="edit-community-desc" rows="3" maxlength="300"
+                    placeholder="О чём сообщество? (до 300 символов)"
+                    style="width: 100%; padding: 12px 14px; font: 500 14.5px 'Roboto', sans-serif; border: 1px solid var(--border-strong); border-radius: var(--radius-s); background: var(--field); color: var(--text); outline: none; resize: vertical;">${escapeHtml(communityInfo.description || '')}</textarea>
+                <p style="margin: 0; font-size: 12.5px; color: var(--muted); text-align: left;">
+                    Адрес iPosting/${escapeHtml(SLUG)} не меняется — на него уже ссылаются посты и участники.
+                </p>
+            </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Сохранить',
+        cancelButtonText: 'Отмена',
+        confirmButtonColor: '#0ea5e9',
+        focusConfirm: false,
+        preConfirm: () => {
+            const name = document.getElementById('edit-community-name').value.trim();
+            const description = document.getElementById('edit-community-desc').value.trim();
+            if (name.length < 3) {
+                Swal.showValidationMessage('Название: минимум 3 символа');
+                return false;
+            }
+            return { name, description };
+        }
+    });
+    if (!isConfirmed || !form) return;
+
+    try {
+        Swal.fire({ title: 'Сохраняем…', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const result = await updateCommunity(SLUG, form);
+        if (result && result.community) {
+            communityInfo.name = result.community.name || form.name;
+            communityInfo.description = (result.community.description !== undefined)
+                ? result.community.description
+                : form.description;
+        }
+        document.title = `${communityInfo.name} | iPosting`;
+        renderHero(communityInfo);
+        Swal.fire({
+            toast: true, position: 'top-end', icon: 'success',
+            title: 'Сообщество обновлено', showConfirmButton: false, timer: 2200
+        });
+    } catch (err) {
+        Swal.fire('Ошибка', err.message, 'error');
+    }
+}
+
+// ----------------------------------------------------------------------------
 // 4. СТАРТ
 // ----------------------------------------------------------------------------
 async function init() {
@@ -149,11 +219,23 @@ async function init() {
 
     try {
         const info = await fetchCommunityInfo(SLUG);
+        communityInfo = info;
 
-        // Параллельно: моё участие + шапка; ленту грузим сразу следом
+        // Параллельно: моё участие + права на редактирование;
+        // шапку рисуем, когда оба ответа готовы; лента грузится следом
         const jobs = [];
         jobs.push(amCommunityMember(SLUG, currentUserId).then(j => { joined = j; }));
+        if (currentUserId) {
+            jobs.push(apiFetch('/api/admin/check', { auth: true })
+                .then(r => (r.ok && r.data) ? r.data : null)
+                .catch(() => null)
+                .then(d => { if (d && d.admin) canEdit = true; }));
+        }
         await Promise.all(jobs);
+
+        // Владелец тоже может редактировать (без похода в админ-роут)
+        if (info.owner_id && info.owner_id === currentUserId) canEdit = true;
+
         renderHero(info);
 
         // Лента сообщества (prefilter уже объявлен выше)

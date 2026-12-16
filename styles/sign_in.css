@@ -129,7 +129,7 @@
 }
 
 #modal-switch-link:hover {
-    text-decoration: underline;
+    color: var(--accent);
 }
 
 /* Сообщение об ошибке */

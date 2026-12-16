@@ -1,11 +1,25 @@
 /* ============================================================
-   iPosting — тёмная тема (переключатель: Настройки → Внешний вид)
+   iPosting — ТЁМНАЯ ТЕМА, ПРОРАБОТАННАЯ ПО-МАКСИМУМУ
    Включается атрибутом <html data-theme="dark">, который ставит
    крошечный boot-скрипт в <head> каждой страницы ДО отрисовки
-   (чтобы не было вспышки светлой темы). Токены переопределяются
-   централизованно — компоненты уже красятся через var(--...).
+   (чтобы не было вспышки светлой темы). Переключатель —
+   Настройки → Внешний вид (settings-page.js).
+
+   Как устроено:
+   1) ДИЗАЙН-ТОКЕНЫ — единая замена палитры: все компоненты,
+      красящиеся через var(--...), перекрашиваются автоматически;
+   2) КОМПОНЕНТЫ С ЗАШИТЫМИ СВЕТЛЫМИ ЦВЕТАМИ — отдельные
+      переопределения для каждого места, где в светлой теме
+      жёстко прописан #fff / #f8fafc / #e2e8f0: шапка, нижнее
+      меню, пилюли, виджеты, модалки, редактор, модерация,
+      страница статьи и т.д.
+   3) МЕЛОЧИ — скроллбар, выделение текста, кольца аватаров,
+      линии веток комментариев.
    ============================================================ */
 
+/* ============================================================
+   1. ДИЗАЙН-ТОКЕНЫ
+   ============================================================ */
 html[data-theme="dark"] {
     --text: #e8eef7;
     --text-2: #aab7c9;
@@ -37,29 +51,77 @@ html[data-theme="dark"] body {
     color: var(--text);
 }
 
-/* Шапка и мобильное меню */
+/* Выделение текста мышью — фирменный синий, читаемый в ночи */
+html[data-theme="dark"] ::selection {
+    background: rgba(56, 189, 248, 0.45);
+    color: #f0f9ff;
+}
+
+/* ============================================================
+   2. ШАПКА, ПОИСК, ПИЛЮЛИ ФИЛЬТРОВ, НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ
+   ============================================================ */
 html[data-theme="dark"] .header-content,
 html[data-theme="dark"] .hed {
     background: rgba(16, 26, 45, 0.92) !important;
     color: var(--text);
+    box-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* Контейнер пилюль фильтров в шапке — тёмное стекло */
+html[data-theme="dark"] .tag-filters {
+    background: rgba(12, 20, 36, 0.65);
+}
+
+/* Пилюли при наведении не белеют, а подсвечиваются акцентом */
+html[data-theme="dark"] .filter-btn:hover:not(.active) {
+    background: var(--accent-soft);
 }
 
 html[data-theme="dark"] .search-input-with-icon,
 html[data-theme="dark"] .search-input-mob {
-    background: var(--field) !important;
+    background-color: var(--field) !important;
     color: var(--text) !important;
     border-color: var(--border-strong) !important;
+    background-image: url('/img/serh.png');
 }
 
-/* Поля и текстовые инпуты, которые красятся в белый при фокусе */
-html[data-theme="dark"] input:focus,
-html[data-theme="dark"] textarea:focus,
-html[data-theme="dark"] .editor-input:focus,
-html[data-theme="dark"] .editor-textarea:focus {
-    background: var(--card) !important;
+/* При фокусе поле не становится белым */
+html[data-theme="dark"] .search-input-with-icon:focus {
+    background-color: var(--card) !important;
+}
+
+/* Нижнее мобильное меню — такое же тёмное стекло, как шапка */
+html[data-theme="dark"] .bottom-nav {
+    background: rgba(10, 16, 29, 0.94);
+    backdrop-filter: blur(20px) saturate(1.6);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Пункты меню профиля и крестики модалок: hover без белого */
+html[data-theme="dark"] .profile-menu__item:hover,
+html[data-theme="dark"] .modal-close:hover {
+    background: rgba(148, 172, 214, 0.14);
     color: var(--text);
 }
 
+/* Кнопка «наверх» */
+html[data-theme="dark"] #toTopBtn {
+    background: rgba(16, 26, 45, 0.92);
+    border-color: var(--border-strong);
+    color: var(--text-2);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="dark"] #toTopBtn:hover {
+    color: var(--accent-deep);
+    border-color: rgba(65, 207, 255, 0.55);
+}
+
+/* ============================================================
+   3. ФОРМЫ: ИНПУТЫ, РЕДАКТОР, ВЫКЛЮЧАТЕЛИ
+   ============================================================ */
 html[data-theme="dark"] input,
 html[data-theme="dark"] textarea,
 html[data-theme="dark"] select {
@@ -72,19 +134,30 @@ html[data-theme="dark"] select option {
     color: var(--text);
 }
 
-/* Модалки SweetAlert2 */
-html[data-theme="dark"] .swal2-popup,
-html[data-theme="dark"] .swal2-html-container,
-html[data-theme="dark"] .swal2-title {
-    background: #131d31 !important;
-    color: var(--text) !important;
+/* Поля не белеют при фокусе */
+html[data-theme="dark"] input:focus,
+html[data-theme="dark"] textarea:focus,
+html[data-theme="dark"] .editor-input:focus,
+html[data-theme="dark"] .editor-textarea:focus,
+html[data-theme="dark"] .modal-content input:focus,
+html[data-theme="dark"] .swal-editor input:focus,
+html[data-theme="dark"] .swal-editor__field:focus,
+html[data-theme="dark"] .swal-settings__input:focus,
+html[data-theme="dark"] .admin-zone input:focus,
+html[data-theme="dark"] .admin-zone textarea:focus {
+    background: var(--card) !important;
+    color: var(--text);
 }
 
-html[data-theme="dark"] .swal2-input,
-html[data-theme="dark"] .swal2-textarea {
-    background: var(--field) !important;
-    color: var(--text) !important;
-    border-color: var(--border-strong) !important;
+/* Тумблер-переключатель (checkbox.css) */
+html[data-theme="dark"] .slider {
+    background-color: #1e293b;
+    border-color: rgba(148, 172, 214, 0.4);
+}
+
+html[data-theme="dark"] .slider:before {
+    background-color: #e8eef7;
+    border-color: rgba(148, 172, 214, 0.4);
 }
 
 /* Rich-редактор: панель и полотно */
@@ -105,26 +178,197 @@ html[data-theme="dark"] .swal-editor__tool {
     color: var(--text) !important;
 }
 
-/* Тулбар редактора на отдельной странице */
 html[data-theme="dark"] .editor-toolbar {
     background: var(--field);
 }
 
-/* Комментарии и ветки */
+/* ============================================================
+   4. КАРТОЧКИ, ВИДЖЕТЫ, ПУСТЫЕ СОСТОЯНИЯ
+   ============================================================ */
+/* Топ-3 «Популярное» в правой колонке */
+html[data-theme="dark"] .trending-item {
+    background: var(--field);
+}
+
+html[data-theme="dark"] .trending-item:hover {
+    background: var(--accent-soft);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Отрывной календарь «Праздник сегодня» */
+html[data-theme="dark"] .calendar-leaf {
+    background: var(--card);
+}
+
+/* Бейджи реакций */
+html[data-theme="dark"] .reaction-badge {
+    background: var(--field);
+    border-color: var(--border);
+    color: var(--text-2);
+}
+
+/* Пустые состояния ленты */
+html[data-theme="dark"] .empty-state {
+    background: rgba(16, 26, 45, 0.55);
+    border-color: var(--border-strong);
+}
+
+html[data-theme="dark"] .empty-state__title,
+html[data-theme="dark"] .empty-state__text {
+    color: var(--text-2);
+}
+
+/* Полоса прогресса загрузки ленты */
+html[data-theme="dark"] .render-loader-track {
+    background: var(--field);
+    border: 1px solid var(--border);
+}
+
+/* Заглушка-обложка карточки без картинки */
+html[data-theme="dark"] .card-icon {
+    background: var(--field);
+}
+
+/* Кольцо аватара в шапке профиля/публичного аккаунта —
+   раньше оно было белым (border: 4px solid #fff) */
+html[data-theme="dark"] .profile-card__avatar,
+html[data-theme="dark"] .user-card .up-avatar {
+    border-color: var(--card);
+}
+
+/* ============================================================
+   5. СТРАНИЦА СТАТЬИ
+   ============================================================
+   content.css красит всю страницу статьи в белый — в тёмной
+   теме она оставалась бы ярко-белым листом посреди ночи. */
+html[data-theme="dark"] .content-stat {
+    background: transparent;
+    color: var(--text);
+}
+
+/* ============================================================
+   6. МОДАЛКИ (свои + SweetAlert2)
+   ============================================================ */
+html[data-theme="dark"] .modal-content,
+html[data-theme="dark"] .edit-modal-card {
+    background: var(--card) !important;
+    box-shadow: var(--shadow-l);
+}
+
+html[data-theme="dark"] .swal2-popup,
+html[data-theme="dark"] .swal2-html-container,
+html[data-theme="dark"] .swal2-title {
+    background: #131d31 !important;
+    color: var(--text) !important;
+}
+
+html[data-theme="dark"] .swal2-html-container {
+    color: var(--text-2) !important;
+}
+
+html[data-theme="dark"] .swal2-input,
+html[data-theme="dark"] .swal2-textarea {
+    background: var(--field) !important;
+    color: var(--text) !important;
+    border-color: var(--border-strong) !important;
+}
+
+/* Красная плашка ошибок валидации SweetAlert */
+html[data-theme="dark"] .swal2-validation-message {
+    background: rgba(239, 68, 68, 0.14) !important;
+    color: #fca5a5 !important;
+}
+
+/* ============================================================
+   7. КОММЕНТАРИИ: ВЕТКИ С ЛИНИЯМИ
+   ============================================================ */
 html[data-theme="dark"] .comment-box,
 html[data-theme="dark"] .comment-form textarea {
     background: var(--field);
     color: var(--text);
 }
 
-/* Пустые состояния и подписи */
-html[data-theme="dark"] .empty-state__title,
-html[data-theme="dark"] .empty-state__text {
+/* Линии веток: светло-голубой #dbeafe в ночи не виден */
+html[data-theme="dark"] .cmt__replies {
+    border-left-color: rgba(56, 189, 248, 0.35);
+}
+
+/* Крестик «отменить ответ» */
+html[data-theme="dark"] .reply-chip__clear:hover {
+    background: rgba(148, 172, 214, 0.16);
+    color: var(--danger);
+}
+
+/* ============================================================
+   8. КНОПКИ: ЗАКЛАДКИ, ПОДЕЛИТЬСЯ, ПРИЗРАЧНЫЕ
+   ============================================================ */
+/* Пилюли действий (лайк-строка, комменты, закладка, «Поделиться»)
+   при наведении не белеют — мягкая акцентная подсветка */
+html[data-theme="dark"] .action-pill:hover {
+    background: var(--accent-soft);
+}
+
+/* Призрачные кнопки (#e2e8f0 → полупрозрачная ночь) */
+html[data-theme="dark"] .btn-ghost {
+    background: rgba(148, 172, 214, 0.14);
     color: var(--text-2);
 }
 
-/* Кнопки-пилюли в шапке (фильтр) остаются градиентными — они и в
-   тёмной теме читаются отлично. Тонкая рамка карточек уже в токенах. */
+html[data-theme="dark"] .btn-ghost:hover {
+    background: rgba(148, 172, 214, 0.24);
+    color: var(--accent-deep);
+}
+
+/* ============================================================
+   9. ПАНЕЛЬ МОДЕРАЦИИ (личный кабинет админа/SYSTEM)
+   ============================================================ */
+html[data-theme="dark"] .mod-accordion:hover {
+    background: var(--accent-soft);
+}
+
+html[data-theme="dark"] .mod-managers {
+    background: rgba(56, 189, 248, 0.08);
+}
+
+/* Синие подписи панели (#0369a1) в ночи превращаются в небесные */
+html[data-theme="dark"] .mod-managers__title,
+html[data-theme="dark"] .mod-managers__hint,
+html[data-theme="dark"] .mod-managers__label {
+    color: #7cc7f5;
+}
+
+html[data-theme="dark"] .mod-managers__input {
+    background: var(--field);
+    color: var(--text);
+}
+
+html[data-theme="dark"] .mod-admin-row {
+    background: var(--field);
+}
+
+/* Зелёная строка «очередь пуста» — светлая зелень в ночи */
+html[data-theme="dark"] .mod-empty {
+    color: #4ade80;
+    background: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.3);
+}
+
+/* ============================================================
+   10. ДОКУМЕНТАЦИЯ И ПРОЧИЕ МЕЛОЧИ
+   ============================================================ */
+/* Кнопки разделов документации */
+html[data-theme="dark"] .doc-btn {
+    background: var(--field);
+}
+
+html[data-theme="dark"] .doc-btn:hover {
+    background: var(--accent-soft);
+}
+
+/* Старый «лист» логотипа */
+html[data-theme="dark"] .sheet {
+    background: var(--card);
+}
 
 /* Футер */
 html[data-theme="dark"] .footer {
@@ -138,7 +382,18 @@ html[data-theme="dark"] .notification {
     color: var(--text) !important;
 }
 
-/* Прокрутка */
+/* ============================================================
+   11. СКРОЛЛБАР
+   ============================================================ */
 html[data-theme="dark"] ::-webkit-scrollbar-track {
     background: var(--field);
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: #2c3b57;
+    border: 2px solid #070b14;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+    background: #3b4f73;
 }

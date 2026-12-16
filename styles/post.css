@@ -206,7 +206,6 @@
 
 .author-link:hover {
     color: var(--accent-deep);
-    text-decoration: underline;
 }
 
 /* Кнопка «🔖 В закладках» — мягкая подсветка фирменным цветом */

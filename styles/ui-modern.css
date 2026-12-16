@@ -1331,3 +1331,197 @@ a.cmt__author:hover {
     color: var(--muted);
     text-align: center;
 }
+
+/* ============================================================
+   9. КАРТОЧКА ПРОФИЛЯ В ПРАВОЙ КОЛОНКЕ ГЛАВНОЙ
+   (самый верх правого сайдбара; данные — scripts/profile-mini.js)
+   ============================================================ */
+.profile-mini {
+    padding: 16px;
+}
+
+.profile-mini__skeleton {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.profile-mini__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.profile-mini__avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+    font-size: 18px;
+    font-weight: 900;
+    user-select: none;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+}
+
+.profile-mini__name {
+    flex: 1;
+    min-width: 0;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.2s;
+}
+
+.profile-mini__name:hover {
+    color: var(--accent-deep);
+}
+
+.profile-mini__gear {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--field);
+    color: var(--muted);
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.profile-mini__gear svg {
+    width: 16px;
+    height: 16px;
+}
+
+.profile-mini__gear:hover {
+    color: var(--accent-deep);
+    border-color: rgba(65, 207, 255, 0.55);
+    background: var(--accent-soft);
+}
+
+.profile-mini__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px 6px;
+    margin-top: 14px;
+}
+
+.profile-mini__cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: center;
+    padding: 8px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--field);
+    text-align: center;
+    min-width: 0;
+}
+
+.profile-mini__value {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--accent-deep);
+    line-height: 1.2;
+}
+
+.profile-mini__label {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.profile-mini__cta {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 12px;
+    border-radius: var(--radius-full);
+    border: 1px solid rgba(65, 207, 255, 0.35);
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    font: 800 12.5px 'Roboto', sans-serif;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.profile-mini__cta:hover {
+    background: rgba(65, 207, 255, 0.22);
+    transform: translateY(-1px);
+}
+
+/* Гость */
+.profile-mini__guest {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 11px;
+    padding: 4px 2px;
+    text-align: center;
+}
+
+.profile-mini__guest-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--border-strong);
+    background: var(--field);
+    color: var(--muted);
+}
+
+.profile-mini__guest-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.profile-mini__guest-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-2);
+}
+
+.profile-mini__login {
+    border: none;
+    padding: 10px 22px;
+    border-radius: var(--radius-full);
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+    font: 700 13px 'Roboto', sans-serif;
+    cursor: pointer;
+    box-shadow: 0 5px 14px rgba(14, 165, 233, 0.35);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.profile-mini__login:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(14, 165, 233, 0.45);
+}
+
+/* Компактно на телефонах: правая колонка едет под ленту */
+@media (max-width: 640px) {
+    .profile-mini__grid {
+        gap: 6px 5px;
+    }
+
+    .profile-mini__cell {
+        padding: 7px 3px;
+    }
+}
+

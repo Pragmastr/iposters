@@ -517,6 +517,19 @@ export async function createCommunity({ name, description }) {
     return r.data.community;
 }
 
+// ✏️ Изменить сообщество (название/описание): PATCH на бэкенд.
+// Права (владелец или админ) проверяет сервер; кэши он же и сбрасывает.
+// Возвращает { success, community }
+export async function updateCommunity(slug, { name, description }) {
+    const r = await apiFetch(`/api/communities/slug/${encodeURIComponent(slug)}`, {
+        method: 'PATCH',
+        body: { name, description },
+        auth: true
+    });
+    if (!r.ok) throw new Error((r.data && r.data.error) || 'Не удалось сохранить сообщество');
+    return r.data;
+}
+
 // Информация о сообществе по slug: { slug, name, description, members, posts }
 export async function fetchCommunityInfo(slug) {
     const r = await apiFetch(`/api/communities/slug/${encodeURIComponent(slug)}`);
