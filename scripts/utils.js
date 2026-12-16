@@ -69,6 +69,19 @@ export function loadMore() {
     const ordered = (typeof window.feedSortPosts === 'function')
         ? window.feedSortPosts(filtered)
         : filtered;
+
+    // 🐛 ФИКС «ЛУЧШЕГО»: раздел «Лучшее» дополнительно фильтрует посты по
+    // периоду (День/Неделя/Месяц), и отобранных может оказаться МЕНЬШЕ,
+    // чем уже показано. Раньше slice(start, end) возвращал пустой массив,
+    // и лента целиком затиралась надписью «В этой категории пока пусто».
+    // Теперь: досыпать нечего — молча прячем кнопку и не трогаем ленту.
+    const loadMoreContainer = document.getElementById('load-more-container');
+    if (ordered.length <= start) {
+        window.displayedCount = ordered.length;
+        if (loadMoreContainer) loadMoreContainer.style.display = 'none';
+        return;
+    }
+
     const nextChunk = ordered.slice(start, end);
     renderFilteredPosts(nextChunk, true);
 }

@@ -1,0 +1,2609 @@
+diff --git a/article.html b/article.html
+index edae5c0..941cc03 100644
+--- a/article.html
++++ b/article.html
+@@ -36,77 +36,19 @@
+ <body>
+ 
+   <!-- ==================== ШАПКА ==================== -->
+-  <header class="header-content">
+-    <div class="hed">
+-
+-      <a class="logo" href="index.html">
+-        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+-        <span class="logo-text"><span class="logo-neon">i</span>Posters</span>
+-      </a>
+-
+-      <!-- Кнопка «Войти» -->
+-      <button id="login-btn" style="display: none;" onclick="openAuthModal()">
+-        <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+-        Войти
+-      </button>
++<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
++     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
++     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
++     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
++     Он же добавляет мобильные панели и нижнее меню.
++     Настройки под конкретную страницу — data-атрибуты:
++       data-search-ph  — подсказка в поле поиска;
++       data-filters="off" — спрятать пилюли категорий (на страницах
++                            без ленты постов, чтобы кнопки не «мертвили»);
++       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
++<header class="header-content" data-filters="off"></header>
++<script src="/scripts/header.js"></script>
+ 
+-      <!-- Чип профиля -->
+-      <div class="profile-chip" id="profile-btn" style="display: none;">
+-        <a href="#" class="profile-chip__btn" id="profile-trigger" aria-label="Меню профиля">
+-          <span class="profile-chip__avatar" aria-hidden="true">
+-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-            </svg>
+-          </span>
+-          <span id="username-display">Загрузка...</span>
+-        </a>
+-
+-        <!-- Выпадающее меню профиля -->
+-        <ul class="profile-menu" id="profile-menu" style="display: none;">
+-          <li>
+-            <a class="profile-menu__item" href="profile.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-              </svg>
+-              Профиль
+-            </a>
+-          </li>
+-          <li>
+-            <a class="profile-menu__item" href="communities.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+-              </svg>
+-              Сообщества
+-            </a>
+-          </li>
+-          <li>
+-            <a class="profile-menu__item" href="settings.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+-              </svg>
+-              Настройки
+-            </a>
+-          </li>
+-          <li>
+-            <button class="profile-menu__item" type="button" onclick="logoutUser()">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+-              </svg>
+-              Выйти
+-            </button>
+-          </li>
+-          <li>
+-            <button class="profile-menu__item profile-menu__item--danger" type="button" onclick="deleteMyAccount()">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+-              </svg>
+-              Удалить аккаунт
+-            </button>
+-          </li>
+-        </ul>
+-      </div>
+-    </div>
+-  </header>
+ 
+   <div id="scrollProgress"></div>
+ 
+@@ -183,30 +125,8 @@
+     <img src="/img/img_stylez/keyboard_double_arrow_up_24dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+   </button>
+ 
+-  <!-- ==================== НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ ==================== -->
+-  <nav class="bottom-nav" aria-label="Мобильное меню">
+-    <a class="bottom-nav__item" href="index.html">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+-      </svg>
+-      <span>Главная</span>
+-    </a>
+-    <button class="bottom-nav__item bottom-nav__item--create" type="button" aria-label="Создать пост"
+-      onclick="if (window.openCreateModal) openCreateModal()">
+-      <span class="bottom-nav__icon-wrap">
+-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+-        </svg>
+-      </span>
+-      <span>Создать</span>
+-    </button>
+-    <a class="bottom-nav__item" href="profile.html">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-      </svg>
+-      <span>Профиль</span>
+-    </a>
+-  </nav>
++
++
+ 
+   <!-- ==================== СКРИПТЫ ==================== -->
+   <script src="/scripts/sweetalert2.all.min.js"></script>
+@@ -218,7 +138,7 @@
+        posts.js: раньше страница статьи ничем не инициализировалась -->
+   <script type="module" src="/scripts/start-api.js"></script>
+   <script src="/scripts/main.js"></script>
+-  <script src="/scripts/header.js"></script>
++
+ 
+ </body>
+ 
+diff --git a/communities.html b/communities.html
+index 60ddc7e..7ecd16b 100644
+--- a/communities.html
++++ b/communities.html
+@@ -40,41 +40,18 @@
+ <body>
+ 
+   <!-- ==================== ШАПКА ==================== -->
+-  <header class="header-content">
+-    <div class="hed">
+-
+-      <a class="logo" href="index.html">
+-        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+-        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
+-      </a>
+-
+-      <nav style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
+-        <a class="filter-btn" href="index.html">Главная</a>
+-        <a class="filter-btn active" href="communities.html">Сообщества</a>
+-      </nav>
+-
+-      <div style="flex: 1;"></div>
+-
+-      <!-- Кнопка «Войти» / чип профиля — переключает communities.js по сессии -->
+-            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
+-            <button id="login-btn" style="display: none;" onclick="openAuthModal()">
+-        <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+-        Войти
+-      </button>
+-            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: none; padding: 8px;">
+-          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+-            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+-          </svg>
+-        </a>
+-            <div class="profile-chip" id="profile-btn" style="display: none;">
+-        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
+-          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
+-          <span id="cc-nick" class="chip-nick">Профиль</span>
+-        </a>
+-      </div>
+-            </div>
+-    </div>
+-  </header>
++<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
++     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
++     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
++     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
++     Он же добавляет мобильные панели и нижнее меню.
++     Настройки под конкретную страницу — data-атрибуты:
++       data-search-ph  — подсказка в поле поиска;
++       data-filters="off" — спрятать пилюли категорий (на страницах
++                            без ленты постов, чтобы кнопки не «мертвили»);
++       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
++<header class="header-content" data-filters="off"></header>
++<script src="/scripts/header.js"></script>
+ 
+   <!-- ==================== КАТАЛОГ СООБЩЕСТВ ==================== -->
+   <main class="communities-page">
+diff --git a/community.html b/community.html
+index 448211d..9c88f81 100644
+--- a/community.html
++++ b/community.html
+@@ -44,40 +44,18 @@
+ <body>
+ 
+   <!-- ==================== ШАПКА ==================== -->
+-  <header class="header-content">
+-    <div class="hed">
+-
+-      <a class="logo" href="index.html">
+-        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+-        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
+-      </a>
+-
+-      <nav style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
+-        <a class="filter-btn" href="index.html">Главная</a>
+-        <a class="filter-btn" href="communities.html">Сообщества</a>
+-      </nav>
+-
+-      <div style="flex: 1;"></div>
+-
+-            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
+-            <button id="login-btn" style="display: none;" onclick="openAuthModal()">
+-        <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+-        Войти
+-      </button>
+-            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: none; padding: 8px;">
+-          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+-            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+-          </svg>
+-        </a>
+-            <div class="profile-chip" id="profile-btn" style="display: none;">
+-        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
+-          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
+-          <span id="cp-nick" class="chip-nick">Профиль</span>
+-        </a>
+-      </div>
+-            </div>
+-    </div>
+-  </header>
++<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
++     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
++     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
++     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
++     Он же добавляет мобильные панели и нижнее меню.
++     Настройки под конкретную страницу — data-атрибуты:
++       data-search-ph  — подсказка в поле поиска;
++       data-filters="off" — спрятать пилюли категорий (на страницах
++                            без ленты постов, чтобы кнопки не «мертвили»);
++       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
++<header class="header-content" data-search-ph="Поиск по сообществу..."></header>
++<script src="/scripts/header.js"></script>
+ 
+   <!-- ==================== КОНТЕНТ ==================== -->
+   <div class="community-body" style="max-width: 760px; margin: 0 auto; padding: 0 16px; width: 100%;" id="community-content">
+@@ -103,6 +81,18 @@
+         </svg>
+         Обсуждаемое
+       </button>
++      <button type="button" class="feed-tab" data-sort="best" title="Лучшие посты сообщества по лайкам за период">
++        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" /></svg>
++        Лучшее
++      </button>
++    </div>
++
++    <!-- Периоды раздела «Лучшее»: те же пилюли, что и на главной -->
++    <div class="feed-periods" id="feed-periods">
++      <button type="button" class="feed-period" data-period="day">День</button>
++      <button type="button" class="feed-period active" data-period="week">Неделя</button>
++      <button type="button" class="feed-period" data-period="month">Месяц</button>
++      <button type="button" class="feed-period" data-period="all">Всё</button>
+     </div>
+ 
+     <!-- Лента постов сообщества -->
+diff --git a/create.html b/create.html
+index 13d1cd1..517498a 100644
+--- a/create.html
++++ b/create.html
+@@ -39,38 +39,18 @@
+ <body>
+ 
+   <!-- ==================== ШАПКА (лёгкая, как у Пикабу в редакторе) ==================== -->
+-  <header class="header-content">
+-    <div class="hed">
+-
+-      <a class="logo" href="index.html">
+-        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+-        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
+-      </a>
+-
+-      <!-- Разделы сайта: главная / сообщества / настройки -->
+-      <nav class="head-links" style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
+-        <a class="filter-btn" href="index.html" title="Главная лента">Главная</a>
+-        <a class="filter-btn" href="communities.html" title="Сообщества">Сообщества</a>
+-      </nav>
+-
+-      <div style="flex: 1;"></div>
+-
+-      <!-- Чип автора поста -->
+-            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
+-            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: flex; padding: 8px;">
+-          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+-            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+-          </svg>
+-        </a>
+-            <div class="profile-chip" id="profile-btn" style="display: none;">
+-        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
+-          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
+-          <span id="editor-nick" class="chip-nick">Загрузка...</span>
+-        </a>
+-      </div>
+-            </div>
+-    </div>
+-  </header>
++<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
++     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
++     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
++     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
++     Он же добавляет мобильные панели и нижнее меню.
++     Настройки под конкретную страницу — data-атрибуты:
++       data-search-ph  — подсказка в поле поиска;
++       data-filters="off" — спрятать пилюли категорий (на страницах
++                            без ленты постов, чтобы кнопки не «мертвили»);
++       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
++<header class="header-content" data-filters="off"></header>
++<script src="/scripts/header.js"></script>
+ 
+   <!-- ==================== СТРАНИЦА РЕДАКТОРА ==================== -->
+   <main class="editor-page">
+diff --git a/documentation.html b/documentation.html
+index f9c4e34..a34ce19 100644
+--- a/documentation.html
++++ b/documentation.html
+@@ -32,69 +32,19 @@
+ <body>
+ 
+   <!-- ==================== ШАПКА ==================== -->
+-  <header class="header-content">
+-    <div class="hed">
+-
+-      <a class="logo" href="index.html">
+-        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+-        <span class="logo-text"><span class="logo-neon">i</span>Posters</span>
+-      </a>
+-
+-      <!-- Кнопка «Войти» -->
+-      <button id="login-btn" style="display: none;" onclick="openAuthModal()">
+-        <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+-        Войти
+-      </button>
+-
+-      <!-- Чип профиля -->
+-      <div class="profile-chip" id="profile-btn" style="display: none;">
+-        <a href="#" class="profile-chip__btn" id="profile-trigger" aria-label="Меню профиля">
+-          <span class="profile-chip__avatar" aria-hidden="true">
+-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-            </svg>
+-          </span>
+-          <span id="username-display">Загрузка...</span>
+-        </a>
+-
+-        <!-- Выпадающее меню профиля -->
+-        <ul class="profile-menu" id="profile-menu" style="display: none;">
+-          <li>
+-            <a class="profile-menu__item" href="profile.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-              </svg>
+-              Профиль
+-            </a>
+-          </li>
+-          <li>
+-            <button class="profile-menu__item" type="button" onclick="if (window.openSwalSettings) openSwalSettings()">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+-              </svg>
+-              Настройки
+-            </button>
+-          </li>
+-          <li>
+-            <button class="profile-menu__item" type="button" onclick="logoutUser()">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+-              </svg>
+-              Выйти
+-            </button>
+-          </li>
+-          <li>
+-            <button class="profile-menu__item profile-menu__item--danger" type="button" onclick="deleteMyAccount()">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+-              </svg>
+-              Удалить аккаунт
+-            </button>
+-          </li>
+-        </ul>
+-      </div>
+-    </div>
+-  </header>
++<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
++     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
++     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
++     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
++     Он же добавляет мобильные панели и нижнее меню.
++     Настройки под конкретную страницу — data-атрибуты:
++       data-search-ph  — подсказка в поле поиска;
++       data-filters="off" — спрятать пилюли категорий (на страницах
++                            без ленты постов, чтобы кнопки не «мертвили»);
++       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
++<header class="header-content" data-filters="off"></header>
++<script src="/scripts/header.js"></script>
++
+ 
+   <!-- ==================== КОНТЕНТ ==================== -->
+   <div class="main-doc">
+@@ -144,32 +94,13 @@
+     <a class="footer-cta" href="/privacy.html">Политика конфиденциальности</a>
+   </footer>
+ 
+-  <!-- ==================== НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ ==================== -->
+-  <nav class="bottom-nav" aria-label="Мобильное меню">
+-    <a class="bottom-nav__item" href="index.html">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+-      </svg>
+-      <span>Главная</span>
+-    </a>
+-    <a class="bottom-nav__item active" href="documentation.html" aria-current="page">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
+-      </svg>
+-      <span>Документация</span>
+-    </a>
+-    <a class="bottom-nav__item" href="profile.html">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-      </svg>
+-      <span>Профиль</span>
+-    </a>
+-  </nav>
++
++
+ 
+   <!-- ==================== СКРИПТЫ ==================== -->
+   <script src="/scripts/sweetalert2.all.min.js"></script>
+   <!-- Supabase SDK убран: запросы к данным идут через бэкенд на Render -->
+-  <script src="/scripts/header.js"></script>
++
+   <script type="module" src="/scripts/documentashion.js"></script>
+   <script src="/scripts/main.js"></script>
+   <script type="module" src="/scripts/staty.js"></script>
+diff --git a/edit.html b/edit.html
+index 5766de3..8402703 100644
+--- a/edit.html
++++ b/edit.html
+@@ -39,38 +39,18 @@
+ <body>
+ 
+   <!-- ==================== ШАПКА (лёгкая, как у Пикабу в редакторе) ==================== -->
+-  <header class="header-content">
+-    <div class="hed">
+-
+-      <a class="logo" href="index.html">
+-        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+-        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
+-      </a>
+-
+-      <!-- Разделы сайта: главная / сообщества / настройки -->
+-      <nav class="head-links" style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
+-        <a class="filter-btn" href="index.html" title="Главная лента">Главная</a>
+-        <a class="filter-btn" href="communities.html" title="Сообщества">Сообщества</a>
+-      </nav>
+-
+-      <div style="flex: 1;"></div>
+-
+-      <!-- Чип автора поста -->
+-            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
+-            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: flex; padding: 8px;">
+-          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+-            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+-          </svg>
+-        </a>
+-            <div class="profile-chip" id="profile-btn" style="display: none;">
+-        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
+-          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
+-          <span id="editor-nick" class="chip-nick">Загрузка...</span>
+-        </a>
+-      </div>
+-            </div>
+-    </div>
+-  </header>
++<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
++     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
++     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
++     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
++     Он же добавляет мобильные панели и нижнее меню.
++     Настройки под конкретную страницу — data-атрибуты:
++       data-search-ph  — подсказка в поле поиска;
++       data-filters="off" — спрятать пилюли категорий (на страницах
++                            без ленты постов, чтобы кнопки не «мертвили»);
++       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
++<header class="header-content" data-filters="off"></header>
++<script src="/scripts/header.js"></script>
+ 
+   <!-- ==================== СТРАНИЦА РЕДАКТОРА ==================== -->
+   <main class="editor-page">
+diff --git a/index.html b/index.html
+index 3cd9766..49359ec 100644
+--- a/index.html
++++ b/index.html
+@@ -96,129 +96,24 @@ wss://mc.webvisor.org
+ <body>
+  
+   <!-- ==================== ШАПКА ==================== -->
+-  <header class="header-content">
+-    <div class="hed">
+-
+-      <a class="logo" href="index.html">
+-        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+-        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
+-      </a>
+-
+-      <!-- Десктопный поиск -->
+-      <div class="search-container">
+-        <div class="search-box" id="desktopSearchBox">
+-          <input type="search" id="desktopSearchInput" class="search-input-with-icon" placeholder="Поиск на iPosting..."
+-            oninput="runSearch(this)">
+-        </div>
+-      </div>
++<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
++     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
++     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
++     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
++     Он же добавляет мобильные панели и нижнее меню.
++     Настройки под конкретную страницу — data-атрибуты:
++       data-search-ph  — подсказка в поле поиска;
++       data-filters="off" — спрятать пилюли категорий (на страницах
++                            без ленты постов, чтобы кнопки не «мертвили»);
++       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
++<header class="header-content"></header>
++<script src="/scripts/header.js"></script>
+ 
+-      <!-- Фильтры: пилюли на десктопе, шторка на мобильных -->
+-      <div class="filter">
+-        <div class="tag-filters" id="tag">
+-          <span class="filters-label">ФИЛЬТР:</span>
+-          <button class="filter-btn active" data-cat="Все" onclick="filterByTag('Все')">Все</button>
+-          <button class="filter-btn" data-cat="Еда" onclick="filterByTag('Еда')">Еда</button>
+-          <button class="filter-btn" data-cat="Интернет" onclick="filterByTag('Интернет')">Интернет</button>
+-          <button class="filter-btn" data-cat="Искусство" onclick="filterByTag('Искусство')">Искусство</button>
+-          <button class="filter-btn" data-cat="Природа" onclick="filterByTag('Природа')">Природа</button>
+-          <button class="filter-btn" data-cat="Спорт" onclick="filterByTag('Спорт')">Спорт</button>
+-          <button class="filter-btn" data-cat="Технологии" onclick="filterByTag('Технологии')">Технологии</button>
+-          <button class="filter-btn" data-cat="Инфо" onclick="filterByTag('Инфо')">Инфо</button>
+-        </div>
+ 
+-      </div>
+ 
+-      <!-- Создать пост (JS покажет после проверки сессии) -->
+-      <button id="plus" onclick="openCreateModal()" style="display: none;" aria-label="Создать пост">
+-        <img src="/img/add_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+-      </button>
+-
+-      <!-- Кнопка «Войти» -->
+-      <button id="login-btn" style="display: none;" onclick="openAuthModal()">
+-        <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+-        Войти
+-      </button>
+-
+-      <!-- Чип профиля -->
+-      <div class="profile-chip" id="profile-btn" style="display: none;">
+-        <a href="#" class="profile-chip__btn" id="profile-trigger" aria-label="Меню профиля">
+-          <span class="profile-chip__avatar" aria-hidden="true">
+-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-            </svg>
+-          </span>
+-          <span id="username-display">Загрузка...</span>
+-        </a>
+-
+-        <!-- Выпадающее меню профиля -->
+-        <ul class="profile-menu" id="profile-menu" style="display: none;">
+-          <li>
+-            <a class="profile-menu__item" href="profile.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-              </svg>
+-              Профиль
+-            </a>
+-          </li>
+-          <li>
+-            <a class="profile-menu__item" href="communities.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+-              </svg>
+-              Сообщества
+-            </a>
+-          </li>
+-          <li>
+-            <a class="profile-menu__item" href="settings.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+-              </svg>
+-              Настройки
+-            </a>
+-          </li>
+-          <li>
+-            <button class="profile-menu__item" type="button" onclick="logoutUser()">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+-              </svg>
+-              Выйти
+-            </button>
+-          </li>
+-          <li>
+-            <button class="profile-menu__item profile-menu__item--danger" type="button" onclick="deleteMyAccount()">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+-              </svg>
+-              Удалить аккаунт
+-            </button>
+-          </li>
+-        </ul>
+-      </div>
+-    </div>
+ 
+-  </header>
+ 
+-  <!-- Мобильные панели: поиск и фильтры.
+-       Важно: они ВНЕ шапки — у шапки transform/backdrop-filter,
+-       и fixed-потомки позиционировались бы относительно шапки. -->
+-  <div class="search-dropdown" id="mobileSearchBox" style="display: none;">
+-    <input type="search" id="mobileSearchInput" class="search-input-mob" placeholder="Поиск на iPosting..."
+-      oninput="runSearch(this)">
+-  </div>
+ 
+-  <div class="filt-adap">
+-    <div class="filt">
+-      <span class="filters-label">Фильтр по категории</span>
+-      <button class="filter-btn active" data-cat="Все" onclick="filterByTag('Все')">Все</button>
+-      <button class="filter-btn" data-cat="Еда" onclick="filterByTag('Еда')">Еда</button>
+-      <button class="filter-btn" data-cat="Интернет" onclick="filterByTag('Интернет')">Интернет</button>
+-      <button class="filter-btn" data-cat="Искусство" onclick="filterByTag('Искусство')">Искусство</button>
+-      <button class="filter-btn" data-cat="Природа" onclick="filterByTag('Природа')">Природа</button>
+-      <button class="filter-btn" data-cat="Спорт" onclick="filterByTag('Спорт')">Спорт</button>
+-      <button class="filter-btn" data-cat="Технологии" onclick="filterByTag('Технологии')">Технологии</button>
+-      <button class="filter-btn" data-cat="Инфо" onclick="filterByTag('Инфо')">Инфо</button>
+-    </div>
+-  </div>
+ 
+   <!-- ==================== ОСНОВНОЙ КОНТЕНТ ==================== -->
+   <div class="main-grid">
+@@ -235,7 +130,7 @@ wss://mc.webvisor.org
+         </div>
+       </div>
+ 
+-      <div class="glass-card" style="padding: 0;">
++      <div class="glass-card" id="weather-card" style="padding: 0;">
+         <!-- Weather widget by https://www.meteoservice.ru -->
+         <a id="ms-informer-link-ad7848da9e54e5994d59cd89336dc2cc" class="ms-informer-link"
+           href="https://www.meteoservice.ru/weather/overview/dubna">Погода в Дубне</a>
+@@ -249,9 +144,17 @@ wss://mc.webvisor.org
+         <button onclick="showNextFact()" class="next-fact-btn">Ещё факт</button>
+       </div>
+ 
+-      <div class="glass-card">
+-        <div id="vacation-timer">Загрузка каникул...</div>
+-        <img src="/img/img_stylez/каникулы.png" style="width: 50%; margin-top: 10px;" alt="Каникулы">
++      <!-- Календарь-листок «Праздник сегодня»: переехал
++           из правой колонки на место карточки «до каникул». -->
++      <div class="glass-card holiday-widget">
++        <div class="calendar-leaf">
++          <div class="leaf-top" id="leaf-month">ФЕВРАЛЬ</div>
++          <div class="leaf-body" id="leaf-day">19</div>
++        </div>
++        <div class="holiday-info">
++          <span class="holiday-label">СЕГОДНЯ:</span>
++          <div id="holiday-text" class="holiday-main"></div>
++        </div>
+       </div>
+     </aside>
+ 
+@@ -349,17 +252,7 @@ wss://mc.webvisor.org
+         </div>
+       </div>
+ 
+-      <div class="glass-card holiday-widget">
+-        <div class="calendar-leaf">
+-          <div class="leaf-top" id="leaf-month">ФЕВРАЛЬ</div>
+-          <div class="leaf-body" id="leaf-day">19</div>
+-        </div>
+-        <div class="holiday-info">
+-          <span class="holiday-label">СЕГОДНЯ:</span>
+-          <div id="holiday-text" class="holiday-main"></div>
+-        </div>
+-      </div>
+-    </aside>
++    </aside>
+   </div>
+ 
+   <!-- ==================== МОДАЛКА ВХОДА / РЕГИСТРАЦИИ ==================== -->
+@@ -408,42 +301,8 @@ wss://mc.webvisor.org
+     </button>
+   </div>
+ 
+-  <!-- ==================== НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ ==================== -->
+-  <nav class="bottom-nav" aria-label="Мобильное меню">
+-    <a class="bottom-nav__item active" href="index.html" aria-current="page">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+-      </svg>
+-      <span>Главная</span>
+-    </a>
+-    <button class="bottom-nav__item" type="button" data-action="toggle-search" aria-label="Поиск">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+-      </svg>
+-      <span>Поиск</span>
+-    </button>
+-    <button class="bottom-nav__item" type="button" data-action="toggle-filters" aria-label="Фильтры">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
+-      </svg>
+-      <span>Фильтры</span>
+-    </button>
+-    <button class="bottom-nav__item bottom-nav__item--create" type="button" aria-label="Создать пост"
+-      onclick="if (window.openCreateModal) openCreateModal()">
+-      <span class="bottom-nav__icon-wrap">
+-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+-        </svg>
+-      </span>
+-      <span>Создать</span>
+-    </button>
+-    <a class="bottom-nav__item" href="profile.html">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-      </svg>
+-      <span>Профиль</span>
+-    </a>
+-  </nav>
++
++
+ 
+   <!-- ==================== СКРИПТЫ ==================== -->
+   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
+@@ -465,7 +324,7 @@ wss://mc.webvisor.org
+   <!-- sidebar-communities: топ-5 сообществ в левой колонке -->
+   <script type="module" src="/scripts/sidebar-communities.js"></script>
+   <script type="module" src="/scripts/start-api.js"></script>
+-  <script src="/scripts/header.js"></script>
++
+   <script src="/scripts/statistick.js"></script>
+   <script src="/scripts/fact.js"></script>
+   <script src="/scripts/main.js"></script>
+diff --git a/privacy.html b/privacy.html
+index d2a8844..4d00c2e 100644
+--- a/privacy.html
++++ b/privacy.html
+@@ -43,69 +43,19 @@
+ 
+ 
+ <!-- ==================== ШАПКА ==================== -->
+-    <header class="header-content">
+-      <div class="hed">
+-
+-        <a class="logo" href="index.html">
+-          <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+-          <span class="logo-text"><span class="logo-neon">i</span>Posters</span>
+-        </a>
+-
+-        <!-- Кнопка «Войти» -->
+-        <button id="login-btn" style="display: none;" onclick="openAuthModal()">
+-          <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+-          Войти
+-        </button>
+-
+-        <!-- Чип профиля -->
+-        <div class="profile-chip" id="profile-btn" style="display: none;">
+-          <a href="#" class="profile-chip__btn" id="profile-trigger" aria-label="Меню профиля">
+-            <span class="profile-chip__avatar" aria-hidden="true">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-              </svg>
+-            </span>
+-            <span id="username-display">Загрузка...</span>
+-          </a>
+-
+-          <!-- Выпадающее меню профиля -->
+-          <ul class="profile-menu" id="profile-menu" style="display: none;">
+-            <li>
+-              <a class="profile-menu__item" href="profile.html">
+-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                  <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-                </svg>
+-                Профиль
+-              </a>
+-            </li>
+-            <li>
+-              <button class="profile-menu__item" type="button" onclick="if (window.openSwalSettings) openSwalSettings()">
+-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                  <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+-                </svg>
+-                Настройки
+-              </button>
+-            </li>
+-            <li>
+-              <button class="profile-menu__item" type="button" onclick="logoutUser()">
+-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                  <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+-                </svg>
+-                Выйти
+-              </button>
+-            </li>
+-            <li>
+-              <button class="profile-menu__item profile-menu__item--danger" type="button" onclick="deleteMyAccount()">
+-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                  <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+-                </svg>
+-                Удалить аккаунт
+-              </button>
+-            </li>
+-          </ul>
+-        </div>
+-      </div>
+-    </header>
++<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
++     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
++     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
++     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
++     Он же добавляет мобильные панели и нижнее меню.
++     Настройки под конкретную страницу — data-атрибуты:
++       data-search-ph  — подсказка в поле поиска;
++       data-filters="off" — спрятать пилюли категорий (на страницах
++                            без ленты постов, чтобы кнопки не «мертвили»);
++       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
++<header class="header-content" data-filters="off"></header>
++<script src="/scripts/header.js"></script>
++
+         <div class="privacy admin-zone">
+ 
+ 
+@@ -465,32 +415,13 @@
+         <img src="/img/img_stylez/keyboard_double_arrow_up_24dp_1F1F1F_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+     </button>
+ 
+-    <!-- ==================== НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ ==================== -->
+-    <nav class="bottom-nav" aria-label="Мобильное меню">
+-      <a class="bottom-nav__item" href="index.html">
+-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-          <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+-        </svg>
+-        <span>Главная</span>
+-      </a>
+-      <a class="bottom-nav__item active" href="documentation.html" aria-current="page">
+-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-          <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
+-        </svg>
+-        <span>Документация</span>
+-      </a>
+-      <a class="bottom-nav__item" href="profile.html">
+-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-        </svg>
+-        <span>Профиль</span>
+-      </a>
+-    </nav>
++
++
+ 
+     <!-- ==================== СКРИПТЫ ==================== -->
+     <script src="/scripts/sweetalert2.all.min.js"></script>
+     <!-- Supabase SDK убран: запросы к данным идут через бэкенд на Render -->
+-    <script src="/scripts/header.js"></script>
++
+     <script src="/scripts/main.js"></script>
+     <script type="module" src="/scripts/staty.js"></script>
+     <script src="/scripts/statistick.js"></script>
+diff --git a/profile.html b/profile.html
+index fead2f2..7d889cd 100644
+--- a/profile.html
++++ b/profile.html
+@@ -40,123 +40,24 @@
+ <body>
+ 
+   <!-- ==================== ШАПКА ==================== -->
+-  <header class="header-content">
+-    <div class="hed">
++<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
++     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
++     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
++     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
++     Он же добавляет мобильные панели и нижнее меню.
++     Настройки под конкретную страницу — data-атрибуты:
++       data-search-ph  — подсказка в поле поиска;
++       data-filters="off" — спрятать пилюли категорий (на страницах
++                            без ленты постов, чтобы кнопки не «мертвили»);
++       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
++<header class="header-content" data-search-ph="Поиск по моим постам..." data-plus-visible></header>
++<script src="/scripts/header.js"></script>
+ 
+-      <a class="logo" href="index.html">
+-        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+-        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
+-      </a>
+ 
+-      <!-- Десктопный поиск -->
+-      <div class="search-container">
+-        <div class="search-box" id="desktopSearchBox">
+-          <input type="search" id="desktopSearchInput" class="search-input-with-icon" placeholder="Поиск по моим постам..."
+-            oninput="runSearch(this)">
+-        </div>
+-      </div>
+-
+-      <!-- Фильтры: пилюли на десктопе, шторка на мобильных -->
+-      <div class="filter">
+-        <div class="tag-filters" id="tag">
+-          <span class="filters-label">ФИЛЬТР:</span>
+-          <button class="filter-btn active" data-cat="Все" onclick="filterByTag('Все')">Все</button>
+-          <button class="filter-btn" data-cat="Еда" onclick="filterByTag('Еда')">Еда</button>
+-          <button class="filter-btn" data-cat="Интернет" onclick="filterByTag('Интернет')">Интернет</button>
+-          <button class="filter-btn" data-cat="Искусство" onclick="filterByTag('Искусство')">Искусство</button>
+-          <button class="filter-btn" data-cat="Природа" onclick="filterByTag('Природа')">Природа</button>
+-          <button class="filter-btn" data-cat="Спорт" onclick="filterByTag('Спорт')">Спорт</button>
+-          <button class="filter-btn" data-cat="Технологии" onclick="filterByTag('Технологии')">Технологии</button>
+-          <button class="filter-btn" data-cat="Инфо" onclick="filterByTag('Инфо')">Инфо</button>
+-        </div>
+ 
+-      </div>
+ 
+-      <!-- Создать пост -->
+-      <button id="plus" onclick="openCreateModal()" style="display: flex;" aria-label="Создать пост">
+-        <img src="/img/add_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+-      </button>
+ 
+-      <!-- Чип профиля -->
+-      <div class="profile-chip" id="profile-btn" style="display: none;">
+-        <a href="#" class="profile-chip__btn" id="profile-trigger" aria-label="Меню профиля">
+-          <span class="profile-chip__avatar" aria-hidden="true">
+-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-            </svg>
+-          </span>
+-          <span id="username-display">Загрузка...</span>
+-        </a>
+ 
+-        <!-- Выпадающее меню профиля -->
+-        <ul class="profile-menu" id="profile-menu" style="display: none;">
+-          <li>
+-            <a class="profile-menu__item" href="profile.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-              </svg>
+-              Профиль
+-            </a>
+-          </li>
+-          <li>
+-            <a class="profile-menu__item" href="communities.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+-              </svg>
+-              Сообщества
+-            </a>
+-          </li>
+-          <li>
+-            <a class="profile-menu__item" href="settings.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+-              </svg>
+-              Настройки
+-            </a>
+-          </li>
+-          <li>
+-            <button class="profile-menu__item" type="button" onclick="logoutUser()">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+-              </svg>
+-              Выйти
+-            </button>
+-          </li>
+-          <li>
+-            <button class="profile-menu__item profile-menu__item--danger" type="button" onclick="deleteMyAccount()">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+-              </svg>
+-              Удалить аккаунт
+-            </button>
+-          </li>
+-        </ul>
+-      </div>
+-    </div>
+-
+-  </header>
+-
+-  <!-- Мобильные панели: поиск и фильтры.
+-       Важно: они ВНЕ шапки — у шапки transform/backdrop-filter,
+-       и fixed-потомки позиционировались бы относительно шапки. -->
+-  <div class="search-dropdown" id="mobileSearchBox" style="display: none;">
+-    <input type="search" id="mobileSearchInput" class="search-input-mob" placeholder="Поиск по моим постам..."
+-      oninput="runSearch(this)">
+-  </div>
+-
+-  <div class="filt-adap">
+-    <div class="filt">
+-      <span class="filters-label">Фильтр по категории</span>
+-      <button class="filter-btn active" data-cat="Все" onclick="filterByTag('Все')">Все</button>
+-      <button class="filter-btn" data-cat="Еда" onclick="filterByTag('Еда')">Еда</button>
+-      <button class="filter-btn" data-cat="Интернет" onclick="filterByTag('Интернет')">Интернет</button>
+-      <button class="filter-btn" data-cat="Искусство" onclick="filterByTag('Искусство')">Искусство</button>
+-      <button class="filter-btn" data-cat="Природа" onclick="filterByTag('Природа')">Природа</button>
+-      <button class="filter-btn" data-cat="Спорт" onclick="filterByTag('Спорт')">Спорт</button>
+-      <button class="filter-btn" data-cat="Технологии" onclick="filterByTag('Технологии')">Технологии</button>
+-      <button class="filter-btn" data-cat="Инфо" onclick="filterByTag('Инфо')">Инфо</button>
+-    </div>
+-  </div>
+ 
+   <!-- ==================== ЛИЧНЫЙ КАБИНЕТ ==================== -->
+   <main class="prof" id="prof">
+@@ -267,48 +168,14 @@
+ 
+   </main>
+ 
+-  <!-- ==================== НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ ==================== -->
+-  <nav class="bottom-nav" aria-label="Мобильное меню">
+-    <a class="bottom-nav__item" href="index.html">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+-      </svg>
+-      <span>Главная</span>
+-    </a>
+-    <button class="bottom-nav__item" type="button" data-action="toggle-search" aria-label="Поиск">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+-      </svg>
+-      <span>Поиск</span>
+-    </button>
+-    <button class="bottom-nav__item" type="button" data-action="toggle-filters" aria-label="Фильтры">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
+-      </svg>
+-      <span>Фильтры</span>
+-    </button>
+-    <button class="bottom-nav__item bottom-nav__item--create" type="button" aria-label="Создать пост"
+-      onclick="if (window.openCreateModal) openCreateModal()">
+-      <span class="bottom-nav__icon-wrap">
+-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+-        </svg>
+-      </span>
+-      <span>Создать</span>
+-    </button>
+-    <a class="bottom-nav__item active" href="profile.html" aria-current="page">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-      </svg>
+-      <span>Профиль</span>
+-    </a>
+-  </nav>
++
++
+ 
+   <!-- ==================== СКРИПТЫ ==================== -->
+   <script src="/scripts/sweetalert2.all.min.js"></script>
+   <!-- Supabase SDK убран: запросы к данным идут через бэкенд на Render -->
+   <script type="module" src="scripts/render.js"></script>
+-  <script src="/scripts/header.js"></script>
++
+   <script src="/scripts/main.js"></script>
+   <!-- social.js — закладки/подписки: грузим до start-api.js, чтобы
+        renderFilteredPosts уже мог вызвать window.hydrateBookmarkButtons -->
+diff --git a/scripts/api.js b/scripts/api.js
+index 40f7d7b..538bfb2 100644
+--- a/scripts/api.js
++++ b/scripts/api.js
+@@ -370,6 +370,14 @@ const auth = {
+ // `supabase.auth.getSession()`, продолжает работать без правок.
+ export const supabase = { auth };
+ 
++// 🧩 Единая шапка (scripts/header.js — обычный скрипт, не модуль) проверяет
++// сессию на КАЖДОЙ странице. Модули исполняются позже обычных скриптов,
++// поэтому выкладываем клиента и в window: header.js дождётся его
++// коротким опросом и сам переключит «Войти» ↔ чип профиля.
++if (typeof window !== 'undefined') {
++    window.supabase = supabase;
++}
++
+ // ---------------------------------------------------------------------------
+ // УНИВЕРСАЛЬНЫЙ FETCH-ХЕЛПЕР
+ // ---------------------------------------------------------------------------
+diff --git a/scripts/community-page.js b/scripts/community-page.js
+index 484159e..8fab367 100644
+--- a/scripts/community-page.js
++++ b/scripts/community-page.js
+@@ -42,7 +42,12 @@ function renderHero(info) {
+     const letter = escapeHtml((info.name || '?').trim().charAt(0).toUpperCase() || '?');
+     document.title = `${info.name || 'Сообщество'} | iPosting`;
+ 
++    // 👷 ФИКС ВНЕШНЕГО ВИДА: раньше содержимое рисовалось напрямую в
++    // #community-hero, а класс .community-hero (карточка с фоном, рамкой
++    // и градиентами из pikabu.css) существовал только в CSS — шапка
++    // сообщества жила без оформления. Теперь контент обёрнут в карточку.
+     hero.innerHTML = `
++      <div class="community-hero">
+         <div class="community-hero__avatar">${letter}</div>
+         <div class="community-hero__main">
+             <h1 class="community-hero__name">${escapeHtml(info.name || info.slug)}</h1>
+@@ -68,6 +73,7 @@ function renderHero(info) {
+                 Написать пост
+             </a>
+         </div>
++      </div>
+     `;
+ 
+     const joinBtn = document.getElementById('hero-join-btn');
+diff --git a/scripts/header.js b/scripts/header.js
+index 05f3b05..8770433 100644
+--- a/scripts/header.js
++++ b/scripts/header.js
+@@ -1,50 +1,536 @@
+-// ============================================================
+-// iPosting — логика шапки:
+-// скрытие при скролле вниз + выпадающее меню профиля.
+-// ============================================================
+-
+-document.addEventListener('DOMContentLoaded', () => {
+-    const header = document.querySelector('.header-content');
+-    let lastScrollTop = 0;
+-
+-    // Порог срабатывания (через сколько пикселей скролла прятать шапку)
+-    const scrollThreshold = 50;
+-
+-    if (!header) return;
+-
+-    window.addEventListener('scroll', () => {
+-        // Текущее расстояние от верха страницы
+-        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+-
+-        // Логика направления
+-        if (scrollTop > lastScrollTop && scrollTop > scrollThreshold) {
+-            // Скролл вниз — добавляем класс скрытия
+-            header.classList.add('header--hidden');
+-        } else {
+-            // Скролл вверх — убираем класс скрытия
+-            header.classList.remove('header--hidden');
+-        }
+-
+-        // Запоминаем позицию для следующего шага
+-        lastScrollTop = scrollTop <= 0 ? 0 : scrollTop;
+-    }, { passive: true }); // passive: true повышает плавность скролла
+-});
+-
+-// Переключение выпадающего меню профиля (#profile-trigger / #profile-menu)
+-document.addEventListener('click', (e) => {
+-    const trigger = document.getElementById('profile-trigger');
+-    const menu = document.getElementById('profile-menu');
+-
+-    if (!trigger || !menu) return;
+-
+-    // 1. Если нажали на ник — переключаем меню
+-    if (e.target === trigger || trigger.contains(e.target)) {
+-        e.preventDefault();
+-        const isHidden = menu.style.display === 'none' || menu.style.display === '';
+-        menu.style.display = isHidden ? 'block' : 'none';
+-    }
+-    // 2. Если нажали в любое другое место — закрываем меню
+-    else if (!menu.contains(e.target)) {
+-        menu.style.display = 'none';
+-    }
+-});
++// ============================================================================
++// 🧩 ЕДИНЫЙ ХЕДЕР И НИЖНЕЕ МЕНЮ ВСЕХ СТРАНИЦ
++//
++// Один и тот же шаблон шапки и мобильного меню живёт здесь, а не в HTML
++// каждой страницы: поменял одну строчку — обновилось на всём сайте.
++//
++// КАК ПОДКЛЮЧИТЬ (уже подключено на всех страницах):
++//   <header class="header-content" data-search-ph="..." ...></header>
++//   <script src="/scripts/header.js"></script>
++//
++// НАСТРОЙКИ ПОД КОНКРЕТНУЮ СТРАНИЦУ — data-атрибуты на <header>:
++//   data-search-ph="Поиск по сообществу..."  — подсказка в поле поиска;
++//   data-filters="off"                      — спрятать пилюли категорий
++//                                            (на страницах без ленты);
++//   data-plus-visible                       — показать «Создать» сразу
++//                                            (до проверки сессии).
++//
++// ЧТО СТРОИТ ЭТОТ ФАЙЛ:
++//   • шапку: логотип, кнопка-лупа, выезжающее поле поиска, пилюли категорий,
++//     кнопку «Создать», «Войти» и чип профиля с выпадающим меню
++//     (меню открывается на ЛЮБОЙ странице — раньше на части страниц
++//     клик по имени просто вёл в профиль);
++//   • мобильные панели: выпадающий поиск и шторку фильтров
++//     (нужны нижнему меню, раньше были только на главных страницах);
++//   • модалку входа/регистрации, если на странице её нет;
++//   • нижнее мобильное меню (Главная · Поиск · Фильтры · Создать · Профиль)
++//     на ВСЕХ страницах, активный пункт определяется по адресу страницы.
++// ============================================================================
++
++(function () {
++    'use strict';
++
++    // --------------------------------------------------------------------------
++    // 0. НАСТРОЙКА СТРАНИЦЫ ИЗ data-атрибутов
++    // --------------------------------------------------------------------------
++    var headerEl = document.querySelector('header.header-content');
++    if (!headerEl || headerEl.getAttribute('data-header') === 'none') return;
++
++    var cfg = {
++        searchPh: headerEl.getAttribute('data-search-ph') || 'Поиск на iPosting...',
++        filters: headerEl.getAttribute('data-filters') !== 'off',
++        plusVisible: headerEl.hasAttribute('data-plus-visible')
++    };
++
++    // Категории ленты: один список для пилюль в шапке и мобильной шторки
++    var CATS = ['Все', 'Еда', 'Интернет', 'Искусство', 'Природа', 'Спорт', 'Технологии', 'Инфо'];
++
++    function catPillsHtml() {
++        return CATS.map(function (cat, i) {
++            return '<button type="button" class="filter-btn' + (i === 0 ? ' active' : '') +
++                '" data-cat="' + cat + '" onclick="filterByTag(\'' + cat + '\')">' + cat + '</button>';
++        }).join('');
++    }
++
++    // --------------------------------------------------------------------------
++    // 1. РАЗМЕТКА ШАПКИ
++    // --------------------------------------------------------------------------
++    headerEl.innerHTML = `
++      <div class="hed">
++
++        <a class="logo" href="index.html">
++          <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
++          <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
++        </a>
++
++        <!-- Кнопка-лупа: поле поиска разъезжается поверх шапки -->
++        <button type="button" class="icon-btn search-lupa" id="search-lupa" aria-label="Поиск" title="Поиск">
++          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++            <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
++          </svg>
++        </button>
++
++        <!-- Выезжающее поле поиска: пока спрятано, открывает лупа -->
++        <div class="search-container" id="desktopSearchBox">
++          <div class="header-search" id="header-search">
++            <input type="search" id="desktopSearchInput" class="search-input-with-icon"
++              placeholder="${cfg.searchPh}" oninput="runSearch(this)">
++            <button type="button" class="header-search__close" id="search-close" aria-label="Закрыть поиск">
++              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
++            </button>
++          </div>
++        </div>
++
++        <!-- Фильтры: пилюли на десктопе (на мобильных — шторка) -->
++        ${cfg.filters ? `
++        <div class="filter">
++          <div class="tag-filters" id="tag">
++            <span class="filters-label">ФИЛЬТР:</span>
++            ${catPillsHtml()}
++          </div>
++        </div>` : ''}
++
++        <div class="hed__spacer"></div>
++
++        <!-- Создать пост (JS покажет после проверки сессии) -->
++        <button id="plus" onclick="openCreateModal()" ${cfg.plusVisible ? 'style="display: flex;"' : 'style="display: none;"'} aria-label="Создать пост">
++          <img src="/img/add_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
++        </button>
++
++        <!-- Кнопка «Войти» -->
++        <button id="login-btn" style="display: none;" onclick="openAuthModal()">
++          <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
++          Войти
++        </button>
++
++        <!-- Чип профиля с выпадающим меню (на всех страницах) -->
++        <div class="profile-chip" id="profile-btn" style="display: none;">
++          <a href="#" class="profile-chip__btn" id="profile-trigger" aria-label="Меню профиля">
++            <span class="profile-chip__avatar" aria-hidden="true">
++              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
++              </svg>
++            </span>
++            <span id="username-display">Загрузка...</span>
++          </a>
++
++          <ul class="profile-menu" id="profile-menu" style="display: none;">
++            <li>
++              <a class="profile-menu__item" href="profile.html">
++                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++                  <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
++                </svg>
++                Профиль
++              </a>
++            </li>
++            <li>
++              <a class="profile-menu__item" href="communities.html">
++                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++                  <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
++                </svg>
++                Сообщества
++              </a>
++            </li>
++            <li>
++              <a class="profile-menu__item" href="settings.html">
++                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++                  <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
++                </svg>
++                Настройки
++              </a>
++            </li>
++            <li>
++              <button class="profile-menu__item" type="button" onclick="headerLogout()">
++                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++                  <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
++                </svg>
++                Выйти
++              </button>
++            </li>
++            <li id="profile-menu-delete">
++              <button class="profile-menu__item profile-menu__item--danger" type="button" onclick="headerDeleteAccount()">
++                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
++                  <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
++                </svg>
++                Удалить аккаунт
++              </button>
++            </li>
++          </ul>
++        </div>
++      </div>`;
++
++    // --------------------------------------------------------------------------
++    // 2. МОБИЛЬНЫЕ ПАНЕЛИ ПОИСКА И ФИЛЬТРОВ
++    //    (вне шапки: у шапки transform/backdrop-filter, и fixed-потомки
++    //    позиционировались бы относительно неё)
++    // --------------------------------------------------------------------------
++    if (!document.getElementById('mobileSearchBox')) {
++        var msBox = document.createElement('div');
++        msBox.className = 'search-dropdown';
++        msBox.id = 'mobileSearchBox';
++        msBox.style.display = 'none';
++        msBox.innerHTML = '<input type="search" id="mobileSearchInput" class="search-input-mob"' +
++            ' placeholder="' + cfg.searchPh + '" oninput="runSearch(this)">';
++        headerEl.parentNode.insertBefore(msBox, headerEl.nextSibling);
++    }
++
++    if (cfg.filters && !document.querySelector('.filt-adap')) {
++        var filtWrap = document.createElement('div');
++        filtWrap.className = 'filt-adap';
++        filtWrap.innerHTML = '<div class="filt">' +
++            '<span class="filters-label">Фильтр по категории</span>' +
++            catPillsHtml() +
++            '</div>';
++        headerEl.parentNode.insertBefore(filtWrap, msBox || headerEl.nextSibling);
++    }
++
++    // --------------------------------------------------------------------------
++    // 3. МОДАЛКА ВХОДА — если на странице её нет (create/edit/settings)
++    // --------------------------------------------------------------------------
++    if (!document.getElementById('auth-modal')) {
++        var modal = document.createElement('div');
++        modal.id = 'auth-modal';
++        modal.className = 'modal-overlay';
++        modal.style.display = 'none';
++        modal.innerHTML = `
++          <div class="modal-content">
++            <button class="modal-close" onclick="closeAuthModal()" aria-label="Закрыть">✕</button>
++            <h2 id="modal-title">Вход в аккаунт</h2>
++            <p class="auth-subtitle">Посты, комментарии и закладки — для авторизованных</p>
++            <input type="text" id="user" placeholder="Ваш никнейм" autocomplete="username">
++            <input type="email" id="email" placeholder="Ваш Email" autocomplete="email" style="display: none;">
++            <input type="password" id="pass" placeholder="Пароль" autocomplete="current-password">
++            <div id="auth-error-msg"></div>
++            <button id="modal-btn" onclick="handleModalAction()">Войти</button>
++            <p class="modal-switch">
++              <span id="modal-switch-text">Еще нет аккаунта?</span>
++              <span id="modal-switch-link" onclick="toggleModalMode()">Создать аккаунт</span>
++            </p>
++          </div>`;
++        document.body.appendChild(modal);
++    }
++
++    // --------------------------------------------------------------------------
++    // 4. НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ — на всех страницах, активный пункт по адресу
++    // --------------------------------------------------------------------------
++    if (!document.querySelector('.bottom-nav')) {
++        var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
++
++        var items = [
++            { href: 'index.html', key: ['index.html', ''], label: 'Главная', icon: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z' },
++            { action: 'toggle-search', label: 'Поиск', icon: 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z' },
++            { action: 'toggle-filters', label: 'Фильтры', icon: 'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z' },
++            { create: true, label: 'Создать', icon: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z' },
++            { href: 'profile.html', key: ['profile.html', 'user.html', 'settings.html', 'edit.html'], label: 'Профиль', icon: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z' }
++        ];
++
++        var navHtml = items.map(function (it) {
++            var isActive = it.key
++                ? it.key.some(function (k) { return page === k; })
++                : false;
++
++            if (it.create) {
++                return `<button class="bottom-nav__item bottom-nav__item--create" type="button" aria-label="Создать пост"
++                  onclick="if (window.openCreateModal) openCreateModal()">
++                  <span class="bottom-nav__icon-wrap">
++                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${it.icon}"/></svg>
++                  </span>
++                  <span>${it.label}</span>
++                </button>`;
++            }
++            if (it.action) {
++                return `<button class="bottom-nav__item" type="button" data-action="${it.action}" aria-label="${it.label}">
++                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${it.icon}"/></svg>
++                  <span>${it.label}</span>
++                </button>`;
++            }
++            return `<a class="bottom-nav__item${isActive ? ' active' : ''}" href="${it.href}"${isActive ? ' aria-current="page"' : ''}>
++              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${it.icon}"/></svg>
++              <span>${it.label}</span>
++            </a>`;
++        }).join('');
++
++        var nav = document.createElement('nav');
++        nav.className = 'bottom-nav';
++        nav.setAttribute('aria-label', 'Мобильное меню');
++        nav.innerHTML = navHtml;
++        document.body.appendChild(nav);
++    }
++
++    // --------------------------------------------------------------------------
++    // 5. ГЛОБАЛЬНЫЕ ФУНКЦИИ: мягкие заглушки до загрузки модулей
++    // --------------------------------------------------------------------------
++    window.runSearch = window.runSearch || function () { };
++    window.filterByTag = window.filterByTag || function () { };
++    window.openCreateModal = window.openCreateModal || function () {
++        // На страницах без редактора кнопка «Создать» ведёт на create.html
++        window.location.href = 'create.html';
++    };
++    window.openAuthModal = window.openAuthModal || function () {
++        var m = document.getElementById('auth-modal');
++        if (m) m.style.display = 'flex';
++    };
++    window.closeAuthModal = window.closeAuthModal || function () {
++        var m = document.getElementById('auth-modal');
++        if (m) m.style.display = 'none';
++    };
++    window.toggleModalMode = window.toggleModalMode || function () {
++        // Полноценный вход/регистрация живут на страницах с signin.js;
++        // остальное мягко отправляем на главную
++        window.location.href = 'index.html';
++    };
++    window.handleModalAction = window.handleModalAction || window.toggleModalMode;
++
++    // Выход: приоритет — полноценный logoutUser из render.js
++    window.headerLogout = async function () {
++        if (typeof window.logoutUser === 'function') return window.logoutUser();
++        try {
++            if (window.supabase) await window.supabase.auth.signOut();
++        } catch (e) { /* приватный режим и прочее */ }
++        window.location.replace('index.html');
++    };
++
++    // Удаление аккаунта: там, где нет render.js, пункт меню прячем
++    window.headerDeleteAccount = function () {
++        if (typeof window.deleteMyAccount === 'function') return window.deleteMyAccount();
++        window.location.href = 'profile.html';
++    };
++
++    // --------------------------------------------------------------------------
++    // 6. ПОВЕДЕНИЕ: лупа, выезжающий поиск, скрытие категорий
++    // --------------------------------------------------------------------------
++    var lupa = document.getElementById('search-lupa');
++    var searchWrap = document.getElementById('header-search');
++    var searchInput = document.getElementById('desktopSearchInput');
++    var searchClose = document.getElementById('search-close');
++    var pillRow = headerEl.querySelector('.filter');
++
++    function openSearch() {
++        headerEl.classList.add('search-open');
++        if (pillRow) pillRow.classList.add('filter--hidden');
++        // Плавно раскрываем поле: сначала делаем его видимым…
++        requestAnimationFrame(function () {
++            if (searchWrap) searchWrap.classList.add('header-search--open');
++            if (searchInput) {
++                searchInput.classList.add('search-input--open');
++                try { searchInput.focus({ preventScroll: true }); } catch (e) { searchInput.focus(); }
++            }
++        });
++        // …и страхуем фокус: клик по кнопке-лупе сам «забирает» фокус
++        // на себя — через мгновение возвращаем его полю
++        setTimeout(function () {
++            if (!headerEl.classList.contains('search-open') || !searchInput) return;
++            if (document.activeElement !== searchInput) {
++                try { searchInput.focus({ preventScroll: true }); } catch (e) { searchInput.focus(); }
++            }
++        }, 160);
++    }
++
++    function closeSearch() {
++        if (searchWrap) searchWrap.classList.remove('header-search--open');
++        if (searchInput) searchInput.classList.remove('search-input--open');
++        headerEl.classList.remove('search-open');
++        // Пилюли возвращаем, когда поле уже почти сложилось
++        setTimeout(function () {
++            if (!headerEl.classList.contains('search-open') && pillRow) {
++                pillRow.classList.remove('filter--hidden');
++            }
++            // Пустая строка возвращает полную ленту активной категории
++            if (searchInput && searchInput.value === '' && typeof window.runSearch === 'function') {
++                // runSearch сам разберётся: пустой запрос = сброс ленты
++            }
++        }, 240);
++        if (searchInput && searchInput.value !== '' && typeof window.runSearch === 'function') {
++            // Сбрасываем ленту при закрытии с непустой строкой
++            searchInput.value = '';
++            window.runSearch(searchInput);
++        }
++    }
++
++    if (lupa) lupa.addEventListener('click', function () {
++        if (headerEl.classList.contains('search-open')) {
++            closeSearch();
++        } else {
++            openSearch();
++        }
++    });
++
++    if (searchClose) searchClose.addEventListener('click', closeSearch);
++
++    // Esc закрывает поиск
++    document.addEventListener('keydown', function (e) {
++        if (e.key !== 'Escape') return;
++        if (headerEl.classList.contains('search-open')) closeSearch();
++    });
++
++    // Клик мимо поля закрывает поиск
++    document.addEventListener('click', function (e) {
++        if (!headerEl.classList.contains('search-open')) return;
++        if (e.target.closest && e.target.closest('#header-search, #search-lupa')) return;
++        closeSearch();
++    });
++
++    // --------------------------------------------------------------------------
++    // 7. ПОВЕДЕНИЕ: скрытие шапки при скролле + выпадающее меню профиля
++    // --------------------------------------------------------------------------
++    var lastScrollTop = 0;
++    var scrollThreshold = 50;
++
++    window.addEventListener('scroll', function () {
++        var scrollTop = window.pageYOffset || document.documentElement.scrollTop;
++        if (scrollTop > lastScrollTop && scrollTop > scrollThreshold) {
++            headerEl.classList.add('header--hidden');
++        } else {
++            headerEl.classList.remove('header--hidden');
++        }
++        lastScrollTop = scrollTop <= 0 ? 0 : scrollTop;
++    }, { passive: true });
++
++    document.addEventListener('click', function (e) {
++        var trigger = document.getElementById('profile-trigger');
++        var menu = document.getElementById('profile-menu');
++        if (!trigger || !menu) return;
++
++        if (e.target === trigger || trigger.contains(e.target)) {
++            e.preventDefault();
++            var isHidden = menu.style.display === 'none' || menu.style.display === '';
++            menu.style.display = isHidden ? 'block' : 'none';
++        } else if (!menu.contains(e.target)) {
++            menu.style.display = 'none';
++        }
++    });
++
++    // --------------------------------------------------------------------------
++    // 8. ПОВЕДЕНИЕ: мобильные панели (Поиск/Фильтры из нижнего меню)
++    // --------------------------------------------------------------------------
++    window.toggleMobileSearch = function () {
++        var box = document.getElementById('mobileSearchBox');
++        if (!box) return;
++        var isHidden = box.style.display === 'none' || box.style.display === '';
++        box.style.display = isHidden ? 'block' : 'none';
++        if (isHidden) {
++            var inp = box.querySelector('input');
++            if (inp) inp.focus();
++        }
++    };
++
++    window.openFilt = function () {
++        var sheet = document.querySelector('.filt');
++        if (sheet) sheet.classList.toggle('active');
++    };
++
++    document.addEventListener('click', function (e) {
++        var searchBtn = e.target.closest && e.target.closest('[data-action="toggle-search"]');
++        if (searchBtn) {
++            e.preventDefault();
++            var box = document.getElementById('mobileSearchBox');
++            var sheet = document.querySelector('.filt');
++            if (box && box.style.display !== 'none' && box.style.display !== '') {
++                box.style.display = 'none';
++            } else {
++                if (sheet) sheet.classList.remove('active');
++                window.toggleMobileSearch();
++            }
++        }
++
++        var filterBtn = e.target.closest && e.target.closest('[data-action="toggle-filters"]');
++        if (filterBtn) {
++            e.preventDefault();
++            var box2 = document.getElementById('mobileSearchBox');
++            var sheet2 = document.querySelector('.filt');
++            if (sheet2 && sheet2.classList.contains('active')) {
++                sheet2.classList.remove('active');
++            } else {
++                if (box2) box2.style.display = 'none';
++                window.openFilt();
++            }
++        }
++    });
++
++    // Тап вне шторки фильтров закрывает её
++    document.addEventListener('click', function (e) {
++        var sheet = document.querySelector('.filt');
++        if (!sheet || !sheet.classList.contains('active')) return;
++        if (sheet.contains(e.target)) return;
++        if (e.target.closest && e.target.closest('[data-action="toggle-filters"]')) return;
++        sheet.classList.remove('active');
++    });
++
++    // Синхронизация: пока #plus скрыт, прячем «Создать» в нижнем меню
++    document.addEventListener('DOMContentLoaded', function () {
++        var plusBtn = document.getElementById('plus');
++        var mobCreate = document.querySelector('.bottom-nav__item--create');
++        if (plusBtn && mobCreate) {
++            var sync = function () {
++                var hidden = plusBtn.style.display === 'none' || plusBtn.style.display === '';
++                mobCreate.style.display = hidden ? 'none' : 'flex';
++            };
++            if (typeof MutationObserver !== 'undefined') {
++                new MutationObserver(sync).observe(plusBtn, { attributes: true, attributeFilter: ['style'] });
++            }
++            sync();
++        }
++
++        // «Удалить аккаунт» — только там, где есть полноценный обработчик
++        var delItem = document.getElementById('profile-menu-delete');
++        if (delItem && typeof window.deleteMyAccount !== 'function') {
++            // render.js ещё может загрузиться позже — перепроверим после модулей
++            setTimeout(function () {
++                if (typeof window.deleteMyAccount !== 'function') delItem.remove();
++            }, 1200);
++        }
++    });
++
++    // --------------------------------------------------------------------------
++    // 9. АВТОРИЗАЦИЯ: показываем «Войти» или чип профиля на каждой странице
++    //    (модули грузятся позже обычных скриптов — ждём window.supabase)
++    // --------------------------------------------------------------------------
++    var authChecked = false;
++
++    async function checkAuth() {
++        if (authChecked) return;
++        if (!window.supabase) {
++            // Модуль api.js ещё не исполнился — попробуем снова чуть позже
++            setTimeout(checkAuth, 120);
++            return;
++        }
++        authChecked = true;
++        try {
++            var session = (await window.supabase.auth.getSession()).data.session;
++            var user = session && session.user;
++
++            var loginBtn = document.getElementById('login-btn');
++            var profileBtn = document.getElementById('profile-btn');
++            var plus = document.getElementById('plus');
++            var usernameDisplay = document.getElementById('username-display');
++            var createBar = document.getElementById('create-bar');
++
++            if (user) {
++                var username = user.user_metadata && (user.user_metadata.display_name || user.user_metadata.name) ||
++                    (user.email || '').split('@')[0] || 'Аноним';
++                if (usernameDisplay) usernameDisplay.innerText = username;
++                if (plus) plus.style.display = 'flex';
++                if (createBar) {
++                    createBar.style.display = 'flex';
++                    var createBarAvatar = document.getElementById('create-bar-avatar');
++                    if (createBarAvatar) {
++                        createBarAvatar.innerText = (username || '+').trim().charAt(0).toUpperCase() || '+';
++                    }
++                }
++                if (loginBtn) loginBtn.style.display = 'none';
++                if (profileBtn) profileBtn.style.display = 'block';
++            } else {
++                if (loginBtn) loginBtn.style.display = 'flex';
++                if (profileBtn) profileBtn.style.display = 'none';
++                if (plus && !cfg.plusVisible) plus.style.display = 'none';
++                if (createBar) createBar.style.display = 'none';
++            }
++        } catch (err) {
++            // Сеть подвисла — не мешаем странице, попробуем «Войти»
++            var lb = document.getElementById('login-btn');
++            if (lb) lb.style.display = 'flex';
++        }
++    }
++
++    checkAuth();
++})();
+diff --git a/scripts/main.js b/scripts/main.js
+index 9043bd3..a2e6347 100644
+--- a/scripts/main.js
++++ b/scripts/main.js
+@@ -1,7 +1,12 @@
+ // ============================================================
+-//iPosting — общая логика страниц:
+-// праздники, каникулы, мобильные панели (поиск/фильтры),
++//iPosting — общая логика страниц: праздники, виджет «Сегодня»,
+ // кнопка «наверх» и полоса прогресса чтения.
++//
++// 🧩 Мобильные панели (поиск/фильтры), нижнее меню, синхронизация
++// кнопки «Создать» и шторка фильтров теперь живут в header.js —
++// он подключён на ВСЕХ страницах. Дублей здесь быть не должно:
++// иначе клик по «Поиск» срабатывал бы дважды (открыть и сразу закрыть).
++// Таймер каникул удалён вместе с карточкой «до каникул» с главной.
+ // ============================================================
+ 
+ const holidays = {};
+@@ -29,103 +34,6 @@ function checkHoliday() {
+ // Запускаем при загрузке страницы
+ window.addEventListener('load', checkHoliday);
+ 
+-// ============================================================
+-// МОБИЛЬНЫЕ ПАНЕЛИ: ПОИСК И ФИЛЬТРЫ (управляются из нижнего меню)
+-// ============================================================
+-
+-// Показ/скрытие мобильной панели поиска (работает на всех страницах)
+-window.toggleMobileSearch = function () {
+-  const box = document.getElementById('mobileSearchBox');
+-  if (!box) return;
+-
+-  const isHidden = box.style.display === 'none' || box.style.display === '';
+-  box.style.display = isHidden ? 'block' : 'none';
+-
+-  if (isHidden) {
+-    const inp = box.querySelector('input');
+-    if (inp) inp.focus();
+-  }
+-};
+-
+-// Один делегированный обработчик на кнопки нижнего меню.
+-// Панели взаимоисключающие: открытие одной закрывает другую.
+-document.addEventListener('click', (e) => {
+-  const searchBtn = e.target.closest('[data-action="toggle-search"]');
+-  if (searchBtn) {
+-    e.preventDefault();
+-
+-    const box = document.getElementById('mobileSearchBox');
+-    const filtSheet = document.querySelector('.filt');
+-    if (box && box.style.display !== 'none' && box.style.display !== '') {
+-      // панель уже открыта — просто закрываем
+-      box.style.display = 'none';
+-    } else {
+-      // закрываем шторку фильтров и открываем поиск
+-      if (filtSheet) filtSheet.classList.remove('active');
+-      window.toggleMobileSearch();
+-    }
+-  }
+-
+-  const filterBtn = e.target.closest('[data-action="toggle-filters"]');
+-  if (filterBtn) {
+-    e.preventDefault();
+-
+-    const box = document.getElementById('mobileSearchBox');
+-    const filtSheet = document.querySelector('.filt');
+-    if (filtSheet && filtSheet.classList.contains('active')) {
+-      // шторка уже открыта — просто закрываем
+-      filtSheet.classList.remove('active');
+-    } else {
+-      // закрываем поиск и открываем шторку фильтров
+-      if (box) box.style.display = 'none';
+-      if (window.openFilt) window.openFilt();
+-    }
+-  }
+-});
+-
+-// ============================================================
+-// ЗАКРЫТИЕ ШТОРКИ ФИЛЬТРОВ ПРИ ТАПЕ/КЛИКЕ ВНЕ ЕЁ
+-// (раньше шторку закрывало только повторное нажатие кнопки
+-// «Фильтры» в нижнем меню)
+-// ============================================================
+-document.addEventListener('click', (e) => {
+-  const filtSheet = document.querySelector('.filt');
+-  if (!filtSheet || !filtSheet.classList.contains('active')) return;
+-
+-  // Тап внутри самой шторки (по кнопкам-тегам) — не трогаем
+-  if (filtSheet.contains(e.target)) return;
+-
+-  // Кнопка-переключатель в нижнем меню сама управляет шторкой
+-  if (e.target.closest && e.target.closest('[data-action="toggle-filters"]')) return;
+-
+-  // Всё остальное (пустое место, карточки, шапка) — закрываем шторку
+-  filtSheet.classList.remove('active');
+-});
+-
+-// Закрываем шторку фильтров клавишей Esc
+-document.addEventListener('keydown', (e) => {
+-  if (e.key !== 'Escape') return;
+-  const filtSheet = document.querySelector('.filt');
+-  if (filtSheet) filtSheet.classList.remove('active');
+-});
+-
+-// Синхронизируем мобильную кнопку «Создать» с состоянием #plus
+-// (JS показывает #plus только авторизованным)
+-document.addEventListener('DOMContentLoaded', () => {
+-  const plusBtn = document.getElementById('plus');
+-  const mobCreate = document.querySelector('.bottom-nav__item--create');
+-
+-  if (plusBtn && mobCreate) {
+-    const sync = () => {
+-      const hidden = plusBtn.style.display === 'none';
+-      mobCreate.style.display = hidden ? 'none' : 'flex';
+-    };
+-
+-    new MutationObserver(sync).observe(plusBtn, { attributes: true, attributeFilter: ['style'] });
+-    sync();
+-  }
+-});
+-
+ // ============================================================
+ // КНОПКА «НАВЕРХ» И ПОЛОСА ПРОГРЕССА ЧТЕНИЯ
+ // (раньше жили в отсутствующих в репозитории topButton.js и scroll.js)
+@@ -153,48 +61,10 @@ window.scrollToTop = window.scrollToTop || function () {
+   }, { passive: true });
+ })();
+ 
+-// ============================================================
+-// ТАЙМЕР КАНИКУЛ
+-// ============================================================
+-function updateVacationCountdown() {
+-  // Укажите дату начала каникул: Год, Месяц (0-11), Число, Часы, Минуты
+-  const vacationDate = new Date(2026, 11, 25, 0, 0);
+-  const now = new Date();
+-  const diff = vacationDate - now;
+-
+-  const timerElement = document.getElementById('vacation-timer');
+-  if (!timerElement) return;
+-  if (diff > 0) {
+-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+-    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+-    const minutes = Math.floor((diff / (1000 * 60)) % 60);
+-
+-    const dText = days + " " + getNoun(days, 'день', 'дня', 'дней');
+-    const hText = hours + " " + getNoun(hours, 'час', 'часа', 'часов');
+-    const mText = minutes + " " + getNoun(minutes, 'минута', 'минуты', 'минут');
+-
+-    timerElement.innerHTML = `До зимних каникул: <span>${dText}, ${hText}, ${mText}</span>`;
+-  } else {
+-    timerElement.innerText = "Каникулы уже идут!";
+-  }
+-}
+-
+-// Функция для склонения слов
+-function getNoun(number, one, two, five) {
+-  let n = Math.abs(number);
+-  n %= 100;
+-  if (n >= 5 && n <= 20) return five;
+-  n %= 10;
+-  if (n === 1) return one;
+-  if (n >= 2 && n <= 4) return two;
+-  return five;
+-}
+-
+-setInterval(updateVacationCountdown, 1000);
+-updateVacationCountdown();
+-
+ // ============================================================
+ // ВИДЖЕТ «СЕГОДНЯ» (календарный листок + праздник)
++// Карточка календаря переехала из правой колонки в левую (самый низ),
++// логика осталась прежней.
+ // ============================================================
+ function updateHoliday() {
+   const monthElement = document.getElementById('leaf-month');
+@@ -283,18 +153,6 @@ function updateHoliday() {
+ 
+ updateHoliday();
+ 
+-// ============================================================
+-// ШТОРКА ФИЛЬТРОВ (кнопка в нижнем меню)
+-// ============================================================
+-function openFilt() {
+-  const mobileFilter = document.querySelector('.filt');
+-  if (!mobileFilter) return;
+-
+-  // Мгновенно переключаем класс 'active'
+-  mobileFilter.classList.toggle('active');
+-}
+-window.openFilt = openFilt;
+-
+ // ============================================================
+ // COOKIE-УВЕДОМЛЕНИЕ (запоминаем согласие в localStorage,
+ // чтобы баннер больше не показывался после нажатия «Ок»)
+diff --git a/scripts/posts.js b/scripts/posts.js
+index aad19dc..1d8f82d 100644
+--- a/scripts/posts.js
++++ b/scripts/posts.js
+@@ -13,6 +13,14 @@ export async function renderFilteredPosts(postsToRender, append = false) {
+     const loadMoreContainer = document.getElementById('load-more-container');
+     if (!grid) return;
+ 
++    // 🐛 ФИКС: «Показать ещё» с пустым хвостом (раздел «Лучшее» отсеял
++    // всё по периоду) больше НЕ затирает ленту надписью «пусто» —
++    // пустота бывает только у полноценной отрисовки сверху.
++    if (append && postsToRender.length === 0) {
++        if (loadMoreContainer) loadMoreContainer.style.display = 'none';
++        return;
++    }
++
+     if (postsToRender.length === 0) {
+         // 👥 На странице сообщества (там объявлен window.feedPrefilter) текст
+         // другой: «пусто» относится к сообществу, а не к категории фильтра
+@@ -198,18 +206,19 @@ export async function renderFilteredPosts(postsToRender, append = false) {
+     //     loadMoreContainer.style.display = (displayedCount >= (window.currentFilteredCount || postsToRender.length)) ? 'none' : '';
+     // }
+     if (loadMoreContainer) {
+-        // 1. УЗНАЕМ РЕАЛЬНОЕ КОЛИЧЕСТВО:
+-        // Если мы фильтруем, берем длину отфильтрованного списка (postsToRender)
+-        // Если это общая лента, тоже берем длину того, что пришло в функцию
+-        const totalAvailable = postsToRender.length;
+-
+-        // 2. СРАВНИВАЕМ:
+-        // Если мы уже показали (window.displayedCount) столько же или больше, 
+-        // чем есть всего в этом списке — ПРЯЧЕМ кнопку.
++        // 1. УЗНАЕМ РЕАЛЬНОЕ КОЛИЧЕСТВО: сколько постов можно показать
++        // ВООБЩЕ — с учётом сортировки раздела. В «Лучшем» сортировка
++        // ещё и отсеивает по периоду (День/Неделя/…), поэтому
++        // ориентироваться на длину входного списка нельзя.
++        const totalAvailable = (!append && typeof window.feedSortPosts === 'function')
++            ? window.feedSortPosts(postsToRender).length
++            : postsToRender.length;
++
++        // 2. СРАВНИВАЕМ: показали всё, что есть, — прячем кнопку.
+         if (window.displayedCount >= totalAvailable && !append) {
+             loadMoreContainer.style.display = 'none';
+-        } else if (append && postsToRender.length < 8) {
+-            // Если мы нажали "еще", но пришло меньше 8 новых постов — ПРЯЧЕМ
++        } else if (append && window.displayedCount >= totalAvailable) {
++            // Досыпали последнюю неполную порцию — тоже прячем
+             loadMoreContainer.style.display = 'none';
+         } else {
+             loadMoreContainer.style.display = 'block';
+diff --git a/scripts/profile-mini.js b/scripts/profile-mini.js
+index 61d90eb..027b276 100644
+--- a/scripts/profile-mini.js
++++ b/scripts/profile-mini.js
+@@ -70,7 +70,14 @@ async function init() {
+         posts: posts.length,
+         likes: posts.reduce((s, p) => s + (p.real_likes || 0), 0),
+         views: posts.reduce((s, p) => s + (p.viewCount || 0), 0),
+-        comments: posts.reduce((s, p) => s + (p.commentCount || 0), 0),
++        // 🐛 ФИКС «0 комментов»: раньше сюда падала сумма комментов ПОД
++        // постами пользователя — у большинства это ноль, хотя сами они
++        // пишут активно. /api/me/stats теперь присылает comments_written —
++        // сколько комментариев НАПИСАЛ сам пользователь (бэкенд считает
++        // по таблице comments). Старый подсчёт остаётся запасным вариантом.
++        comments: (myStats && typeof myStats.comments_written === 'number')
++            ? myStats.comments_written
++            : posts.reduce((s, p) => s + (p.commentCount || 0), 0),
+         followers: (myStats && myStats.followers) || 0,
+         bookmarks: (myStats && myStats.bookmarks) || 0
+     };
+diff --git a/scripts/utils.js b/scripts/utils.js
+index 1c2c2f3..bc24922 100644
+--- a/scripts/utils.js
++++ b/scripts/utils.js
+@@ -69,6 +69,19 @@ export function loadMore() {
+     const ordered = (typeof window.feedSortPosts === 'function')
+         ? window.feedSortPosts(filtered)
+         : filtered;
++
++    // 🐛 ФИКС «ЛУЧШЕГО»: раздел «Лучшее» дополнительно фильтрует посты по
++    // периоду (День/Неделя/Месяц), и отобранных может оказаться МЕНЬШЕ,
++    // чем уже показано. Раньше slice(start, end) возвращал пустой массив,
++    // и лента целиком затиралась надписью «В этой категории пока пусто».
++    // Теперь: досыпать нечего — молча прячем кнопку и не трогаем ленту.
++    const loadMoreContainer = document.getElementById('load-more-container');
++    if (ordered.length <= start) {
++        window.displayedCount = ordered.length;
++        if (loadMoreContainer) loadMoreContainer.style.display = 'none';
++        return;
++    }
++
+     const nextChunk = ordered.slice(start, end);
+     renderFilteredPosts(nextChunk, true);
+ }
+diff --git a/settings.html b/settings.html
+index 68ef540..8c7a731 100644
+--- a/settings.html
++++ b/settings.html
+@@ -39,36 +39,18 @@
+ <body>
+ 
+   <!-- ==================== ШАПКА ==================== -->
+-  <header class="header-content">
+-    <div class="hed">
+-
+-      <a class="logo" href="index.html">
+-        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+-        <span class="logo-text"><span class="logo-neon">i</span>Posting</span>
+-      </a>
+-
+-      <nav style="display: flex; align-items: center; gap: 6px; margin-left: 10px;">
+-        <a class="filter-btn" href="index.html">Главная</a>
+-        <a class="filter-btn" href="communities.html">Сообщества</a>
+-      </nav>
+-
+-      <div style="flex: 1;"></div>
+-
+-            <div style="display: flex; align-items: center; gap: 8px; margin-left: auto;">
+-            <a id="chip-settings" class="profile-chip__btn" href="settings.html" title="Настройки" aria-label="Настройки" style="display: flex; padding: 8px;">
+-          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+-            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+-          </svg>
+-        </a>
+-            <div class="profile-chip" id="profile-btn" style="display: none;">
+-        <a class="profile-chip__btn" href="profile.html" aria-label="Мой профиль">
+-          <span class="profile-chip__avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></span>
+-          <span id="settings-nick" class="chip-nick">Профиль</span>
+-        </a>
+-      </div>
+-            </div>
+-    </div>
+-  </header>
++<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
++     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
++     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
++     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
++     Он же добавляет мобильные панели и нижнее меню.
++     Настройки под конкретную страницу — data-атрибуты:
++       data-search-ph  — подсказка в поле поиска;
++       data-filters="off" — спрятать пилюли категорий (на страницах
++                            без ленты постов, чтобы кнопки не «мертвили»);
++       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
++<header class="header-content" data-filters="off"></header>
++<script src="/scripts/header.js"></script>
+ 
+   <!-- ==================== СТРАНИЦА НАСТРОЕК ==================== -->
+   <main class="settings-page">
+diff --git a/styles/burger.css b/styles/burger.css
+index 6ad614e..1e251f2 100644
+--- a/styles/burger.css
++++ b/styles/burger.css
+@@ -135,15 +135,110 @@
+ }
+ 
+ /* ============================================================
+-   ПОИСК
++   ПОИСК: КНОПКА-ЛУПА + ВЫЕЗЖАЮЩЕЕ ПОЛЕ
++   В покое в шапке стоит только круглая кнопка с лупой. При клике
++   поле поиска «разъезжается» поверх шапки, а пилюли категорий
++   прячутся — места для текста становится максимум.
+    ============================================================ */
++.search-lupa {
++    margin-right: 2px;
++}
++
++/* Контейнер выезжающего поля: не занимает место, пока закрыт,
++   а при открытом поиске оживает — внутри него абсолютная обёртка */
+ .search-container {
++    display: none;
++}
++
++.header-content.search-open .search-container {
++    display: block;
++}
++
++.hed {
++    position: relative;
++}
++
++.hed__spacer {
+     flex: 1 1 auto;
++}
++
++/* Обёртка выезжающего поля: перекрывает шапку от лого до правого края */
++.header-search {
++    position: absolute;
++    left: 0;
++    right: 0;
++    top: 50%;
++    transform: translateY(-50%);
+     display: flex;
+     align-items: center;
+-    max-width: 560px;
+-    margin: 0 auto;
+-    padding: 0;
++    gap: 8px;
++    padding: 0 8px;
++    opacity: 0;
++    visibility: hidden;
++    pointer-events: none;
++    transition: opacity 0.22s ease, visibility 0.22s ease;
++}
++
++.header-search--open {
++    opacity: 1;
++    visibility: visible;
++    pointer-events: auto;
++}
++
++/* Поле раскрывается слева направо */
++.search-container .search-input-with-icon {
++    width: 0;
++    padding-left: 0;
++    padding-right: 0;
++    border-color: transparent;
++    transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
++        padding 0.28s cubic-bezier(0.4, 0, 0.2, 1),
++        border-color 0.28s ease;
++}
++
++.header-search--open .search-input-with-icon {
++    width: 100%;
++    padding-left: 40px;
++    padding-right: 16px;
++    border-color: var(--border-strong);
++}
++
++.header-search--open .search-input-with-icon:focus {
++    border-color: var(--accent);
++    box-shadow: 0 0 0 4px var(--accent-soft);
++}
++
++/* Крестик закрытия поиска */
++.header-search__close {
++    flex-shrink: 0;
++    width: 38px;
++    height: 38px;
++    display: flex;
++    align-items: center;
++    justify-content: center;
++    border: none;
++    border-radius: 50%;
++    background: var(--accent-soft);
++    color: var(--accent-deep);
++    cursor: pointer;
++    transition: background 0.2s, color 0.2s, transform 0.2s;
++}
++
++.header-search__close svg {
++    width: 20px;
++    height: 20px;
++}
++
++.header-search__close:hover {
++    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
++    color: #fff;
++    transform: rotate(90deg);
++}
++
++/* Пилюли категорий уступают место развёрнутому поиску */
++.header-content.search-open .filter,
++.filter--hidden {
++    display: none !important;
+ }
+ 
+ .search-box {
+@@ -471,7 +566,8 @@
+ 
+     /* На мобильных поиск и фильтры переезжают в нижнее меню */
+     .search-container,
+-    .tag-filters {
++    .tag-filters,
++    .search-lupa {
+         display: none !important;
+     }
+ 
+diff --git a/styles/filt.css b/styles/filt.css
+index 27e688b..c3e0437 100644
+--- a/styles/filt.css
++++ b/styles/filt.css
+@@ -16,7 +16,8 @@
+     border: 1px solid var(--border);
+     border-radius: var(--radius-full);
+     z-index: 100;
+-    flex-shrink: 0;
++    flex-shrink: 1; /* сжимаются, лишние пилюли прокручиваются внутри */
++    min-width: 0;
+ }
+ 
+ .tag-filters::-webkit-scrollbar {
+@@ -38,7 +39,8 @@
+     display: flex;
+     align-items: center;
+     gap: 8px;
+-    flex-shrink: 0;
++    flex: 0 1 auto;
++    min-width: 0;
+ }
+ 
+ /* МОБИЛЬНАЯ ШТОРКА ФИЛЬТРОВ.
+diff --git a/styles/main.css b/styles/main.css
+index dbe6cf5..ff13a98 100644
+--- a/styles/main.css
++++ b/styles/main.css
+@@ -205,7 +205,11 @@ img {
+    ============================================================ */
+ #dynamic-cards {
+     display: grid;
+-    grid-template-columns: repeat(1, 1fr);
++    /* minmax(0, 1fr): карточка может быть уже своего контента —
++       карусели с flex-картинками иначе растягивали колонку до
++       min-content (ширины исходных фото) и на телефоне появлялся
++       горизонтальный скролл */
++    grid-template-columns: repeat(1, minmax(0, 1fr));
+     gap: 16px;
+     align-items: stretch;
+     width: 100%;
+@@ -258,6 +262,7 @@ img {
+ .article-post {
+     opacity: 0;
+     transform: translateY(16px);
++    min-width: 0; /* переполнение (карусель) остаётся внутри карточки */
+ }
+ 
+ .article-post.visible {
+@@ -602,6 +607,13 @@ img {
+     padding: 6px;
+ }
+ 
++/* Карточка погоды: без боковых полей, чтобы информер вставал ровно.
++   id вешает разметка index.html — по нему тёмная тема перекрашивает
++   чёрный текст информера в белый. */
++#weather-card {
++    overflow: hidden;
++}
++
+ /* Таймер каникул */
+ #vacation-timer {
+     font-size: 14px;
+diff --git a/styles/pikabu.css b/styles/pikabu.css
+index 5f88169..edd7631 100644
+--- a/styles/pikabu.css
++++ b/styles/pikabu.css
+@@ -741,11 +741,16 @@
+    5. СТРАНИЦА СООБЩЕСТВА (community.html?slug=...)
+    ============================================================ */
+ .community-hero {
+-    background: var(--card);
++    position: relative;
++    overflow: hidden;
++    background:
++        radial-gradient(120% 160% at 0% 0%, rgba(65, 207, 255, 0.12) 0%, transparent 55%),
++        radial-gradient(120% 160% at 100% 0%, rgba(123, 97, 255, 0.09) 0%, transparent 55%),
++        var(--card);
+     border: 1px solid var(--border);
+     border-radius: var(--radius-l);
+-    box-shadow: var(--shadow-s);
+-    padding: 24px;
++    box-shadow: var(--shadow);
++    padding: 26px;
+     margin: 26px 0 20px 0;
+     display: flex;
+     align-items: center;
+@@ -753,19 +758,40 @@
+     flex-wrap: wrap;
+ }
+ 
+-.community-hero__avatar {
+-    width: 72px;
+-    height: 72px;
++/* Декоративное свечение в правом нижнем углу героя */
++.community-hero::after {
++    content: "";
++    position: absolute;
++    right: -60px;
++    bottom: -80px;
++    width: 220px;
++    height: 220px;
+     border-radius: 50%;
++    background: radial-gradient(circle, rgba(65, 207, 255, 0.14) 0%, transparent 70%);
++    pointer-events: none;
++}
++
++.community-hero__avatar {
++    width: 84px;
++    height: 84px;
++    border-radius: 26px;
+     flex-shrink: 0;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+-    font-size: 30px;
++    font-size: 36px;
+     font-weight: 900;
+     color: #fff;
+     background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+-    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.3);
++    box-shadow: 0 10px 24px rgba(14, 165, 233, 0.35);
++    position: relative;
++    z-index: 1;
++    transform: rotate(-3deg);
++    transition: transform 0.25s ease;
++}
++
++.community-hero:hover .community-hero__avatar {
++    transform: rotate(0deg) scale(1.04);
+ }
+ 
+ .community-hero__main {
+@@ -790,10 +816,22 @@
+ 
+ .community-hero__stats {
+     display: flex;
+-    gap: 16px;
+-    font-size: 13px;
+-    color: var(--muted);
+-    font-weight: 700;
++    gap: 8px;
++    flex-wrap: wrap;
++}
++
++/* Статистика сообщества — современные чипы вместо серого текста */
++.community-hero__stats span {
++    display: inline-flex;
++    align-items: center;
++    gap: 6px;
++    font-size: 12.5px;
++    font-weight: 800;
++    color: var(--text-2);
++    background: var(--field);
++    border: 1px solid var(--border);
++    border-radius: var(--radius-full);
++    padding: 6px 12px;
+ }
+ 
+ .community-hero__actions {
+@@ -820,9 +858,22 @@
+ 
+ /* Страница сообщества: контейнер ленты под фиксированной шапкой */
+ .community-body {
++    max-width: 820px !important;
+     margin-top: calc(var(--header-h) + 26px) !important;
+ }
+ 
++/* Табы сортировки на странице сообщества — с тем же отступом сверху,
++   что и герой: лента дышит */
++.community-body .feed-tabs {
++    position: sticky;
++    top: calc(var(--header-h) + 10px);
++    z-index: 40;
++}
++
++.community-body #load-more-container {
++    margin-top: 4px;
++}
++
+ /* Ник в чипе профиля на новых страницах: те же правила, что и
+    #username-display на старых (burger.css), но по классу — чтобы
+    не зависеть от id */
+diff --git a/styles/popul.css b/styles/popul.css
+index 647a6c9..76c21cc 100644
+--- a/styles/popul.css
++++ b/styles/popul.css
+@@ -14,10 +14,13 @@
+ 
+ .trending-item {
+     display: block;
++    width: 100%; /* пункты занимают всю ширину карточки, а не ширину текста */
++    text-align: left;
++    font: inherit;
+     text-decoration: none;
+     color: var(--text-2);
+     padding: 12px;
+-    margin-bottom: 8px;
++    margin: 0 0 8px 0;
+     background: #f8fafc;
+     border-radius: var(--radius-s);
+     transition: background 0.2s, transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+@@ -84,3 +87,18 @@
+     background: linear-gradient(90deg, rgba(65, 207, 255, 0.1) 0%, #f8fafc 100%);
+     border-left: 3px solid #fbbf24;
+ }
++
++/* Список «Популярного»: колонка на всю ширину карточки */
++#trending-list {
++    display: flex;
++    flex-direction: column;
++}
++
++#trending-list .trending-item:last-child {
++    margin-bottom: 0;
++}
++
++/* Тёмная тема: фон ТОП-1 не белеет */
++html[data-theme="dark"] .trending-item:first-child {
++    background: linear-gradient(90deg, rgba(65, 207, 255, 0.1) 0%, var(--field) 100%);
++}
+diff --git a/styles/text.css b/styles/text.css
+index b03c750..22ba388 100644
+--- a/styles/text.css
++++ b/styles/text.css
+@@ -5,7 +5,7 @@
+     left: 0;
+     width: 100%;
+     height: 50px; /* Высота затухания */
+-    background: linear-gradient(transparent, white); /* Переход из прозрачного в цвет фона */
++    background: linear-gradient(transparent, var(--card, #fff)); /* Переход из прозрачного в ЦВЕТ КАРТОЧКИ: в тёмной теме низ поста больше не белеет */
+     transition: opacity 0.5s ease;
+     pointer-events: none; /* Чтобы градиент не мешал кликать по тексту */
+ }
+diff --git a/styles/theme-dark.css b/styles/theme-dark.css
+index 65e8cb8..1d6c153 100644
+--- a/styles/theme-dark.css
++++ b/styles/theme-dark.css
+@@ -60,16 +60,25 @@ html[data-theme="dark"] ::selection {
+ /* ============================================================
+    2. ШАПКА, ПОИСК, ПИЛЮЛИ ФИЛЬТРОВ, НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ
+    ============================================================ */
+-html[data-theme="dark"] .header-content,
+-html[data-theme="dark"] .hed {
++html[data-theme="dark"] .header-content {
+     background: rgba(16, 26, 45, 0.92) !important;
+     color: var(--text);
+     box-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+ }
+ 
+-/* Контейнер пилюль фильтров в шапке — тёмное стекло */
++/* 👆 БЫЛО: фон висел и на .header-content, и на .hed — два полупрозрачных
++   слоя складывались, и под лого/фильтрами/аккаунтом проступал
++   прямоугольник «чуть другого цвета». Теперь подложка одна, а сама
++   .hed — прозрачная. */
++html[data-theme="dark"] .hed {
++    background: transparent !important;
++}
++
++/* Контейнер пилюль фильтров в шапке: ПРОЗРАЧНЫЙ — раньше его подложка
++   читалась как прямоугольник другого оттенка поверх хедера */
+ html[data-theme="dark"] .tag-filters {
+-    background: rgba(12, 20, 36, 0.65);
++    background: transparent;
++    border-color: transparent;
+ }
+ 
+ /* Пилюли при наведении не белеют, а подсвечиваются акцентом */
+@@ -200,6 +209,25 @@ html[data-theme="dark"] .calendar-leaf {
+     background: var(--card);
+ }
+ 
++/* 🌦 Погодный информер (meteoservice) рисует себя чёрным текстом под
++   светлую тему. В тёмной теме карточка почти чёрная — текст исчезал.
++   Информер ставит цвета инлайн-стилями, поэтому перебиваем с !important:
++   весь текст внутри карточки погоды становится белым, подложки
++   прозрачными, линии — в тон границ темы. */
++html[data-theme="dark"] #weather-card,
++html[data-theme="dark"] #weather-card a,
++html[data-theme="dark"] .ms-informer,
++html[data-theme="dark"] .ms-informer * {
++    color: #e8eef7 !important;
++    background-color: transparent !important;
++    border-color: var(--border-strong) !important;
++}
++
++html[data-theme="dark"] #weather-card a:hover,
++html[data-theme="dark"] .ms-informer a:hover {
++    color: var(--accent-deep) !important;
++}
++
+ /* Бейджи реакций */
+ html[data-theme="dark"] .reaction-badge {
+     background: var(--field);
+diff --git a/user.html b/user.html
+index 6ee90bc..07758b0 100644
+--- a/user.html
++++ b/user.html
+@@ -21,6 +21,7 @@
+   <link rel="stylesheet" href="/styles/content.css">
+   <link rel="stylesheet" href="/styles/sign_in.css">
+   <link rel="stylesheet" href="/styles/post.css">
++  <link rel="stylesheet" href="/styles/filt.css">
+   <link rel="stylesheet" href="/styles/user.css">
+   <link rel="stylesheet" href="/styles/ui-modern.css">
+   <link rel="stylesheet" href="/styles/theme-dark.css">
+@@ -35,77 +36,19 @@
+ <body>
+ 
+   <!-- ==================== ШАПКА ==================== -->
+-  <header class="header-content">
+-    <div class="hed">
+-
+-      <a class="logo" href="index.html">
+-        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
+-        <span class="logo-text"><span class="logo-neon">i</span>Posters</span>
+-      </a>
+-
+-      <!-- Кнопка «Войти» -->
+-      <button id="login-btn" style="display: none;" onclick="openAuthModal()">
+-        <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
+-        Войти
+-      </button>
+-
+-      <!-- Чип профиля -->
+-      <div class="profile-chip" id="profile-btn" style="display: none;">
+-        <a href="#" class="profile-chip__btn" id="profile-trigger" aria-label="Меню профиля">
+-          <span class="profile-chip__avatar" aria-hidden="true">
+-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-            </svg>
+-          </span>
+-          <span id="username-display">Загрузка...</span>
+-        </a>
+-
+-        <!-- Выпадающее меню профиля -->
+-        <ul class="profile-menu" id="profile-menu" style="display: none;">
+-          <li>
+-            <a class="profile-menu__item" href="profile.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-              </svg>
+-              Профиль
+-            </a>
+-          </li>
+-          <li>
+-            <a class="profile-menu__item" href="communities.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+-              </svg>
+-              Сообщества
+-            </a>
+-          </li>
+-          <li>
+-            <a class="profile-menu__item" href="settings.html">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+-              </svg>
+-              Настройки
+-            </a>
+-          </li>
+-          <li>
+-            <button class="profile-menu__item" type="button" onclick="logoutUser()">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+-              </svg>
+-              Выйти
+-            </button>
+-          </li>
+-          <li>
+-            <button class="profile-menu__item profile-menu__item--danger" type="button" onclick="deleteMyAccount()">
+-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+-              </svg>
+-              Удалить аккаунт
+-            </button>
+-          </li>
+-        </ul>
+-      </div>
+-    </div>
+-  </header>
++<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
++     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
++     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
++     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
++     Он же добавляет мобильные панели и нижнее меню.
++     Настройки под конкретную страницу — data-атрибуты:
++       data-search-ph  — подсказка в поле поиска;
++       data-filters="off" — спрятать пилюли категорий (на страницах
++                            без ленты постов, чтобы кнопки не «мертвили»);
++       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
++<header class="header-content" data-search-ph="Поиск по постам автора..."></header>
++<script src="/scripts/header.js"></script>
++
+ 
+   <!-- ==================== ПУБЛИЧНЫЙ АККАУНТ ==================== -->
+   <main class="prof" id="user-page">
+@@ -173,30 +116,8 @@
+     </div>
+   </div>
+ 
+-  <!-- ==================== НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ ==================== -->
+-  <nav class="bottom-nav" aria-label="Мобильное меню">
+-    <a class="bottom-nav__item" href="index.html">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+-      </svg>
+-      <span>Главная</span>
+-    </a>
+-    <button class="bottom-nav__item bottom-nav__item--create" type="button" aria-label="Создать пост"
+-      onclick="if (window.openCreateModal) openCreateModal()">
+-      <span class="bottom-nav__icon-wrap">
+-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+-        </svg>
+-      </span>
+-      <span>Создать</span>
+-    </button>
+-    <a class="bottom-nav__item" href="profile.html">
+-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+-        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+-      </svg>
+-      <span>Профиль</span>
+-    </a>
+-  </nav>
++
++
+ 
+   <!-- ==================== СКРИПТЫ ==================== -->
+   <script src="/scripts/sweetalert2.all.min.js"></script>
+@@ -207,7 +128,7 @@
+   <script type="module" src="scripts/social.js"></script>
+   <script type="module" src="scripts/posts.js"></script>
+   <script type="module" src="scripts/user-profile.js"></script>
+-  <script src="/scripts/header.js"></script>
++
+   <script type="module" src="scripts/settings.js"></script>
+ <!-- Yandex.Metrika counter -->
+ <script type="text/javascript">

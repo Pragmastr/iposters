@@ -205,7 +205,11 @@ img {
    ============================================================ */
 #dynamic-cards {
     display: grid;
-    grid-template-columns: repeat(1, 1fr);
+    /* minmax(0, 1fr): карточка может быть уже своего контента —
+       карусели с flex-картинками иначе растягивали колонку до
+       min-content (ширины исходных фото) и на телефоне появлялся
+       горизонтальный скролл */
+    grid-template-columns: repeat(1, minmax(0, 1fr));
     gap: 16px;
     align-items: stretch;
     width: 100%;
@@ -258,6 +262,7 @@ img {
 .article-post {
     opacity: 0;
     transform: translateY(16px);
+    min-width: 0; /* переполнение (карусель) остаётся внутри карточки */
 }
 
 .article-post.visible {
@@ -600,6 +605,13 @@ img {
     text-decoration: none;
     font-size: 13px;
     padding: 6px;
+}
+
+/* Карточка погоды: без боковых полей, чтобы информер вставал ровно.
+   id вешает разметка index.html — по нему тёмная тема перекрашивает
+   чёрный текст информера в белый. */
+#weather-card {
+    overflow: hidden;
 }
 
 /* Таймер каникул */

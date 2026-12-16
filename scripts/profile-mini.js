@@ -70,7 +70,14 @@ async function init() {
         posts: posts.length,
         likes: posts.reduce((s, p) => s + (p.real_likes || 0), 0),
         views: posts.reduce((s, p) => s + (p.viewCount || 0), 0),
-        comments: posts.reduce((s, p) => s + (p.commentCount || 0), 0),
+        // 🐛 ФИКС «0 комментов»: раньше сюда падала сумма комментов ПОД
+        // постами пользователя — у большинства это ноль, хотя сами они
+        // пишут активно. /api/me/stats теперь присылает comments_written —
+        // сколько комментариев НАПИСАЛ сам пользователь (бэкенд считает
+        // по таблице comments). Старый подсчёт остаётся запасным вариантом.
+        comments: (myStats && typeof myStats.comments_written === 'number')
+            ? myStats.comments_written
+            : posts.reduce((s, p) => s + (p.commentCount || 0), 0),
         followers: (myStats && myStats.followers) || 0,
         bookmarks: (myStats && myStats.bookmarks) || 0
     };

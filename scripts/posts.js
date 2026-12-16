@@ -13,6 +13,14 @@ export async function renderFilteredPosts(postsToRender, append = false) {
     const loadMoreContainer = document.getElementById('load-more-container');
     if (!grid) return;
 
+    // 🐛 ФИКС: «Показать ещё» с пустым хвостом (раздел «Лучшее» отсеял
+    // всё по периоду) больше НЕ затирает ленту надписью «пусто» —
+    // пустота бывает только у полноценной отрисовки сверху.
+    if (append && postsToRender.length === 0) {
+        if (loadMoreContainer) loadMoreContainer.style.display = 'none';
+        return;
+    }
+
     if (postsToRender.length === 0) {
         // 👥 На странице сообщества (там объявлен window.feedPrefilter) текст
         // другой: «пусто» относится к сообществу, а не к категории фильтра
@@ -198,18 +206,19 @@ export async function renderFilteredPosts(postsToRender, append = false) {
     //     loadMoreContainer.style.display = (displayedCount >= (window.currentFilteredCount || postsToRender.length)) ? 'none' : '';
     // }
     if (loadMoreContainer) {
-        // 1. УЗНАЕМ РЕАЛЬНОЕ КОЛИЧЕСТВО:
-        // Если мы фильтруем, берем длину отфильтрованного списка (postsToRender)
-        // Если это общая лента, тоже берем длину того, что пришло в функцию
-        const totalAvailable = postsToRender.length;
+        // 1. УЗНАЕМ РЕАЛЬНОЕ КОЛИЧЕСТВО: сколько постов можно показать
+        // ВООБЩЕ — с учётом сортировки раздела. В «Лучшем» сортировка
+        // ещё и отсеивает по периоду (День/Неделя/…), поэтому
+        // ориентироваться на длину входного списка нельзя.
+        const totalAvailable = (!append && typeof window.feedSortPosts === 'function')
+            ? window.feedSortPosts(postsToRender).length
+            : postsToRender.length;
 
-        // 2. СРАВНИВАЕМ:
-        // Если мы уже показали (window.displayedCount) столько же или больше, 
-        // чем есть всего в этом списке — ПРЯЧЕМ кнопку.
+        // 2. СРАВНИВАЕМ: показали всё, что есть, — прячем кнопку.
         if (window.displayedCount >= totalAvailable && !append) {
             loadMoreContainer.style.display = 'none';
-        } else if (append && postsToRender.length < 8) {
-            // Если мы нажали "еще", но пришло меньше 8 новых постов — ПРЯЧЕМ
+        } else if (append && window.displayedCount >= totalAvailable) {
+            // Досыпали последнюю неполную порцию — тоже прячем
             loadMoreContainer.style.display = 'none';
         } else {
             loadMoreContainer.style.display = 'block';

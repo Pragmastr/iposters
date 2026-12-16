@@ -741,11 +741,16 @@
    5. СТРАНИЦА СООБЩЕСТВА (community.html?slug=...)
    ============================================================ */
 .community-hero {
-    background: var(--card);
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(120% 160% at 0% 0%, rgba(65, 207, 255, 0.12) 0%, transparent 55%),
+        radial-gradient(120% 160% at 100% 0%, rgba(123, 97, 255, 0.09) 0%, transparent 55%),
+        var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius-l);
-    box-shadow: var(--shadow-s);
-    padding: 24px;
+    box-shadow: var(--shadow);
+    padding: 26px;
     margin: 26px 0 20px 0;
     display: flex;
     align-items: center;
@@ -753,19 +758,40 @@
     flex-wrap: wrap;
 }
 
-.community-hero__avatar {
-    width: 72px;
-    height: 72px;
+/* Декоративное свечение в правом нижнем углу героя */
+.community-hero::after {
+    content: "";
+    position: absolute;
+    right: -60px;
+    bottom: -80px;
+    width: 220px;
+    height: 220px;
     border-radius: 50%;
+    background: radial-gradient(circle, rgba(65, 207, 255, 0.14) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.community-hero__avatar {
+    width: 84px;
+    height: 84px;
+    border-radius: 26px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 30px;
+    font-size: 36px;
     font-weight: 900;
     color: #fff;
     background: linear-gradient(135deg, var(--accent), var(--accent-deep));
-    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.3);
+    box-shadow: 0 10px 24px rgba(14, 165, 233, 0.35);
+    position: relative;
+    z-index: 1;
+    transform: rotate(-3deg);
+    transition: transform 0.25s ease;
+}
+
+.community-hero:hover .community-hero__avatar {
+    transform: rotate(0deg) scale(1.04);
 }
 
 .community-hero__main {
@@ -790,10 +816,22 @@
 
 .community-hero__stats {
     display: flex;
-    gap: 16px;
-    font-size: 13px;
-    color: var(--muted);
-    font-weight: 700;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Статистика сообщества — современные чипы вместо серого текста */
+.community-hero__stats span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--text-2);
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    padding: 6px 12px;
 }
 
 .community-hero__actions {
@@ -820,7 +858,20 @@
 
 /* Страница сообщества: контейнер ленты под фиксированной шапкой */
 .community-body {
+    max-width: 820px !important;
     margin-top: calc(var(--header-h) + 26px) !important;
+}
+
+/* Табы сортировки на странице сообщества — с тем же отступом сверху,
+   что и герой: лента дышит */
+.community-body .feed-tabs {
+    position: sticky;
+    top: calc(var(--header-h) + 10px);
+    z-index: 40;
+}
+
+.community-body #load-more-container {
+    margin-top: 4px;
 }
 
 /* Ник в чипе профиля на новых страницах: те же правила, что и

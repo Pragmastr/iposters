@@ -5,7 +5,7 @@
     left: 0;
     width: 100%;
     height: 50px; /* Высота затухания */
-    background: linear-gradient(transparent, white); /* Переход из прозрачного в цвет фона */
+    background: linear-gradient(transparent, var(--card, #fff)); /* Переход из прозрачного в ЦВЕТ КАРТОЧКИ: в тёмной теме низ поста больше не белеет */
     transition: opacity 0.5s ease;
     pointer-events: none; /* Чтобы градиент не мешал кликать по тексту */
 }

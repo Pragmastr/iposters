@@ -14,10 +14,13 @@
 
 .trending-item {
     display: block;
+    width: 100%; /* пункты занимают всю ширину карточки, а не ширину текста */
+    text-align: left;
+    font: inherit;
     text-decoration: none;
     color: var(--text-2);
     padding: 12px;
-    margin-bottom: 8px;
+    margin: 0 0 8px 0;
     background: #f8fafc;
     border-radius: var(--radius-s);
     transition: background 0.2s, transform 0.2s, border-color 0.2s, box-shadow 0.2s;
@@ -83,4 +86,19 @@
 .trending-item:first-child {
     background: linear-gradient(90deg, rgba(65, 207, 255, 0.1) 0%, #f8fafc 100%);
     border-left: 3px solid #fbbf24;
+}
+
+/* Список «Популярного»: колонка на всю ширину карточки */
+#trending-list {
+    display: flex;
+    flex-direction: column;
+}
+
+#trending-list .trending-item:last-child {
+    margin-bottom: 0;
+}
+
+/* Тёмная тема: фон ТОП-1 не белеет */
+html[data-theme="dark"] .trending-item:first-child {
+    background: linear-gradient(90deg, rgba(65, 207, 255, 0.1) 0%, var(--field) 100%);
 }

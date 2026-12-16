@@ -16,7 +16,8 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-full);
     z-index: 100;
-    flex-shrink: 0;
+    flex-shrink: 1; /* сжимаются, лишние пилюли прокручиваются внутри */
+    min-width: 0;
 }
 
 .tag-filters::-webkit-scrollbar {
@@ -38,7 +39,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-shrink: 0;
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 /* МОБИЛЬНАЯ ШТОРКА ФИЛЬТРОВ.

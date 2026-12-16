@@ -42,7 +42,12 @@ function renderHero(info) {
     const letter = escapeHtml((info.name || '?').trim().charAt(0).toUpperCase() || '?');
     document.title = `${info.name || 'Сообщество'} | iPosting`;
 
+    // 👷 ФИКС ВНЕШНЕГО ВИДА: раньше содержимое рисовалось напрямую в
+    // #community-hero, а класс .community-hero (карточка с фоном, рамкой
+    // и градиентами из pikabu.css) существовал только в CSS — шапка
+    // сообщества жила без оформления. Теперь контент обёрнут в карточку.
     hero.innerHTML = `
+      <div class="community-hero">
         <div class="community-hero__avatar">${letter}</div>
         <div class="community-hero__main">
             <h1 class="community-hero__name">${escapeHtml(info.name || info.slug)}</h1>
@@ -68,6 +73,7 @@ function renderHero(info) {
                 Написать пост
             </a>
         </div>
+      </div>
     `;
 
     const joinBtn = document.getElementById('hero-join-btn');

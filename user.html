@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/styles/content.css">
   <link rel="stylesheet" href="/styles/sign_in.css">
   <link rel="stylesheet" href="/styles/post.css">
+  <link rel="stylesheet" href="/styles/filt.css">
   <link rel="stylesheet" href="/styles/user.css">
   <link rel="stylesheet" href="/styles/ui-modern.css">
   <link rel="stylesheet" href="/styles/theme-dark.css">
@@ -35,77 +36,19 @@
 <body>
 
   <!-- ==================== ШАПКА ==================== -->
-  <header class="header-content">
-    <div class="hed">
+<!-- ==================== ЕДИНЫЙ ХЕДЕР ====================
+     Строится скриптом /scripts/header.js — на всех страницах одинаковый:
+     логотип, кнопка-лупа (поиск разъезжается поверх шапки), пилюли
+     категорий, «Создать», «Войти»/чип профиля с выпадающим меню.
+     Он же добавляет мобильные панели и нижнее меню.
+     Настройки под конкретную страницу — data-атрибуты:
+       data-search-ph  — подсказка в поле поиска;
+       data-filters="off" — спрятать пилюли категорий (на страницах
+                            без ленты постов, чтобы кнопки не «мертвили»);
+       data-plus-visible — показать «Создать» сразу (личный кабинет). -->
+<header class="header-content" data-search-ph="Поиск по постам автора..."></header>
+<script src="/scripts/header.js"></script>
 
-      <a class="logo" href="index.html">
-        <img src="img/icon-512.png" alt="Логотип iPosting" width="36" height="36">
-        <span class="logo-text"><span class="logo-neon">i</span>Posters</span>
-      </a>
-
-      <!-- Кнопка «Войти» -->
-      <button id="login-btn" style="display: none;" onclick="openAuthModal()">
-        <img src="/img/login_30dp_FFFFFF_FILL0_wght400_GRAD0_opsz24.svg" alt="">
-        Войти
-      </button>
-
-      <!-- Чип профиля -->
-      <div class="profile-chip" id="profile-btn" style="display: none;">
-        <a href="#" class="profile-chip__btn" id="profile-trigger" aria-label="Меню профиля">
-          <span class="profile-chip__avatar" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-            </svg>
-          </span>
-          <span id="username-display">Загрузка...</span>
-        </a>
-
-        <!-- Выпадающее меню профиля -->
-        <ul class="profile-menu" id="profile-menu" style="display: none;">
-          <li>
-            <a class="profile-menu__item" href="profile.html">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-              </svg>
-              Профиль
-            </a>
-          </li>
-          <li>
-            <a class="profile-menu__item" href="communities.html">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
-              </svg>
-              Сообщества
-            </a>
-          </li>
-          <li>
-            <a class="profile-menu__item" href="settings.html">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.63-.07.94 0 .31.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
-              </svg>
-              Настройки
-            </a>
-          </li>
-          <li>
-            <button class="profile-menu__item" type="button" onclick="logoutUser()">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
-              </svg>
-              Выйти
-            </button>
-          </li>
-          <li>
-            <button class="profile-menu__item profile-menu__item--danger" type="button" onclick="deleteMyAccount()">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
-              </svg>
-              Удалить аккаунт
-            </button>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </header>
 
   <!-- ==================== ПУБЛИЧНЫЙ АККАУНТ ==================== -->
   <main class="prof" id="user-page">
@@ -173,30 +116,8 @@
     </div>
   </div>
 
-  <!-- ==================== НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ ==================== -->
-  <nav class="bottom-nav" aria-label="Мобильное меню">
-    <a class="bottom-nav__item" href="index.html">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
-      </svg>
-      <span>Главная</span>
-    </a>
-    <button class="bottom-nav__item bottom-nav__item--create" type="button" aria-label="Создать пост"
-      onclick="if (window.openCreateModal) openCreateModal()">
-      <span class="bottom-nav__icon-wrap">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-        </svg>
-      </span>
-      <span>Создать</span>
-    </button>
-    <a class="bottom-nav__item" href="profile.html">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-      </svg>
-      <span>Профиль</span>
-    </a>
-  </nav>
+
+
 
   <!-- ==================== СКРИПТЫ ==================== -->
   <script src="/scripts/sweetalert2.all.min.js"></script>
@@ -207,7 +128,7 @@
   <script type="module" src="scripts/social.js"></script>
   <script type="module" src="scripts/posts.js"></script>
   <script type="module" src="scripts/user-profile.js"></script>
-  <script src="/scripts/header.js"></script>
+
   <script type="module" src="scripts/settings.js"></script>
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">

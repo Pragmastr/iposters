@@ -1,7 +1,12 @@
 // ============================================================
-//iPosting — общая логика страниц:
-// праздники, каникулы, мобильные панели (поиск/фильтры),
+//iPosting — общая логика страниц: праздники, виджет «Сегодня»,
 // кнопка «наверх» и полоса прогресса чтения.
+//
+// 🧩 Мобильные панели (поиск/фильтры), нижнее меню, синхронизация
+// кнопки «Создать» и шторка фильтров теперь живут в header.js —
+// он подключён на ВСЕХ страницах. Дублей здесь быть не должно:
+// иначе клик по «Поиск» срабатывал бы дважды (открыть и сразу закрыть).
+// Таймер каникул удалён вместе с карточкой «до каникул» с главной.
 // ============================================================
 
 const holidays = {};
@@ -28,103 +33,6 @@ function checkHoliday() {
 
 // Запускаем при загрузке страницы
 window.addEventListener('load', checkHoliday);
-
-// ============================================================
-// МОБИЛЬНЫЕ ПАНЕЛИ: ПОИСК И ФИЛЬТРЫ (управляются из нижнего меню)
-// ============================================================
-
-// Показ/скрытие мобильной панели поиска (работает на всех страницах)
-window.toggleMobileSearch = function () {
-  const box = document.getElementById('mobileSearchBox');
-  if (!box) return;
-
-  const isHidden = box.style.display === 'none' || box.style.display === '';
-  box.style.display = isHidden ? 'block' : 'none';
-
-  if (isHidden) {
-    const inp = box.querySelector('input');
-    if (inp) inp.focus();
-  }
-};
-
-// Один делегированный обработчик на кнопки нижнего меню.
-// Панели взаимоисключающие: открытие одной закрывает другую.
-document.addEventListener('click', (e) => {
-  const searchBtn = e.target.closest('[data-action="toggle-search"]');
-  if (searchBtn) {
-    e.preventDefault();
-
-    const box = document.getElementById('mobileSearchBox');
-    const filtSheet = document.querySelector('.filt');
-    if (box && box.style.display !== 'none' && box.style.display !== '') {
-      // панель уже открыта — просто закрываем
-      box.style.display = 'none';
-    } else {
-      // закрываем шторку фильтров и открываем поиск
-      if (filtSheet) filtSheet.classList.remove('active');
-      window.toggleMobileSearch();
-    }
-  }
-
-  const filterBtn = e.target.closest('[data-action="toggle-filters"]');
-  if (filterBtn) {
-    e.preventDefault();
-
-    const box = document.getElementById('mobileSearchBox');
-    const filtSheet = document.querySelector('.filt');
-    if (filtSheet && filtSheet.classList.contains('active')) {
-      // шторка уже открыта — просто закрываем
-      filtSheet.classList.remove('active');
-    } else {
-      // закрываем поиск и открываем шторку фильтров
-      if (box) box.style.display = 'none';
-      if (window.openFilt) window.openFilt();
-    }
-  }
-});
-
-// ============================================================
-// ЗАКРЫТИЕ ШТОРКИ ФИЛЬТРОВ ПРИ ТАПЕ/КЛИКЕ ВНЕ ЕЁ
-// (раньше шторку закрывало только повторное нажатие кнопки
-// «Фильтры» в нижнем меню)
-// ============================================================
-document.addEventListener('click', (e) => {
-  const filtSheet = document.querySelector('.filt');
-  if (!filtSheet || !filtSheet.classList.contains('active')) return;
-
-  // Тап внутри самой шторки (по кнопкам-тегам) — не трогаем
-  if (filtSheet.contains(e.target)) return;
-
-  // Кнопка-переключатель в нижнем меню сама управляет шторкой
-  if (e.target.closest && e.target.closest('[data-action="toggle-filters"]')) return;
-
-  // Всё остальное (пустое место, карточки, шапка) — закрываем шторку
-  filtSheet.classList.remove('active');
-});
-
-// Закрываем шторку фильтров клавишей Esc
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-  const filtSheet = document.querySelector('.filt');
-  if (filtSheet) filtSheet.classList.remove('active');
-});
-
-// Синхронизируем мобильную кнопку «Создать» с состоянием #plus
-// (JS показывает #plus только авторизованным)
-document.addEventListener('DOMContentLoaded', () => {
-  const plusBtn = document.getElementById('plus');
-  const mobCreate = document.querySelector('.bottom-nav__item--create');
-
-  if (plusBtn && mobCreate) {
-    const sync = () => {
-      const hidden = plusBtn.style.display === 'none';
-      mobCreate.style.display = hidden ? 'none' : 'flex';
-    };
-
-    new MutationObserver(sync).observe(plusBtn, { attributes: true, attributeFilter: ['style'] });
-    sync();
-  }
-});
 
 // ============================================================
 // КНОПКА «НАВЕРХ» И ПОЛОСА ПРОГРЕССА ЧТЕНИЯ
@@ -154,47 +62,9 @@ window.scrollToTop = window.scrollToTop || function () {
 })();
 
 // ============================================================
-// ТАЙМЕР КАНИКУЛ
-// ============================================================
-function updateVacationCountdown() {
-  // Укажите дату начала каникул: Год, Месяц (0-11), Число, Часы, Минуты
-  const vacationDate = new Date(2026, 11, 25, 0, 0);
-  const now = new Date();
-  const diff = vacationDate - now;
-
-  const timerElement = document.getElementById('vacation-timer');
-  if (!timerElement) return;
-  if (diff > 0) {
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-    const minutes = Math.floor((diff / (1000 * 60)) % 60);
-
-    const dText = days + " " + getNoun(days, 'день', 'дня', 'дней');
-    const hText = hours + " " + getNoun(hours, 'час', 'часа', 'часов');
-    const mText = minutes + " " + getNoun(minutes, 'минута', 'минуты', 'минут');
-
-    timerElement.innerHTML = `До зимних каникул: <span>${dText}, ${hText}, ${mText}</span>`;
-  } else {
-    timerElement.innerText = "Каникулы уже идут!";
-  }
-}
-
-// Функция для склонения слов
-function getNoun(number, one, two, five) {
-  let n = Math.abs(number);
-  n %= 100;
-  if (n >= 5 && n <= 20) return five;
-  n %= 10;
-  if (n === 1) return one;
-  if (n >= 2 && n <= 4) return two;
-  return five;
-}
-
-setInterval(updateVacationCountdown, 1000);
-updateVacationCountdown();
-
-// ============================================================
 // ВИДЖЕТ «СЕГОДНЯ» (календарный листок + праздник)
+// Карточка календаря переехала из правой колонки в левую (самый низ),
+// логика осталась прежней.
 // ============================================================
 function updateHoliday() {
   const monthElement = document.getElementById('leaf-month');
@@ -282,18 +152,6 @@ function updateHoliday() {
 }
 
 updateHoliday();
-
-// ============================================================
-// ШТОРКА ФИЛЬТРОВ (кнопка в нижнем меню)
-// ============================================================
-function openFilt() {
-  const mobileFilter = document.querySelector('.filt');
-  if (!mobileFilter) return;
-
-  // Мгновенно переключаем класс 'active'
-  mobileFilter.classList.toggle('active');
-}
-window.openFilt = openFilt;
 
 // ============================================================
 // COOKIE-УВЕДОМЛЕНИЕ (запоминаем согласие в localStorage,

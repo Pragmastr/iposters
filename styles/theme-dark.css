@@ -60,16 +60,25 @@ html[data-theme="dark"] ::selection {
 /* ============================================================
    2. ШАПКА, ПОИСК, ПИЛЮЛИ ФИЛЬТРОВ, НИЖНЕЕ МОБИЛЬНОЕ МЕНЮ
    ============================================================ */
-html[data-theme="dark"] .header-content,
-html[data-theme="dark"] .hed {
+html[data-theme="dark"] .header-content {
     background: rgba(16, 26, 45, 0.92) !important;
     color: var(--text);
     box-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
 }
 
-/* Контейнер пилюль фильтров в шапке — тёмное стекло */
+/* 👆 БЫЛО: фон висел и на .header-content, и на .hed — два полупрозрачных
+   слоя складывались, и под лого/фильтрами/аккаунтом проступал
+   прямоугольник «чуть другого цвета». Теперь подложка одна, а сама
+   .hed — прозрачная. */
+html[data-theme="dark"] .hed {
+    background: transparent !important;
+}
+
+/* Контейнер пилюль фильтров в шапке: ПРОЗРАЧНЫЙ — раньше его подложка
+   читалась как прямоугольник другого оттенка поверх хедера */
 html[data-theme="dark"] .tag-filters {
-    background: rgba(12, 20, 36, 0.65);
+    background: transparent;
+    border-color: transparent;
 }
 
 /* Пилюли при наведении не белеют, а подсвечиваются акцентом */
@@ -198,6 +207,25 @@ html[data-theme="dark"] .trending-item:hover {
 /* Отрывной календарь «Праздник сегодня» */
 html[data-theme="dark"] .calendar-leaf {
     background: var(--card);
+}
+
+/* 🌦 Погодный информер (meteoservice) рисует себя чёрным текстом под
+   светлую тему. В тёмной теме карточка почти чёрная — текст исчезал.
+   Информер ставит цвета инлайн-стилями, поэтому перебиваем с !important:
+   весь текст внутри карточки погоды становится белым, подложки
+   прозрачными, линии — в тон границ темы. */
+html[data-theme="dark"] #weather-card,
+html[data-theme="dark"] #weather-card a,
+html[data-theme="dark"] .ms-informer,
+html[data-theme="dark"] .ms-informer * {
+    color: #e8eef7 !important;
+    background-color: transparent !important;
+    border-color: var(--border-strong) !important;
+}
+
+html[data-theme="dark"] #weather-card a:hover,
+html[data-theme="dark"] .ms-informer a:hover {
+    color: var(--accent-deep) !important;
 }
 
 /* Бейджи реакций */
